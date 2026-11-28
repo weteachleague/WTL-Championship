@@ -78,7 +78,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 
 /* Tab bar */
 .tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--navy); border-bottom: 1px solid var(--line); }
-.tabbar .wrap.bar { display: flex; align-items: center; gap: 18px; }
+.tabbar .wrap.bar { display: flex; align-items: center; gap: 18px; max-width: none; margin: 0; padding-left: max(20px, env(safe-area-inset-left, 0px)); }
 .tabbar .tabs { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
 .bar-logo { flex: none; display: flex; align-items: center; padding: 8px 0; }
 .bar-logo img { width: 64px; height: auto; display: block; }
