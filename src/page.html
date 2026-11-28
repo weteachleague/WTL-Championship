@@ -349,6 +349,13 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .cdlg-t { display: flex; align-items: center; gap: 14px; }
 .cdlg-best { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
 .cdlg-best li { overflow-wrap: anywhere; }
+.ptitles { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--soft); }
+.ptitles li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.ptitles .pt-ic { flex: none; width: 24px; display: flex; justify-content: center; }
+.ptitles .cup { width: 18px; height: 18px; cursor: default; }
+.ptitles .cup::after { display: none; }
+.ch-ic.sm { width: 24px; height: 24px; }
+.ch-ic.sm::before { font-size: 10px; }
 /* WTL History */
 .hev { margin-bottom: 40px; }
 .hev-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
@@ -2277,6 +2284,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }).sort((p, q) => q.kda - p.kda || q.n - p.n || p.order - q.order || p.name.localeCompare(q.name));
   }
   async function renderStats() {
+    ddVersion(); // champion icons for the player card
     $("statsTabs").innerHTML = Object.entries(PLAYING).map(([k, L]) =>
       `<button type="button" class="seg" aria-pressed="${k === statsKey}" data-k="${k}">${esc(L.name)}</button>`).join("");
     const key = statsKey;
@@ -2332,6 +2340,30 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     })));
     return out.length ? `<h4 class="pdlg-h">Mentions</h4><ul class="cdlg-best">${out.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   }
+  // Player card "Titles": wins, runner-up finishes and MVP titles from HISTORY (cups first, then silver, then stars),
+  // then the best champion the player chose for each event won
+  function playerTitles(name) {
+    const key = v => norm(String(v || "").split("#")[0]).replace(/\s+/g, ""), n = key(name); if (!n) return "";
+    const gold = [], silver = [], mvp = [], best = [];
+    HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
+      const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
+      if (d.winner) (d.winner.players || []).filter(pl => key(pl.name) === n).forEach(pl => {
+        gold.push(`Winner · ${at} · ${d.winner.team}`);
+        if (pl.mvp) mvp.push(`MVP · ${at} · ${d.winner.team}`);
+        if (pl.champ) best.push([pl.champ, `Best champion for ${at}: ${pl.champ}`]);
+      });
+      if (d.runnerUp) (d.runnerUp.players || []).filter(pl => key(pl.name) === n).forEach(() => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}`));
+    }));
+    if (!gold.length && !silver.length) return "";
+    const ver = ddVer || "";
+    const li = (icon, text) => `<li><span class="pt-ic">${icon}</span><span>${esc(text)}</span></li>`;
+    return `<h4 class="pdlg-h">Titles</h4><ul class="ptitles">${[
+      ...gold.map(t => li(`<span class="cup gold pcup" aria-hidden="true">${CUP_SVG}</span>`, t)),
+      ...silver.map(t => li(`<span class="cup silver pcup" aria-hidden="true">${CUP_SVG}</span>`, t)),
+      ...mvp.map(t => li(`<span class="cup star" aria-hidden="true">${STAR_SVG}</span>`, t)),
+      ...best.map(([c, t]) => li(`<span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy">` : ""}</span>`, t)),
+    ].join("")}</ul>`;
+  }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
     if (!p.url) return "";
@@ -2361,6 +2393,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="ptile"><div class="eyebrow">CS / min</div><b>${csTxt(p)}</b><small>average${p.gold != null ? ` · ${Math.round(p.gold)} gold/min` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Games</div><b>${p.n}</b><small><span class="res-w">${p.wins}W</span> – <span class="res-l">${p.n - p.wins}L</span> · ${winPct}% wins</small></div>
         </div>
+        ${playerTitles(p.name)}
         ${p.rating != null && p._ranks ? `<h4 class="pdlg-h">Rating breakdown</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Criterion</th><th class="n">Weight</th><th class="n">Rank</th><th>Compared with</th></tr></thead>
@@ -2389,7 +2422,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Roster tab: a player's name opens their player card (stats in this division, rated within their first listed role)
   async function openRosterPlayer(btn) {
     const key = rosterKey, raw = norm(btn.dataset.praw);
-    let rows = []; try { rows = (await loadStats()) || []; } catch {}
+    let rows = []; try { [rows] = await Promise.all([loadStats(), ddVersion()]); rows = rows || []; } catch {}
     const all = aggregate(rows.filter(x => x.div === key), rosterCache[key] || []);
     const p0 = all.find(q => norm(q.raw) === raw); if (!p0) return;
     const role = (roleOf(p0).match(/\b(top|jungle|mid|adc|support)\b/) || [])[1];
