@@ -353,7 +353,6 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .ptitles li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .ptitles .pt-ic { flex: none; width: 24px; display: flex; justify-content: center; }
 .ptitles .cup { width: 18px; height: 18px; cursor: default; }
-.ptitles .cup::after { display: none; }
 .ch-ic.sm { width: 24px; height: 24px; }
 .ch-ic.sm::before { font-size: 10px; }
 /* WTL History */
@@ -520,10 +519,10 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .cup svg { width: 100%; height: 100%; }
 .cup.gold { color: #f2c14e; }
 .cup.silver { color: #c9d1d9; }
-.cup::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 10; width: max-content; max-width: 230px;
-  padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: #fff; font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center;
-  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s; }
-.cup:hover::after, .cup:focus-visible::after { opacity: 1; visibility: visible; }
+/* Cup/star hover text: one floating box on the page (not clipped by cards or tables), placed by script */
+.cup-tip { position: fixed; z-index: 100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: #fff;
+  font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.cup-tip[hidden] { display: none; }
 .tdlg-head .cups { vertical-align: 2px; }
 .cups.stars { margin-left: 6px; vertical-align: -2px; }
 .cups.sm { gap: 3px; margin-left: 6px; vertical-align: -2px; }
@@ -1684,6 +1683,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "ADC", name: "LOLPlaza" }, { role: "Support", name: "JegErAnton" }] } },
     } },
   ];
+  // Floating hover text for cups and stars (data-tip): appended to the open dialog or the page so nothing clips it
+  const cupTip = document.createElement("div"); cupTip.className = "cup-tip"; cupTip.hidden = true; cupTip.setAttribute("role", "tooltip");
+  document.body.appendChild(cupTip);
+  function showCupTip(el) {
+    const host = el.closest("dialog[open]") || document.body; if (cupTip.parentElement !== host) host.appendChild(cupTip);
+    cupTip.textContent = el.dataset.tip; cupTip.hidden = false;
+    const r = el.getBoundingClientRect(), t = cupTip.getBoundingClientRect(), pad = 8;
+    let left = r.left + r.width / 2 - t.width / 2; left = Math.max(pad, Math.min(left, innerWidth - t.width - pad));
+    let top = r.bottom + 8; if (top + t.height > innerHeight - pad) top = r.top - t.height - 8;
+    cupTip.style.left = left + "px"; cupTip.style.top = Math.max(pad, top) + "px";
+  }
+  const hideCupTip = () => { cupTip.hidden = true; };
+  document.addEventListener("mouseover", e => { const c = e.target.closest && e.target.closest(".cup[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
+  document.addEventListener("focusin", e => { const c = e.target.closest && e.target.closest(".cup[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
+  addEventListener("scroll", hideCupTip, true);
   // Gold cup per event won, silver cup per runner-up finish (HISTORY, any division); hover shows the event
   const CUP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>`;
   function cupsHtml(name, small) {
