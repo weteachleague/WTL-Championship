@@ -506,9 +506,9 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .cups.sm .cup { width: 15px; height: 15px; }
 .slot .cups { margin-left: -4px; flex: none; }
 .hc-win b .cups { vertical-align: -1px; }
-.cup.star { width: 16px; height: 16px; color: #f2c14e; }
+.cup.star, .cup.pcup { width: 16px; height: 16px; color: #f2c14e; }
 .tdlg-head .cups.stars { vertical-align: 4px; }
-.tdlg-head .cup.star { width: 26px; height: 26px; }
+.tdlg-head .cup.star, .tdlg-head .cup.pcup { width: 26px; height: 26px; }
 .tdlg-head .cup { width: 30px; height: 30px; }
 button.rteam-head h3 { overflow-wrap: break-word; }
 .rteam-more { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; white-space: nowrap; }
@@ -1646,6 +1646,24 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const OPGG_URL = /^https:\/\/(www\.)?op\.gg\//i;
   let rosterKey = store.get("wtl-roster") in PLAYING ? store.get("wtl-roster") : "na1";
   let rosterFull = false; // division has 8 accepted teams: cards drop their status box
+  // ---------- WTL History data (also used for the cups and stars next to team and player names) ----------
+  // One card per division of each event (newest event first). When a division is finished, fill it in:
+  //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
+  //          runnerUp: { team: "Team name" } }   (runner-up: team name and logo only)
+  // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
+  // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
+  const HISTORY = [
+    { name: "WTL Championship 2026", when: "November – December 2026", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
+    { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
+      na1: { winner: { team: "Wire Dolves", players: [
+          { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
+          { role: "Mid", name: "JacksonRoyC", champ: "Orianna", mvp: true }, { role: "ADC", name: "Wârhâwk", champ: "Yunara" },
+          { role: "Support", name: "Starlight Ilora", champ: "Lulu" }] },
+        runnerUp: { team: "WTL Interviewees" } },
+      na2: { winner: { team: "Couch Enthusiasts" } },
+      eu1: { winner: { team: "Grey Screen Scholars" } },
+    } },
+  ];
   // Gold cup per event won, silver cup per runner-up finish (HISTORY, any division); hover shows the event
   const CUP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>`;
   function cupsHtml(name, small) {
@@ -1659,15 +1677,20 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     out.sort((a, b) => (a[0] === "gold" ? 0 : 1) - (b[0] === "gold" ? 0 : 1));
     return out.length ? `<span class="cups${small ? " sm" : ""}">${out.map(([c, tip]) => `<span class="cup ${c}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${CUP_SVG}</span>`).join("")}</span>` : "";
   }
-  // Gold star per MVP title (HISTORY winner player with mvp: true), matched on the name before the #tag; hover shows the event
+  // Next to a player's name: a small gold cup per event won (player on a HISTORY winner roster), then a gold star per MVP title
+  // (mvp: true). Matched on the name before the #tag; hover shows the title and the event.
   const STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   function starsHtml(name) {
     const n = norm(String(name || "").split("#")[0]); if (!n) return "";
-    const out = [];
+    const cups = [], stars = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => (d.winner && d.winner.players || []).forEach(pl => {
-      if (pl.mvp && norm(String(pl.name).split("#")[0]) === n) out.push(`MVP · ${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${d.winner.team}`);
+      if (norm(String(pl.name).split("#")[0]) !== n) return;
+      const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${d.winner.team}`;
+      cups.push(`Winner · ${at}`);
+      if (pl.mvp) stars.push(`MVP · ${at}`);
     })));
-    return out.length ? `<span class="cups stars">${out.map(tip => `<span class="cup star" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${STAR_SVG}</span>`).join("")}</span>` : "";
+    const badge = (cls, svg) => tip => `<span class="cup ${cls}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${svg}</span>`;
+    return cups.length ? `<span class="cups stars">${cups.map(badge("gold pcup", CUP_SVG)).join("")}${stars.map(badge("star", STAR_SVG)).join("")}</span>` : "";
   }
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -2248,7 +2271,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             <thead><tr>${th("rank", "#")}<th>Player</th>${th("n", "Games")}${th("wins", "W–L", "hide-sm")}<th class="n hide-sm kda-h"><span class="kda-hl">Avg</span>${["k", "d", "a"].map(k => { const on = statSort.key === k; return `<button type="button" data-sort="${k}" class="${on ? "on" : ""}" aria-pressed="${on}" title="Sort by average ${{ k: "kills", d: "deaths", a: "assists" }[k]}">${k.toUpperCase()}${on ? `<span class="sarr" aria-hidden="true">${statSort.dir < 0 ? "▼" : "▲"}</span>` : ""}</button>`; }).join("<i>/</i>")}</th>${th("kda", "KDA")}${th("kp", "KP%")}${th("cs", "CS/min")}</tr></thead>
             <tbody>${statPlayers.map((p, i) => `<tr>
               <td class="n rk${p.rank && p.rank <= 3 ? " top" : ""}" title="${p.rating == null ? "No games yet" : `Rank ${p.rank} among ${STAT_ROLES.find(([k]) => k === statRole)[1]} players · rating ${Math.round(p.rating)}`}">${p.rank ?? "—"}</td>
-              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(p.name)}</button>${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${cupsHtml(p.team, 1)}${p.role ? ` · ${esc(p.role)}` : ""}</span>` : ""}</td>
+              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(p.name)}</button>${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${p.role ? ` · ${esc(p.role)}` : ""}</span>` : ""}</td>
               <td class="n">${p.n}</td>
               <td class="n wl hide-sm"><span class="w">${p.wins}</span>–<span class="l">${p.n - p.wins}</span></td>
               <td class="n kda-line hide-sm">${f1(per(p.K, p.n))}<i>/</i>${f1(per(p.D, p.n))}<i>/</i>${f1(per(p.A, p.n))}</td>
@@ -2274,7 +2297,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
       <header class="tdlg-head">
-        <div><div class="eyebrow">${esc(LEAGUES[statsKey].name)}${p.team ? ` · ${esc(p.team)}${cupsHtml(p.team, 1)}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
+        <div><div class="eyebrow">${esc(LEAGUES[statsKey].name)}${p.team ? ` · ${esc(p.team)}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body">
@@ -2492,12 +2515,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h4 class="pdlg-h">Played by</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Player</th><th class="n">Games</th><th>Win rate</th><th class="n">KDA</th><th class="n">CS/min</th></tr></thead>
-          <tbody>${players.length ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${players.map(p => `<tr><td>${esc(p.name)}${starsHtml(p.name)}<span class="wl-sm"> · ${divTag(p.div)}${esc(p.team)}${cupsHtml(p.team, 1)}</span></td><td class="n">${p.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wrP(p)}%"></span></span>${wrP(p)}% <span class="wl-sm">(${p.w}–${p.n - p.w})</span></td><td class="n">${p.kda.toFixed(2)}</td><td class="n">${p.cs == null ? "0.0" : p.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
+          <tbody>${players.length ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${players.map(p => `<tr><td>${esc(p.name)}${starsHtml(p.name)}<span class="wl-sm"> · ${divTag(p.div)}${esc(p.team)}</span></td><td class="n">${p.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wrP(p)}%"></span></span>${wrP(p)}% <span class="wl-sm">(${p.w}–${p.n - p.w})</span></td><td class="n">${p.kda.toFixed(2)}</td><td class="n">${p.cs == null ? "0.0" : p.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Game</th><th>Player</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
-          <tbody>${n ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${rows.map(x => { const o = opp(x); return `<tr><td>${divTag(x.div)}${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${o ? `<span class="wl-sm"> · vs ${esc(o)}${cupsHtml(o, 1)}</span>` : ""}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.ign || x.name)}<span class="wl-sm"> · ${esc(x.team)}${cupsHtml(x.team, 1)}</span></td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`; }).join("")}</tbody>
+          <tbody>${n ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${rows.map(x => { const o = opp(x); return `<tr><td>${divTag(x.div)}${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${o ? `<span class="wl-sm"> · vs ${esc(o)}</span>` : ""}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.ign || x.name)}${starsHtml(x.name)}<span class="wl-sm"> · ${esc(x.team)}</span></td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`; }).join("")}</tbody>
         </table></div>
       </div>`;
   }
@@ -2601,23 +2624,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
 
   // ---------- WTL History ----------
-  // One card per division of each event (newest event first). When a division is finished, fill it in:
-  //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
-  //          runnerUp: { team: "Team name" } }   (runner-up: team name and logo only)
-  // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
-  // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
-  const HISTORY = [
-    { name: "WTL Championship 2026", when: "November – December 2026", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
-    { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
-      na1: { winner: { team: "Wire Dolves", players: [
-          { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
-          { role: "Mid", name: "JacksonRoyC", champ: "Orianna", mvp: true }, { role: "ADC", name: "Wârhâwk", champ: "Yunara" },
-          { role: "Support", name: "Starlight Ilora", champ: "Lulu" }] },
-        runnerUp: { team: "WTL Interviewees" } },
-      na2: { winner: { team: "Couch Enthusiasts" } },
-      eu1: { winner: { team: "Grey Screen Scholars" } },
-    } },
-  ];
   const MVP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
   const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
