@@ -341,8 +341,8 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .lb .pbtn { font: 600 17px/1.25 var(--font-display); letter-spacing: .02em; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; overflow-wrap: anywhere; }
 .lb .pbtn:hover { text-decoration-color: var(--magenta); }
 .cdlg-t { display: flex; align-items: center; gap: 14px; }
-.cdlg-best { margin: 6px 0 0; font: 500 22px/1.25 var(--font-display); letter-spacing: .02em; color: var(--muted); overflow-wrap: anywhere; }
-@media (max-width: 560px) { .cdlg-best { font-size: 16px; } }
+.cdlg-best { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.cdlg-best li { overflow-wrap: anywhere; }
 /* WTL History */
 .hev { margin-bottom: 40px; }
 .hev-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
@@ -2315,10 +2315,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Champion card: "<player>'s best champion for <event>" for each winning player who chose this champion (HISTORY)
   function bestChampNotes(name) {
     const k = ckey(name), out = [];
-    HISTORY.forEach(ev => Object.values(ev.divisions).forEach(d => (d.winner && d.winner.players || []).forEach(pl => {
-      if (pl.champ && ckey(pl.champ) === k) out.push(`${pl.name}'s best champion for ${ev.name}`);
+    HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => (d.winner && d.winner.players || []).forEach(pl => {
+      if (pl.champ && ckey(pl.champ) === k) out.push(`${pl.name}'s best champion for ${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`);
     })));
-    return out.map(t => `<p class="cdlg-best">${esc(t)}</p>`).join("");
+    return out.length ? `<h4 class="pdlg-h">Mentions</h4><ul class="cdlg-best">${out.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
@@ -2561,7 +2561,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const icon = ddVer ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ddVer}/img/champion/${encodeURIComponent(ddId(c.name))}.png" alt="" class="cdlg-ic">` : "";
     return `
       <header class="tdlg-head">
-        <div class="cdlg-t">${icon}<div><div class="eyebrow">${esc(label)} · Champion</div><h3 id="cdlgTitle">${esc(c.name)}</h3>${bestChampNotes(c.name)}</div></div>
+        <div class="cdlg-t">${icon}<div><div class="eyebrow">${esc(label)} · Champion</div><h3 id="cdlgTitle">${esc(c.name)}</h3></div></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body">
@@ -2573,7 +2573,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="ptile"><div class="eyebrow">CS / min</div><b>${n ? (cs == null ? "0.0" : f1(cs)) : "—"}</b><small>average${gold != null ? ` · ${Math.round(gold)} gold/min` : ""}</small></div>
         </div>
         ${n < c.pick ? `<p class="hint pdlg-note">${c.pick - n} pick${c.pick - n === 1 ? " is" : "s are"} known only from the draft (no scoreboard stats), so ${c.pick - n === 1 ? "it counts" : "they count"} in picks and wins but not in KDA or CS.</p>` : ""}
-        <h4 class="pdlg-h">Played by</h4>
+        ${bestChampNotes(c.name)}<h4 class="pdlg-h">Played by</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Player</th><th class="n">Games</th><th>Win rate</th><th class="n">KDA</th><th class="n">CS/min</th></tr></thead>
           <tbody>${players.length ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${players.map(p => `<tr><td>${esc(p.name)}${starsHtml(p.name)}<span class="wl-sm"> · ${divTag(p.div)}${esc(p.team)}</span></td><td class="n">${p.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wrP(p)}%"></span></span>${wrP(p)}% <span class="wl-sm">(${p.w}–${p.n - p.w})</span></td><td class="n">${p.kda.toFixed(2)}</td><td class="n">${p.cs == null ? "0.0" : p.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
