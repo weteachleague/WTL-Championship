@@ -71,7 +71,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 /* Tab bar */
 .tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--navy); border-bottom: 1px solid var(--line); }
 .tabbar .wrap { display: flex; gap: 4px; overflow-x: auto; }
-.tabbar [role="tab"] { font: 600 16px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 16px 15px; cursor: pointer; white-space: nowrap; }
+.tabbar [role="tab"] { font: 600 16px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 12px 15px; cursor: pointer; white-space: nowrap; }
 .tabbar [role="tab"]:hover { color: #fff; }
 .tabbar [role="tab"][aria-selected="true"] { color: #fff; border-bottom-color: var(--magenta); }
 .tabbar [role="tab"] .k { color: var(--magenta); margin-right: 8px; font-weight: 500; }
@@ -341,6 +341,46 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .lb .pbtn { font: 600 17px/1.25 var(--font-display); letter-spacing: .02em; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; overflow-wrap: anywhere; }
 .lb .pbtn:hover { text-decoration-color: var(--magenta); }
 .cdlg-t { display: flex; align-items: center; gap: 14px; }
+/* WTL History */
+.hev { margin-bottom: 40px; }
+.hev-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.hev-h h3 { margin: 0; font: 700 26px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
+.hev-h span { font-size: 14px; color: var(--muted); }
+.hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.hcard { display: flex; flex-direction: column; gap: 14px; min-height: 172px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); text-align: left; font: inherit; }
+button.hcard { cursor: pointer; }
+button.hcard:hover { border-color: var(--magenta); }
+button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+.hcard .eyebrow { margin: 0; }
+.hc-win { display: flex; align-items: center; gap: 14px; }
+.hc-win .rteam-logo, .hc-win .rteam-mono { width: 64px; height: 64px; }
+.hc-lab { display: block; font: 600 12px/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--magenta); margin-bottom: 6px; }
+.hc-win b { display: block; font: 700 22px/1.15 var(--font-display); color: #fff; overflow-wrap: anywhere; }
+.hc-ru { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+.hc-ru span { color: var(--muted); }
+.hc-pend { margin-top: auto; display: flex; align-items: center; gap: 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hc-pend::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+.hc-pend.live { color: var(--pend); }
+.hc-pend.live::before { background: var(--pend); }
+.hteam { display: grid; gap: 14px; }
+.hteam-h { display: flex; align-items: center; gap: 18px; }
+.hteam-h .rteam-logo, .hteam-h .rteam-mono { width: 96px; height: 96px; }
+.hteam-h .rteam-mono { font-size: 32px; }
+.hteam.ru .hteam-h .rteam-logo, .hteam.ru .hteam-h .rteam-mono { width: 64px; height: 64px; }
+.hteam.ru .hteam-h .rteam-mono { font-size: 22px; }
+.hteam-h h4 { margin: 0; font: 700 32px/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.hteam.ru .hteam-h h4 { font-size: 24px; }
+.hteam.ru .hc-lab { color: var(--soft); }
+.hpl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.hch { display: flex; align-items: center; gap: 10px; }
+.hch .none { color: var(--muted); font-style: italic; }
+.mvp { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 6px; border-radius: 3px; background: var(--gold-soft); border: 1px solid #6b1d70; color: var(--magenta); font: 700 12px/1 var(--font-display); letter-spacing: .1em; }
+.mvp svg { width: 14px; height: 14px; fill: currentColor; }
+.hteam tr.is-mvp td { background: rgba(255, 96, 255, .06); }
+@media (max-width: 560px) {
+  .hteam-h .rteam-logo, .hteam-h .rteam-mono { width: 72px; height: 72px; }
+  .hteam-h h4 { font-size: 26px; }
+}
 .cdlg-ic { width: 56px; height: 56px; border-radius: 8px; border: 1px solid var(--line); }
 .lb.ch .chn .pbtn { font-size: 16px; }
 .lb .pbtn:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
@@ -532,6 +572,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1" data-tab="history"><span class="k">I</span>WTL History</button>
   </div>
 </nav>
 
@@ -1029,6 +1070,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <p class="hint st-meta" id="champMeta" aria-live="polite"></p>
     <div id="champBox"></div>
     <dialog id="champDlg" class="tdlg" aria-labelledby="cdlgTitle"></dialog>
+  </div>
+</section>
+<section class="band" id="history" role="tabpanel" aria-labelledby="tab-history" tabindex="-1" hidden>
+  <div class="wrap">
+    <div class="band-head">
+      <div class="eyebrow">Section I</div>
+      <h2>WTL History</h2>
+      <p>Results of every WTL event. Each division is its own event: click a finished division for the winning team and the runner-up, each player's best champion (chosen by the player) and the MVP of the winning team.</p>
+    </div>
+    <div id="histBox"></div>
+    <dialog id="histDlg" class="tdlg" aria-labelledby="hdlgTitle"></dialog>
   </div>
 </section>
 </main>
@@ -2505,18 +2557,81 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     standKey = b.dataset.k; store.set("wtl-stand", standKey); renderStandings();
   });
 
+  // ---------- WTL History ----------
+  // One card per division of each event (newest event first). When a division is finished, fill it in:
+  //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
+  //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion" }, …] } }
+  // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
+  // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
+  const HISTORY = [
+    { name: "WTL Championship 2026", when: "November – December 2026", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
+    { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: { na1: {}, na2: {}, eu1: {} } },
+  ];
+  const MVP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
+  const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
+  const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
+    const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
+  }, { once: true }));
+  async function renderHistory() {
+    const box = $("histBox");
+    box.innerHTML = HISTORY.map((ev, ei) => `<section class="hev" aria-label="${esc(ev.name)}">
+      <header class="hev-h"><h3>${esc(ev.name)}</h3><span>${esc(ev.when || "")}</span></header>
+      <div class="hgrid">${Object.entries(ev.divisions).map(([k, d]) => {
+        const div = esc(LEAGUES[k] ? LEAGUES[k].name : k);
+        if (!d.winner) return `<div class="hcard"><div class="eyebrow">${div}</div><div class="hc-pend${ev.live ? " live" : ""}">${ev.live ? "In progress" : "Results to be added"}</div></div>`;
+        return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog">
+          <div class="eyebrow">${div}</div>
+          <div class="hc-win">${histLogo(d.winner.team)}<div><span class="hc-lab">Champion</span><b>${esc(d.winner.team)}</b></div></div>
+          ${d.runnerUp ? `<div class="hc-ru"><span>Runner-up</span> · ${esc(d.runnerUp.team)}</div>` : ""}
+        </button>`;
+      }).join("")}</div></section>`).join("");
+    histMono(box);
+  }
+  function histTeam(t, place) {
+    const ver = ddVer || "";
+    const rows = (t.players || []).map(p => `<tr${p.mvp && place === "win" ? ' class="is-mvp"' : ""}>
+      <td>${esc(p.role || "")}</td>
+      <td><span class="hpl">${esc(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
+      <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
+    return `<section class="hteam ${place === "win" ? "win" : "ru"}">
+      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : "Runner-up"}</span><h4>${esc(t.team)}</h4></div></div>
+      <div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>
+    </section>`;
+  }
+  const hdlg = $("histDlg");
+  let hdlgFrom = null;
+  $("histBox").addEventListener("click", async e => {
+    const b = e.target.closest("[data-e]"); if (!b) return;
+    const ev = HISTORY[+b.dataset.e], d = ev && ev.divisions[b.dataset.d]; if (!d || !d.winner) return;
+    await ddVersion();
+    hdlgFrom = b;
+    hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
+        <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
+      <div class="tdlg-body">${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}
+        <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p></div>`;
+    histMono(hdlg);
+    hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
+    hdlg.showModal();
+  });
+  const closeHist = () => { if (!hdlg.open) return; hdlg.close(); if (hdlgFrom) hdlgFrom.focus(); };
+  hdlg.addEventListener("click", e => { if (e.target === hdlg || e.target.closest("[data-close]")) closeHist(); });
+  hdlg.addEventListener("cancel", e => { e.preventDefault(); closeHist(); });
+
   // ---------- Tabs ----------
-  const TABS = ["rules", "slope", "calculator", "roster", "standings", "schedule", "stats", "champions"];
+  const TABS = ["rules", "slope", "calculator", "roster", "standings", "schedule", "stats", "champions", "history"];
   const tabBtns = [...document.querySelectorAll('.tabbar [role="tab"]')];
   function showTab(id, focus) {
     TABS.forEach(t => { $(t).hidden = t !== id; });
-    tabBtns.forEach(b => { const on = b.dataset.tab === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    tabBtns.forEach(b => { const on = b.dataset.tab === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus();
+      if (on) { const bar = b.parentElement, l = b.offsetLeft - bar.offsetLeft; if (l < bar.scrollLeft || l + b.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l - 16; } });
     store.set("wtl-tab", id);
     if (id === "roster") loadRoster();
     if (id === "standings") renderStandings();
     if (id === "schedule") renderSchedule();
     if (id === "stats") renderStats();
     if (id === "champions") renderChampions();
+    if (id === "history") renderHistory();
   }
   // Resolve any in-page hash (tab id or an anchor inside a tab) to its tab, then scroll to the anchor
   function route(hash, smooth) {
