@@ -379,6 +379,8 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .hteam-h h4 { margin: 0; font: 700 32px/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
 .hteam.ru .hteam-h h4 { font-size: 24px; }
 .hteam.ru .hc-lab { color: var(--soft); }
+.hnow { font-size: .6em; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: .02em; white-space: nowrap; }
+.hc-ru .hnow { font-size: .9em; }
 .hpl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
 .hch { display: flex; align-items: center; gap: 10px; }
 .hch .none { color: var(--muted); font-style: italic; }
@@ -1659,6 +1661,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // One card per division of each event (newest event first). When a division is finished, fill it in:
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
+  // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
@@ -1668,7 +1671,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
           { role: "Mid", name: "JacksonRoyC", champ: "Orianna", mvp: true }, { role: "ADC", name: "Wârhâwk", champ: "Yunara" },
           { role: "Support", name: "Starlight Ilora", champ: "Lulu" }] },
-        runnerUp: { team: "WTL Interviewees", players: [
+        runnerUp: { team: "Multi Role Superstars", now: "WTL Interviewees", players: [
           { role: "Top", name: "The Zodiarch" }, { role: "Jungle", name: "LoL Psychologist" }, { role: "Mid", name: "Velkoz Mid" },
           { role: "ADC", name: "Medduh" }, { role: "Support", name: "TWOFISTEDKICK" }] } },
       na2: { winner: { team: "Couch Enthusiasts" } },
@@ -1682,8 +1685,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const out = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const div = LEAGUES[k] ? LEAGUES[k].name : k;
-      if (d.winner && norm(d.winner.team) === n) out.push(["gold", `Winner · ${ev.name} · ${div}`]);
-      if (d.runnerUp && norm(d.runnerUp.team) === n) out.push(["silver", `Runner-up · ${ev.name} · ${div}`]);
+      const is = t => t && (norm(t.team) === n || norm(t.now) === n), as = t => t.now && norm(t.now) === n ? ` (as ${t.team})` : "";
+      if (is(d.winner)) out.push(["gold", `Winner · ${ev.name} · ${div}${as(d.winner)}`]);
+      if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}${as(d.runnerUp)}`]);
     }));
     out.sort((a, b) => (a[0] === "gold" ? 0 : 1) - (b[0] === "gold" ? 0 : 1));
     return out.length ? `<span class="cups${small ? " sm" : ""}">${out.map(([c, tip]) => `<span class="cup ${c}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${CUP_SVG}</span>`).join("")}</span>` : "";
@@ -2636,6 +2640,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 
   // ---------- WTL History ----------
   const MVP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
+  // Team name as it was at the event, with the current name small in brackets when it changed
+  const histName = t => `${esc(t.team)}${t.now ? ` <small class="hnow">(${esc(t.now)})</small>` : ""}`;
   const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
   const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
     const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
@@ -2649,8 +2655,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (!d.winner) return `<div class="hcard"><div class="eyebrow">${div}</div><div class="hc-pend${ev.live ? " live" : ""}">${ev.live ? "In progress" : "Results to be added"}</div></div>`;
         return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog">
           <div class="eyebrow">${div}</div>
-          <div class="hc-win">${histLogo(d.winner.team)}<div><span class="hc-lab">Champion</span><b>${esc(d.winner.team)}${cupsHtml(d.winner.team, 1)}</b></div></div>
-          ${d.runnerUp ? `<div class="hc-ru"><span>Runner-up</span> · ${esc(d.runnerUp.team)}${cupsHtml(d.runnerUp.team, 1)}</div>` : ""}
+          <div class="hc-win">${histLogo(d.winner.team)}<div><span class="hc-lab">Champion</span><b>${histName(d.winner)}${cupsHtml(d.winner.now || d.winner.team, 1)}</b></div></div>
+          ${d.runnerUp ? `<div class="hc-ru"><span>Runner-up</span> · ${histName(d.runnerUp)}${cupsHtml(d.runnerUp.now || d.runnerUp.team, 1)}</div>` : ""}
         </button>`;
       }).join("")}</div></section>`).join("");
     histMono(box);
@@ -2662,7 +2668,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
-      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : "Runner-up"}</span><h4>${esc(t.team)}${cupsHtml(t.team)}</h4></div></div>
+      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : "Runner-up"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
       ${place !== "win" ? ((t.players || []).length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th></tr></thead>
         <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}</span></td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
