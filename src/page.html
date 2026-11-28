@@ -1692,7 +1692,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const div = LEAGUES[k] ? LEAGUES[k].name : k;
       const is = t => t && (norm(t.team) === n || norm(t.now) === n);
-      if (is(d.winner)) out.push(["gold", `Winner · ${ev.name} · ${div}`]);
+      if (is(d.winner)) out.push(["gold", `Champions · ${ev.name} · ${div}`]);
       if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}`]);
     }));
     out.sort((a, b) => (a[0] === "gold" ? 0 : 1) - (b[0] === "gold" ? 0 : 1));
@@ -1708,7 +1708,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const same = pl => key(pl.name) === n;
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = t => `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t.team}`;
-      if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Winner · ${at(d.winner)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}`); });
+      if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Champions · ${at(d.winner)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}`); });
       if (d.runnerUp) (d.runnerUp.players || []).filter(same).forEach(() => silver.push(`Runner-up · ${at(d.runnerUp)}`));
     }));
     const badge = (cls, svg) => tip => `<span class="cup ${cls}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${svg}</span>`;
@@ -2348,7 +2348,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
       const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
       if (d.winner) (d.winner.players || []).filter(pl => key(pl.name) === n).forEach(pl => {
-        gold.push(`Winner · ${at} · ${d.winner.team}`);
+        gold.push(`Champions · ${at} · ${d.winner.team}`);
         if (pl.mvp) mvp.push(`MVP · ${at} · ${d.winner.team}`);
         if (pl.champ) best.push([pl.champ, `Best champion for ${at}: ${pl.champ}`]);
       });
