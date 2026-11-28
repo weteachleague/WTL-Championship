@@ -2560,7 +2560,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // ---------- WTL History ----------
   // One card per division of each event (newest event first). When a division is finished, fill it in:
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
-  //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion" }, …] } }
+  //          runnerUp: { team: "Team name" } }   (runner-up: team name and logo only)
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
@@ -2587,7 +2587,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       }).join("")}</div></section>`).join("");
     histMono(box);
   }
-  function histTeam(t, place) {
+  function histTeam(t, place) { // place "win": logo, name and roster; "ru": logo and name only
     const ver = ddVer || "";
     const rows = (t.players || []).map(p => `<tr${p.mvp && place === "win" ? ' class="is-mvp"' : ""}>
       <td>${esc(p.role || "")}</td>
@@ -2595,8 +2595,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
       <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : "Runner-up"}</span><h4>${esc(t.team)}</h4></div></div>
-      <div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>
+      ${place !== "win" ? "" : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
     </section>`;
   }
   const hdlg = $("histDlg");
