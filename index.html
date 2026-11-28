@@ -1685,9 +1685,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const out = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const div = LEAGUES[k] ? LEAGUES[k].name : k;
-      const is = t => t && (norm(t.team) === n || norm(t.now) === n), as = t => t.now && norm(t.now) === n ? ` (as ${t.team})` : "";
-      if (is(d.winner)) out.push(["gold", `Winner · ${ev.name} · ${div}${as(d.winner)}`]);
-      if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}${as(d.runnerUp)}`]);
+      const is = t => t && (norm(t.team) === n || norm(t.now) === n);
+      if (is(d.winner)) out.push(["gold", `Winner · ${ev.name} · ${div}`]);
+      if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}`]);
     }));
     out.sort((a, b) => (a[0] === "gold" ? 0 : 1) - (b[0] === "gold" ? 0 : 1));
     return out.length ? `<span class="cups${small ? " sm" : ""}">${out.map(([c, tip]) => `<span class="cup ${c}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${CUP_SVG}</span>`).join("")}</span>` : "";
