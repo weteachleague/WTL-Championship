@@ -2537,7 +2537,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <td class="n">${pct(c.wr)}</td></tr>`).join("")}</tbody></table></div>`;
       $("champBox").querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     };
-    const build = (res, st, dr) => { games = champGames(key, res, st, dr); champList = champTable(games); champCtx = { key, label, res, st, drafted: games.some(g => g.drafted) }; drawChampTable(); };
+    const build = (res, st, dr) => { games = champGames(key, res, st, dr); champList = champTable(games); champCtx = { key, label, res, st, dr, drafted: games.some(g => g.drafted) }; drawChampTable(); };
     if (results && statRows && drafts) build(results, statRows, drafts);
     else { $("champMeta").textContent = "Loading champions…"; $("champBox").innerHTML = ""; }
     const [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]);
@@ -2548,7 +2548,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     champKey = b.dataset.k; store.set("wtl-champ", champKey); renderChampions();
   });
   function champHtml(c) {
-    const { key, label, res, st, drafted } = champCtx;
+    const { key, label, res, st, dr, drafted } = champCtx;
     const inScope = d => key === "all" ? !!PLAYING[d] : d === key;
     const scoped = st.filter(x => inScope(x.div));
     const tkOf = x => `${x.msg || `${x.div}|${x.stage}|${x.game}`}|${norm(x.team)}`, teamK = new Map();
@@ -2591,6 +2591,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <thead><tr><th>Game</th><th>Player</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
           <tbody>${n ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${rows.map(x => { const o = opp(x); return `<tr><td>${divTag(x.div)}${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${o ? `<span class="wl-sm"> · vs ${esc(o)}</span>` : ""}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.ign || x.name)}${starsHtml(x.name)}<span class="wl-sm"> · ${esc(x.team)}</span></td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`; }).join("")}</tbody>
         </table></div>
+        ${(() => { // Bans from the drafter.lol drafts: which team banned it, against whom
+          const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, final: 5 };
+          const bans = (dr || []).filter(d => inScope(d.div)).flatMap(d => [[d.b1, d.t1, d.t2], [d.b2, d.t2, d.t1]]
+            .filter(([list]) => list.some(b => ckey(b) === c.k)).map(([, by, vs]) => ({ d, by, vs })))
+            .sort((a, b) => (ORD[a.d.stage] || 9) - (ORD[b.d.stage] || 9) || a.d.game - b.d.game || a.by.localeCompare(b.by));
+          return bans.length ? `<h4 class="pdlg-h">Bans</h4>
+        <div class="tablebox"><table class="data ptbl">
+          <thead><tr><th>Game</th><th>Banned by</th><th>Against</th></tr></thead>
+          <tbody>${bans.map(({ d, by, vs }) => `<tr><td>${divTag(d.div)}${esc(STAGE_LABEL[d.stage] || d.stage)} · G${d.game}${d.link ? ` · <a href="${esc(/^https?:/i.test(d.link) ? d.link : "https://" + d.link)}" target="_blank" rel="noopener">draft</a>` : ""}</td><td>${esc(by)}</td><td>${esc(vs)}</td></tr>`).join("")}</tbody>
+        </table></div>` : "";
+        })()}
       </div>`;
   }
   const cdlg = $("champDlg");
