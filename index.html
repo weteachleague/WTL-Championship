@@ -573,14 +573,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <nav class="tabbar" aria-label="Sections">
   <div class="wrap" role="tablist">
     <button type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="true" data-tab="rules"><span class="k">A</span>Rulebook</button>
-    <button type="button" role="tab" id="tab-slope" aria-controls="slope" aria-selected="false" tabindex="-1" data-tab="slope"><span class="k">B</span>SLOPE</button>
-    <button type="button" role="tab" id="tab-calculator" aria-controls="calculator" aria-selected="false" tabindex="-1" data-tab="calculator"><span class="k">C</span>Calculator</button>
-    <button type="button" role="tab" id="tab-roster" aria-controls="roster" aria-selected="false" tabindex="-1" data-tab="roster"><span class="k">D</span>Roster</button>
-    <button type="button" role="tab" id="tab-standings" aria-controls="standings" aria-selected="false" tabindex="-1" data-tab="standings"><span class="k">E</span>Standings</button>
-    <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
-    <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
-    <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
-    <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1" data-tab="history"><span class="k">I</span>WTL History</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1" data-tab="history"><span class="k">B</span>WTL History</button>
+    <button type="button" role="tab" id="tab-slope" aria-controls="slope" aria-selected="false" tabindex="-1" data-tab="slope"><span class="k">C</span>SLOPE</button>
+    <button type="button" role="tab" id="tab-calculator" aria-controls="calculator" aria-selected="false" tabindex="-1" data-tab="calculator"><span class="k">D</span>Calculator</button>
+    <button type="button" role="tab" id="tab-roster" aria-controls="roster" aria-selected="false" tabindex="-1" data-tab="roster"><span class="k">E</span>Roster</button>
+    <button type="button" role="tab" id="tab-standings" aria-controls="standings" aria-selected="false" tabindex="-1" data-tab="standings"><span class="k">F</span>Standings</button>
+    <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">G</span>Schedule</button>
+    <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">H</span>Stats</button>
+    <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">I</span>Champions</button>
   </div>
 </nav>
 
@@ -866,10 +866,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 </section>
 
 <!-- ===================== SLOPE ===================== -->
-<section class="band" id="slope" role="tabpanel" aria-labelledby="tab-slope" tabindex="-1" hidden>
+<section class="band" id="history" role="tabpanel" aria-labelledby="tab-history" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
       <div class="eyebrow">Section B</div>
+      <h2>WTL History</h2>
+      <p>Results of every WTL event. Each division is its own event: click a finished division for the winning team and the runner-up, each player's best champion (chosen by the player) and the MVP of the winning team.</p>
+    </div>
+    <div id="histBox"></div>
+    <dialog id="histDlg" class="tdlg" aria-labelledby="hdlgTitle"></dialog>
+  </div>
+</section>
+<section class="band" id="slope" role="tabpanel" aria-labelledby="tab-slope" tabindex="-1" hidden>
+  <div class="wrap">
+    <div class="band-head">
+      <div class="eyebrow">Section C</div>
       <h2>SLOPE Evaluations</h2>
       <p>The Standardized Level Of Play Estimate, by WD Maverick. One formula that applies to everyone and gives a fair picture of your level of play in a competitive setting.</p>
     </div>
@@ -922,7 +933,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="calculator" role="tabpanel" aria-labelledby="tab-calculator" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section C</div>
+      <div class="eyebrow">Section D</div>
       <h2>SLOPE Calculator</h2>
       <p>Enter your ranked solo/duo details to get your SLOPE rating and point value. Add each player to the roster to check the team’s TPE against the division limit. Results are an estimate; league staff make the final evaluation.</p>
     </div>
@@ -1019,7 +1030,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="roster" role="tabpanel" aria-labelledby="tab-roster" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section D</div>
+      <div class="eyebrow">Section E</div>
       <h2>Roster</h2>
       <p>Teams and players for each division. Rosters are read live from each division's Google Sheet, so they update as soon as the sheet does.</p>
     </div>
@@ -1032,7 +1043,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="standings" role="tabpanel" aria-labelledby="tab-standings" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section E</div>
+      <div class="eyebrow">Section F</div>
       <h2>Standings</h2>
       <p>Swiss stage standings for each division, from the results reported in Discord. Teams are seeded by the tie breakers of rule <a href="#r5-6">5.6</a>: series wins, then game difference, head-to-head and opponents’ total wins. The top 4 seeds go to the <a href="#r6-2">semi-finals</a>.</p>
     </div>
@@ -1044,7 +1055,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section F</div>
+      <div class="eyebrow">Section G</div>
       <h2>Schedule</h2>
       <p>Matchups for each division. Week 1 is drawn; from week 2, teams play teams on the same record (rule <a href="#r6-1">6.1</a>). The top 4 seeds go to the <a href="#r6-2">semi-finals</a> (ties broken by rule <a href="#r5-6">5.6</a>), and the two winners meet in the <a href="#r6-3">finals</a>.</p>
     </div>
@@ -1056,7 +1067,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section G</div>
+      <div class="eyebrow">Section H</div>
       <h2>Stats</h2>
       <p>Player leaderboard for each division and role, ranked by player rating within the role; KDA is the average of each game's (kills + assists) ÷ deaths. Stats are read from the post-game screenshots of reported games and updated weekly. Click a player for their averages and champions.</p>
     </div>
@@ -1070,7 +1081,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="champions" role="tabpanel" aria-labelledby="tab-champions" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section H</div>
+      <div class="eyebrow">Section I</div>
       <h2>Champions</h2>
       <p>Picks, bans, priority and results for every champion played, per division or across all divisions. Picks and results come from the post-game screenshots; bans and first picks come from the drafter.lol drafts. Click a stat at the top of the table to rank by it, or a champion for its stats and the players who played it.</p>
     </div>
@@ -1078,17 +1089,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <p class="hint st-meta" id="champMeta" aria-live="polite"></p>
     <div id="champBox"></div>
     <dialog id="champDlg" class="tdlg" aria-labelledby="cdlgTitle"></dialog>
-  </div>
-</section>
-<section class="band" id="history" role="tabpanel" aria-labelledby="tab-history" tabindex="-1" hidden>
-  <div class="wrap">
-    <div class="band-head">
-      <div class="eyebrow">Section I</div>
-      <h2>WTL History</h2>
-      <p>Results of every WTL event. Each division is its own event: click a finished division for the winning team and the runner-up, each player's best champion (chosen by the player) and the MVP of the winning team.</p>
-    </div>
-    <div id="histBox"></div>
-    <dialog id="histDlg" class="tdlg" aria-labelledby="hdlgTitle"></dialog>
   </div>
 </section>
 </main>
@@ -2627,7 +2627,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   hdlg.addEventListener("cancel", e => { e.preventDefault(); closeHist(); });
 
   // ---------- Tabs ----------
-  const TABS = ["rules", "slope", "calculator", "roster", "standings", "schedule", "stats", "champions", "history"];
+  const TABS = ["rules", "history", "slope", "calculator", "roster", "standings", "schedule", "stats", "champions"];
   const tabBtns = [...document.querySelectorAll('.tabbar [role="tab"]')];
   function showTab(id, focus) {
     TABS.forEach(t => { $(t).hidden = t !== id; });
