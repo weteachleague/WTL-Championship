@@ -70,8 +70,14 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 
 /* Tab bar */
 .tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--navy); border-bottom: 1px solid var(--line); }
-.tabbar .wrap { display: flex; gap: 4px; overflow-x: auto; }
-.tabbar [role="tab"] { font: 600 16px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 12px 15px; cursor: pointer; white-space: nowrap; }
+.tabbar .wrap.bar { display: flex; align-items: center; gap: 18px; }
+.tabbar .tabs { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
+.bar-logo { flex: none; display: flex; align-items: center; padding: 8px 0; }
+.bar-logo img { width: 64px; height: auto; display: block; }
+.bar-logo:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; border-radius: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 560px) { .bar-logo img { width: 48px; } .tabbar .wrap.bar { gap: 10px; } }
+.tabbar [role="tab"] { font: 600 16px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 10px 15px; cursor: pointer; white-space: nowrap; }
 .tabbar [role="tab"]:hover { color: #fff; }
 .tabbar [role="tab"][aria-selected="true"] { color: #fff; border-bottom-color: var(--magenta); }
 .tabbar [role="tab"] .k { color: var(--magenta); margin-right: 8px; font-weight: 500; }
@@ -577,15 +583,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 }
 </style>
 
-<header class="masthead">
-  <div class="wrap">
-    <img class="logo" src="assets/wtl-logo.png" width="520" height="314" alt="WTL">
-    <h1>We Teach League Events</h1>
-  </div>
-</header>
-
+<h1 class="sr-only">We Teach League Events</h1>
 <nav class="tabbar" aria-label="Sections">
-  <div class="wrap" role="tablist">
+  <div class="wrap bar">
+  <a class="bar-logo" href="#rules" aria-label="We Teach League Events, home"><img src="assets/wtl-logo.png" width="520" height="314" alt=""></a>
+  <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="true" data-tab="rules"><span class="k">A</span>Rulebook</button>
     <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1" data-tab="history"><span class="k">B</span>WTL History</button>
     <button type="button" role="tab" id="tab-slope" aria-controls="slope" aria-selected="false" tabindex="-1" data-tab="slope"><span class="k">C</span>SLOPE</button>
@@ -594,6 +596,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
+  </div>
   </div>
 </nav>
 
