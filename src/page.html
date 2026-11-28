@@ -1094,6 +1094,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <p>Player leaderboard for each division and role, ranked by player rating within the role; KDA is the average of each game's (kills + assists) ÷ deaths. Stats are read from the post-game screenshots of reported games and updated weekly. Click a player for their averages and champions.</p>
     </div>
     <div class="seg-row" id="statsTabs" aria-label="Division"></div>
+    <div class="seg-row roles" id="statsEvents" aria-label="Event"></div>
     <div class="seg-row roles" id="statsRoles" aria-label="Role"></div>
     <p class="hint st-meta" id="statsMeta" aria-live="polite"></p>
     <div id="statsBox"></div>
@@ -1108,6 +1109,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <p>Picks, bans, priority and results for every champion played, per division or across all divisions. Picks and results come from the post-game screenshots; bans and first picks come from the drafter.lol drafts. Click a stat at the top of the table to rank by it, or a champion for its stats and the players who played it.</p>
     </div>
     <div class="seg-row" id="champTabs" aria-label="Division"></div>
+    <div class="seg-row roles" id="champEvents" aria-label="Event"></div>
     <p class="hint st-meta" id="champMeta" aria-live="polite"></p>
     <div id="champBox"></div>
     <dialog id="champDlg" class="tdlg" aria-labelledby="cdlgTitle"></dialog>
@@ -2135,6 +2137,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let statsKey = store.get("wtl-stats");
   if (!PLAYING[statsKey]) statsKey = "na1";
   let statRows = null, statsAt = 0, statPlayers = [];
+  // Event filter (Stats and Champions): one button per WTL event + Global. The Results sheet only holds DATA_EVENT's games,
+  // so other events show "No data for this event" until their stats are collected.
+  const DATA_EVENT = "WTL Championship 2026";
+  const EVENT_TABS = () => [...HISTORY.map(ev => [ev.name, ev.name]), ["all", "Global"]];
+  const evHasData = ev => ev === "all" || ev === DATA_EVENT;
+  const evLabel = ev => ev === "all" ? "All events" : ev;
+  const pickEvent = v => EVENT_TABS().some(([k]) => k === v) ? v : DATA_EVENT;
+  let statEvent = pickEvent(store.get("wtl-stats-ev")), champEvent = pickEvent(store.get("wtl-champ-ev"));
+  const eventSegs = cur => EVENT_TABS().map(([k, label]) => `<button type="button" class="seg" aria-pressed="${k === cur}" data-ev="${esc(k)}">${esc(label)}</button>`).join("");
   // Leaderboard sort: click a stat header to rank by it (most to least); click it again for least to most.
   let statSort = { key: "rank", dir: -1 }, drawStatsTable = () => {};
   // Role filter: a player's roster role, subs included in the role(s) they sub for (e.g. "Mid / ADC sub" shows under Mid and ADC).
@@ -2283,6 +2294,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     };
     drawStatsTable = () => {
       if (key !== statsKey) return;
+      $("statsEvents").innerHTML = eventSegs(statEvent);
+      if (!evHasData(statEvent)) {
+        statPlayers = []; renderStatRoles();
+        $("statsMeta").textContent = `${LEAGUES[key].name} · ${evLabel(statEvent)}`;
+        $("statsBox").innerHTML = `<div class="st-empty">No data for this event</div>`;
+        return;
+      }
       statPlayers = sortStats(rateStats(statAll.filter(roleMatch).map(p => ({ ...p })), statRole));
       renderStatRoles();
       const rows = { length: statHasGames ? 1 : 0 };
@@ -2412,6 +2430,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const b = e.target.closest("[data-role]"); if (!b) return;
     statRole = b.dataset.role; store.set("wtl-stats-role", statRole); drawStatsTable();
   });
+  $("statsEvents").addEventListener("click", e => {
+    const b = e.target.closest("[data-ev]"); if (!b) return;
+    statEvent = b.dataset.ev; store.set("wtl-stats-ev", statEvent); drawStatsTable();
+  });
   $("statsTabs").addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
     statsKey = b.dataset.k; store.set("wtl-stats", statsKey); renderStats();
@@ -2506,6 +2528,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     let games = [];
     drawChampTable = () => {
       if (key !== champKey) return;
+      $("champEvents").innerHTML = eventSegs(champEvent);
+      if (!evHasData(champEvent)) {
+        champShown = [];
+        $("champMeta").textContent = `${label} · ${evLabel(champEvent)}`;
+        $("champBox").innerHTML = `<div class="st-empty">No data for this event</div>`;
+        return;
+      }
       const list = champShown = sortChamps(champList), drafted = games.filter(g => g.drafted).length, pct = v => v == null ? "—" : `${Math.round(v * 100)}%`;
       $("champMeta").textContent = games.length
         ? `${label} · ${champList.length} champions · ${games.length} game${games.length === 1 ? "" : "s"}${drafted ? `, ${drafted === games.length ? "all" : drafted} with draft data` : ", no drafts recorded yet (bans and B1 need the drafter.lol link)"}. Prioscore = picks + bans ÷ games where the champion was available (in fearless, the games of a series after it was picked don't count). B1 = first pick of the draft ÷ picks.`
@@ -2535,6 +2564,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]);
     build(res, st, dr);
   }
+  $("champEvents").addEventListener("click", e => {
+    const b = e.target.closest("[data-ev]"); if (!b) return;
+    champEvent = b.dataset.ev; store.set("wtl-champ-ev", champEvent); drawChampTable();
+  });
   $("champTabs").addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
     champKey = b.dataset.k; store.set("wtl-champ", champKey); renderChampions();
