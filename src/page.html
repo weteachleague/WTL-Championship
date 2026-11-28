@@ -2565,7 +2565,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
     { name: "WTL Championship 2026", when: "November – December 2026", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
-    { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: { na1: {}, na2: {}, eu1: {} } },
+    { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
+      na1: { winner: { team: "Wire Dolves", players: [
+          { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
+          { role: "Mid", name: "JacksonRoyC", champ: "Orianna" }, { role: "ADC", name: "Wârhâwk", champ: "Yunara" },
+          { role: "Support", name: "Starlight Ilora", champ: "Lulu" }] },
+        runnerUp: { team: "WTL Interviewees" } },
+      na2: { winner: { team: "Couch Enthusiasts" } },
+      eu1: { winner: { team: "Grey Screen Scholars" } },
+    } },
   ];
   const MVP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
