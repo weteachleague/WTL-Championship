@@ -467,6 +467,11 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .rteam-list .who a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .rteam-list .who a:hover { text-decoration-color: var(--magenta); }
 .rteam-list .who a:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; border-radius: 2px; }
+/* Player names in the Roster tab open the player card */
+.pname { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pname:hover { text-decoration-color: var(--magenta); }
+.pname:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; border-radius: 2px; }
+#playerDlg .ms-row { margin-bottom: -4px; }
 .rteam-list .tag { color: var(--muted); }
 .rteam-list .pts { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .rteam-card.st-ok { border: 2px solid var(--ok); }
@@ -1707,7 +1712,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
-    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.raw)} on OP.GG">${who(p)}</a>` : who(p)}${starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
+    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : who(p)}${starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
     return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}">
       <button type="button" class="rteam-head" data-team="${ti}" aria-haspopup="dialog">
@@ -1818,7 +1823,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const inRange = tpe >= lo && tpe <= hi;
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => { const inner = `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
-      return (p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.raw)} on OP.GG">${inner}</a>` : inner) + starsHtml(p.name); };
+      return (p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${inner}</button>` : inner) + starsHtml(p.name); };
     const ROLE_STATUS = { on: "On-role", secondary: "Secondary role", off: "Off-role" };
     const vars = e => {
       if (!e) return "";
@@ -2211,6 +2216,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const r = await fetch(`https://docs.google.com/spreadsheets/d/${src.id}/gviz/tq?tqx=out:csv&headers=0&gid=${src.gid}`, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
       const teams = parseTeams(parseCsv(await r.text()));
+      try { // OP.GG links (hidden Links tab), for the player card
+        const lr = await fetch(`https://docs.google.com/spreadsheets/d/${src.id}/gviz/tq?tqx=out:csv&headers=0&sheet=Links`, { cache: "no-store" });
+        if (lr.ok) {
+          const links = new Map(parseCsv(await lr.text()).filter(([n, u]) => n && OPGG_URL.test(u || "")).map(([n, u]) => [n.trim().toLowerCase(), u.trim()]));
+          teams.forEach(t => [...t.starters, ...t.subs].forEach(p => { p.url = links.get(p.raw.toLowerCase()) || ""; }));
+        }
+      } catch {}
       try {
         const sr = await fetch(`https://docs.google.com/spreadsheets/d/${src.id}/gviz/tq?tqx=out:csv&headers=0&sheet=Status`, { cache: "no-store" });
         if (sr.ok) {
@@ -2237,7 +2249,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (dup.team === t.name && !dup.role.split(" / ").includes(role)) dup.role = /sub$/.test(dup.role) && /sub$/.test(role) ? `${dup.role.replace(/ sub$/, "")} / ${role}` : `${dup.role} / ${role}`;
         return;
       }
-      const pl = { name: p.name.trim(), raw: p.raw, team: t.name, role, order: ti * 20 + pi, games: [] };
+      const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, order: ti * 20 + pi, games: [] };
       players.push(pl);
       [norm(p.raw), norm(p.name)].forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
     }));
@@ -2298,7 +2310,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const [rows, teams] = await Promise.all([loadStats(), loadStatTeams(key)]);
     draw(rows.filter(x => x.div === key), teams);
   }
-  function playerHtml(p) {
+  // OP.GG button for the player card, same style as the team card's multi-search link
+  function playerOpgg(p) {
+    if (!p.url) return "";
+    const m = p.url.match(/[?&]summoners=([^&]+)/), multi = /multisearch/i.test(p.url);
+    const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
+    return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">${multi ? "OP.GG multi-search" : "OP.GG"}<span class="ms-n">${n} account${n === 1 ? "" : "s"}</span></a></div>`;
+  }
+  function playerHtml(p, divKey = statsKey) {
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2309,10 +2328,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
       <header class="tdlg-head">
-        <div><div class="eyebrow">${esc(LEAGUES[statsKey].name)}${p.team ? ` · ${esc(p.team)}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
+        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body">
+        ${playerOpgg(p)}
         <div class="ptiles">
           ${p.rating != null ? `<div class="ptile"><div class="eyebrow">Player rating</div><b>${Math.round(p.rating)}</b><small>rank ${p.rank} among ${{ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[p._role]}</small></div>` : ""}<div class="ptile"><div class="eyebrow">KDA</div><b>${p.kda.toFixed(2)}</b><small>${p.K} / ${p.D} / ${p.A} total${p.kp != null ? ` · ${Math.round(p.kp * 100)}% kill participation` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Avg K / D / A</div><b class="sm">${f1(per(p.K, p.n))} / ${f1(per(p.D, p.n))} / ${f1(per(p.A, p.n))}</b><small>per game</small></div>
@@ -2342,7 +2362,26 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       </div>`;
   }
   const pdlg = $("playerDlg");
+  document.body.appendChild(pdlg); // opened from the Stats and Roster tabs, so it must not sit inside a hidden panel
   let pdlgFrom = null;
+  // Roster tab: a player's name opens their player card (stats in this division, rated within their first listed role)
+  async function openRosterPlayer(btn) {
+    const key = rosterKey, raw = norm(btn.dataset.praw);
+    let rows = []; try { rows = (await loadStats()) || []; } catch {}
+    const all = aggregate(rows.filter(x => x.div === key), rosterCache[key] || []);
+    const p0 = all.find(q => norm(q.raw) === raw); if (!p0) return;
+    const role = (roleOf(p0).match(/\b(top|jungle|mid|adc|support)\b/) || [])[1];
+    let p = { ...p0 };
+    if (role) {
+      const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
+      rateStats(grp, role); p = grp.find(q => norm(q.raw) === raw) || p;
+    }
+    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); openRosterPlayer(b);
+  });
   $("statsBox").addEventListener("click", e => {
     const s = e.target.closest("[data-sort]");
     if (s) {
