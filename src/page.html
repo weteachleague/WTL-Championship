@@ -1858,7 +1858,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
   // logo: "<file slug>" picks another logo file for a team (e.g. "none" = initials only when its old name now belongs to another team).
   // others: [{ place, tied?, team, players }] = 4th place and below (names only); with third, the dialog opens with a podium.
-  //   Without place: a team that took part, not ranked yet ("Participant", no History line).
+  //   Without place: a team that took part, not ranked ("Participant"; player History shows "– Participant · …").
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
@@ -1893,18 +1893,18 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         runnerUp: { team: "Tuff Puffs", players: [
           { role: "Top", name: "autumnlyy" }, { role: "Jungle", name: "IceWatari" }, { role: "Mid", name: "ItzTiVo" },
           { role: "ADC", name: "salt788" }, { role: "Support", name: "Nebula" }] },
-        // other teams, no ranking yet (sign-up form rosters, first account listed)
+        third: { team: "The Avengers", players: [
+          { role: "Top", name: "Skbonesin" }, { role: "Jungle", name: "FluffyPlays" }, { role: "Mid", name: "Captain Danger" }, { role: "ADC", name: "Hollywood" }, { role: "Support", name: "heavens" }] },
+        // 4th, then the other teams (Participant, no ranking); sign-up form rosters, first account listed
         others: [
+        { place: "4", team: "Let it Ride", logo: "none", players: [
+          { role: "Top", name: "Sustorm" }, { role: "Jungle", name: "AAce133" }, { role: "Mid", name: "breadinfrench" }, { role: "ADC", name: "floral print" }, { role: "Support", name: "opsec demon" }] },
         { team: "I like BBC, but not the news!", players: [
           { role: "Top", name: "Broconut" }, { role: "Jungle", name: "theus" }, { role: "Mid", name: "QnV" }, { role: "ADC", name: "noodledaddy" }, { role: "Support", name: "Angel Star Child" }] },
-        { team: "Let it Ride", logo: "none", players: [
-          { role: "Top", name: "Sustorm" }, { role: "Jungle", name: "AAce133" }, { role: "Mid", name: "breadinfrench" }, { role: "ADC", name: "floral print" }, { role: "Support", name: "opsec demon" }] },
         { team: "Lords Of Larp", players: [
           { role: "Top", name: "PizzaDog" }, { role: "Jungle", name: "Koji" }, { role: "Mid", name: "" }, { role: "ADC", name: "FeyWealds" }, { role: "Support", name: "GrimyWaifu" }] },
         { team: "No Stress Chess", players: [
           { role: "Top", name: "George P Burdell" }, { role: "Jungle", name: "Ellcry" }, { role: "Mid", name: "p0g0" }, { role: "ADC", name: "airfrog" }, { role: "Support", name: "Sharpboot" }] },
-        { team: "The Avengers", players: [
-          { role: "Top", name: "Skbonesin" }, { role: "Jungle", name: "FluffyPlays" }, { role: "Mid", name: "Captain Danger" }, { role: "ADC", name: "Hollywood" }, { role: "Support", name: "heavens" }] },
         { team: "The Pie Guys", players: [
           { role: "Top", name: "ArmoredRogueTK" }, { role: "Jungle", name: "Lentor" }, { role: "Mid", name: "PilariusMoA" }, { role: "ADC", name: "phreshout" }, { role: "Support", name: "Fandi" }] },
         { team: "We Scale... Eventually", players: [
@@ -2701,13 +2701,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const push = (ev, k, place, t) => { const id = ev.name + "|" + k; if (seen.has(id)) return; seen.add(id);
       rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
     for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
-      [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).filter(t => t.place).map(t => [t.place, t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
+      [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).map(t => [t.place || "", t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
         try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
       }
     }
-    el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]$/.test(r.place) ? ` p${r.place}` : ""}">${esc(ordinal(r.place))}</span></span><span>${esc(r.text)}</span></li>`).join("")}</ul>` : "";
+    el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]$/.test(r.place) ? ` p${r.place}` : ""}">${r.place ? esc(ordinal(r.place)) : "–"}</span></span><span>${r.place ? "" : "Participant · "}${esc(r.text)}</span></li>`).join("")}</ul>` : "";
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
