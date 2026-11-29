@@ -590,7 +590,9 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .hc-win b .cups { vertical-align: -1px; }
 .cup.star, .cup.pcup { width: 16px; height: 16px; color: #f2c14e; }
 .cup.silver.pcup { color: #c9d1d9; }
-.cup.capb { width: 16px; height: 16px; display: inline-grid; place-items: center; border: 1px solid var(--magenta); border-radius: 3px; color: var(--magenta); font: 700 11px/1 var(--font-display); letter-spacing: 0; }
+.cup.capb { width: 14px; height: 14px; box-sizing: border-box; display: inline-grid; place-items: center; border: 1.5px solid var(--magenta); border-radius: 3px; color: var(--magenta); font: 700 9.5px/1 var(--font-body); letter-spacing: 0; padding-top: 1px; }
+.cups.stars:has(.capb) { vertical-align: middle; position: relative; top: -2px; }
+.cups.stars:has(.capb) + .cups.stars { margin-left: 4px; }
 .tdlg-head .cup.capb { width: 26px; height: 26px; font-size: 17px; }
 .tdlg-head .cups.stars { vertical-align: 4px; }
 .tdlg-head .cup.star, .tdlg-head .cup.pcup { width: 26px; height: 26px; }
