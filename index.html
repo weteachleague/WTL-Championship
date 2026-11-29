@@ -599,8 +599,14 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .cup.silver { color: #c9d1d9; }
 /* Cup/star hover text: one floating box on the page (not clipped by cards or tables), placed by script */
 .cup-tip { position: fixed; z-index: 100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: #fff;
-  font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+  font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; white-space: pre-line; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .cup-tip[hidden] { display: none; }
+.cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+.cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
+.cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
+.cpool-ch img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.08); }
+.cpool-ch.best { border: 2px solid #F2C14E; box-shadow: 0 0 0 1px rgba(242, 193, 78, .35), 0 0 10px rgba(242, 193, 78, .35); }
+.cpool-ch:focus-visible { outline: 2px solid var(--magenta, #FF60FF); outline-offset: 2px; }
 .tdlg-head .cups { vertical-align: 2px; }
 .cups.stars { margin-left: 6px; vertical-align: -2px; }
 .cups.sm { gap: 3px; margin-left: 6px; vertical-align: -2px; }
@@ -1890,8 +1896,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     cupTip.style.left = left + "px"; cupTip.style.top = Math.max(pad, top) + "px";
   }
   const hideCupTip = () => { cupTip.hidden = true; };
-  document.addEventListener("mouseover", e => { const c = e.target.closest && e.target.closest(".cup[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
-  document.addEventListener("focusin", e => { const c = e.target.closest && e.target.closest(".cup[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
+  document.addEventListener("mouseover", e => { const c = e.target.closest && e.target.closest(".cup[data-tip], .cpool-ch[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
+  document.addEventListener("focusin", e => { const c = e.target.closest && e.target.closest(".cup[data-tip], .cpool-ch[data-tip]"); c ? showCupTip(c) : hideCupTip(); });
   addEventListener("scroll", hideCupTip, true);
   // Gold cup per event won, silver cup per runner-up finish (HISTORY, any division); hover shows the event
   const CUP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>`;
@@ -2617,6 +2623,24 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       ...best.map(([c, t]) => li(`<span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy">` : ""}</span>`, t)),
     ].join("")}</ul>`;
   }
+  // Player card "Champion pool": square portraits by games played; best-champion picks (HISTORY) first with a gold border
+  function champPool(p, champRows) {
+    const ks = nameKeys(p.name), best = new Map();
+    HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => (d.winner && d.winner.players || []).forEach(pl => {
+      if (!pl.champ || !ks.has(nameKey(pl.name))) return; const k = ckey(pl.champ);
+      if (!best.has(k)) best.set(k, { c: pl.champ, notes: [] });
+      best.get(k).notes.push(`Best champion for ${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`);
+    })));
+    const games = new Map(champRows.map(r => [ckey(r.c), r]));
+    const list = [...[...best.values()].map(b => ({ c: (games.get(ckey(b.c)) || {}).c || b.c, n: (games.get(ckey(b.c)) || {}).n || 0, notes: b.notes })),
+      ...champRows.filter(r => !best.has(ckey(r.c))).map(r => ({ c: r.c, n: r.n, notes: [] }))];
+    if (!list.length) return "";
+    const ver = ddVer || "";
+    return `<h4 class="pdlg-h">Champion pool</h4><div class="cpool">${list.map(x => {
+      const tip = [x.c, ...x.notes, `${x.n} game${x.n === 1 ? "" : "s"} played`].join("\n");
+      return `<span class="cpool-ch${x.notes.length ? " best" : ""}" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/\n/g, " · "))}" data-i="${esc(x.c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(x.c))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
+    }).join("")}</div>`;
+  }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
     if (!p.url) return "";
@@ -2653,6 +2677,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
         ${opgg ? playerOpgg(p) : ""}
+        ${champPool(p, champRows)}
         <div class="ptiles">
           ${p.rating != null ? `<div class="ptile"><div class="eyebrow">Player rating</div><b>${Math.round(p.rating)}</b><small>rank ${p.rank} among ${{ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[p._role]}</small></div>` : ""}<div class="ptile"><div class="eyebrow">KDA</div><b>${p.kda.toFixed(2)}</b><small>${p.K} / ${p.D} / ${p.A} total${p.kp != null ? ` · ${Math.round(p.kp * 100)}% kill participation` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Avg K / D / A</div><b class="sm">${f1(per(p.K, p.n))} / ${f1(per(p.D, p.n))} / ${f1(per(p.A, p.n))}</b><small>per game</small></div>
