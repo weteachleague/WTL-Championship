@@ -440,8 +440,8 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .pod3 { flex-basis: 210px; } .pod3 .pod-team + .pod-team { margin-top: 2px; }
 .pod3:has(.pod-team + .pod-team) { flex-direction: column; } .pod3:has(.pod-team + .pod-team) .pod-team { flex-direction: row; gap: 8px; }
 .pod .pod3:has(.pod-team + .pod-team) .pod-logo, .pod3:has(.pod-team + .pod-team) .pod-logo { width: 34px; height: 34px; font-size: 12px; }
-.pod-logo, .pod .rteam-mono { width: 56px; height: 56px; border-radius: 6px; font-size: 18px; }
-.pod1 .pod-logo, .pod1 .rteam-mono { width: 72px; height: 72px; font-size: 22px; }
+.pod-logo, .pod .rteam-logo, .pod .rteam-mono { width: 56px; height: 56px; border-radius: 6px; font-size: 18px; }
+.pod1 .pod-logo, .pod1 .rteam-logo, .pod1 .rteam-mono { width: 72px; height: 72px; font-size: 22px; }
 .pod-name { font: 600 14px/1.2 Oswald, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #fff; }
 .pod1 .pod-name { font-size: 16px; }
 .pod-step { width: 100%; display: flex; justify-content: center; padding-top: 10px; background: linear-gradient(#13243a, #0a1826); border: 1px solid #2E2E2E; border-top: 4px solid var(--c); border-radius: 6px 6px 0 0; }
@@ -449,7 +449,7 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .pod1 { --c: #F2C14E; } .pod1 .pod-step { height: 110px; }
 .pod2 { --c: #C9CED6; } .pod2 .pod-step { height: 80px; }
 .pod3 { --c: #CD7F32; } .pod3 .pod-step { height: 56px; }
-@media (max-width: 560px) { .pod-name { font-size: 12px; } .pod-logo, .pod .rteam-mono { width: 44px; height: 44px; } .pod1 .pod-logo, .pod1 .rteam-mono { width: 56px; height: 56px; } }
+@media (max-width: 560px) { .pod-name { font-size: 12px; } .pod-logo, .pod .rteam-logo, .pod .rteam-mono { width: 44px; height: 44px; } .pod1 .pod-logo, .pod1 .rteam-logo, .pod1 .rteam-mono { width: 56px; height: 56px; } }
 .fs-team { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fff; }
 .fs-team .rteam-logo, .fs-team .rteam-mono { width: 28px; height: 28px; border-radius: 4px; font-size: 11px; }
 .hteam-h { display: flex; align-items: center; gap: 18px; }
@@ -1856,6 +1856,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // While any team hasn't finished its 3 Swiss rounds (series + byes), no place in that division is final.
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
+  // others: [{ place, tied?, team, players }] = 4th place and below (names only); with third, the dialog opens with a podium.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
@@ -1871,7 +1872,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "ADC", name: "Medduh" }, { role: "Support", name: "TWOFISTEDKICK" }] },
         third: { team: "Pengu and the Intermediate Bots", players: [
           { role: "Top", name: "ophirr" }, { role: "Jungle", name: "ballisticpengu" }, { role: "Mid", name: "Vybes" },
-          { role: "ADC", name: "auriyah" }, { role: "Support", name: "Frogbuddy" }] } },
+          { role: "ADC", name: "auriyah" }, { role: "Support", name: "Frogbuddy" }] },
+        // others: the rest of the final standings (place, tied?), rosters from the Fall Cup sign-up form (first account listed)
+        others: [
+        { place: "4", team: "Kirby's Squeak Squad", players: [
+          { role: "Top", name: "shieldpoke" }, { role: "Jungle", name: "Miku D Emperor" }, { role: "Mid", name: "DJ Beignet" }, { role: "ADC", name: "Zushen" }, { role: "Support", name: "SoyGoyBoy" }] },
+        { place: "5", team: "Chud Maxxers", players: [
+          { role: "Top", name: "beniona" }, { role: "Jungle", name: "Fine Potato" }, { role: "Mid", name: "kemcykemca" }, { role: "ADC", name: "Donnger" }, { role: "Support", name: "Shawtydonpla" }] },
+        { place: "6", tied: true, team: "5CSMIN", players: [
+          { role: "Top", name: "Thighs Fanboy" }, { role: "Jungle", name: "shadowzk40" }, { role: "Mid", name: "Arkon" }, { role: "ADC", name: "Frostbyte003" }, { role: "Support", name: "QuietImproveAcc" }] },
+        { place: "6", tied: true, team: "DD4T: Pepper", players: [
+          { role: "Top", name: "fern" }, { role: "Jungle", name: "David S Kalb" }, { role: "Mid", name: "RussianKoalaBear" }, { role: "ADC", name: "Supe" }, { role: "Support", name: "II Tyr II" }] },
+        { place: "6", tied: true, team: "Coach Curtis's Climbers", players: [
+          { role: "Top", name: "Frostbreath" }, { role: "Jungle", name: "ViraL Cyclopes" }, { role: "Mid", name: "Wisp" }, { role: "ADC", name: "Scars 2 Success" }, { role: "Support", name: "ninajirachi" }] }] },
       na2: { winner: { team: "Chair Enthusiasts", now: "Couch Enthusiasts", players: [
           { role: "Top", name: "Nevarion Immortal" }, { role: "Jungle", name: "Rat" }, { role: "Mid", name: "Uzi Bunny" },
           { role: "ADC", name: "Vitaminzs" }, { role: "Support", name: "One Eyed King" }] },
@@ -2056,16 +2069,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Team details "History": the team's finishes at past WTL events (HISTORY, matched on the name then or now), champions first
   function teamHistory(name) {
     const n = norm(name); if (!n) return "";
-    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [];
+    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`;
       if (is(d.winner)) gold.push(`Champions · ${at}`);
       if (is(d.runnerUp)) silver.push(`Runner-up · ${at}`);
       if (is(d.third)) bronze.push(`Third place · ${at}`);
+      (d.others || []).filter(is).forEach(t => rest.push(`${ordinal(t.place)} place${t.tied ? " (tied)" : ""} · ${at}`));
     }));
-    if (!gold.length && !silver.length && !bronze.length) return "";
+    if (!gold.length && !silver.length && !bronze.length && !rest.length) return "";
     const li = (cls, text) => `<li><span class="pt-ic"><span class="cup ${cls} pcup" aria-hidden="true">${CUP_SVG}</span></span><span>${esc(text)}</span></li>`;
-    return `<ul class="ptitles">${gold.map(t => li("gold", t)).join("")}${silver.map(t => li("silver", t)).join("")}${bronze.map(t => li("bronze", t)).join("")}</ul>`;
+    return `<ul class="ptitles">${gold.map(t => li("gold", t)).join("")}${silver.map(t => li("silver", t)).join("")}${bronze.map(t => li("bronze", t)).join("")}${rest.map(t => `<li><span class="pt-ic"></span><span>${esc(t)}</span></li>`).join("")}</ul>`;
   }
   function teamDetailsHtml(t, L) {
     const num = p => Number.isFinite(+p.pts) && p.pts !== "" ? +p.pts : null;
@@ -2659,7 +2673,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const push = (ev, k, place, t) => { const id = ev.name + "|" + k; if (seen.has(id)) return; seen.add(id);
       rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
     for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
-      [["1", d.winner], ["2", d.runnerUp], ["3", d.third]].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
+      [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).map(t => [t.place, t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
         try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
@@ -3075,6 +3089,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // ---------- WTL History ----------
   const MVP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   // Team name as it was at the event, with the current name small in brackets when it changed
+  // Podium from the HISTORY entry (events without computed standings): 2nd, 1st, 3rd
+  function histPodium(d) {
+    const step = (n, t) => t ? `<div class="pod pod${n}"><div class="pod-team">${histLogo(t.team)}<span class="pod-name">${esc(t.team)}</span></div>
+      <div class="pod-step"><span>${["", "1st", "2nd", "3rd"][n]}</span></div></div>` : "";
+    return `<div class="podium">${step(2, d.runnerUp)}${step(1, d.winner)}${step(3, d.third)}</div>`;
+  }
   const histName = t => `${esc(t.team)}${t.now ? ` <small class="hnow">(${esc(t.now)})</small>` : ""}`;
   const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
   const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
@@ -3104,7 +3124,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
-      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : "Runner-up"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
+      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : place === "ru" ? "Runner-up" : `${ordinal(place)} place${t.tied ? " · tied" : ""}`}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
       ${place !== "win" ? ((t.players || []).length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th></tr></thead>
         <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}</span></td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
@@ -3162,7 +3182,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     hdlgFrom = b;
     hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
-      <div class="tdlg-body">${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}${d.third ? histTeam(d.third, "third") : ""}
+      <div class="tdlg-body">${!ev.standings && d.winner && d.third ? histPodium(d) : ""}${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}${d.third ? histTeam(d.third, "third") : ""}${(d.others || []).map(t => histTeam(t, t.place)).join("")}
         <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>` : ""}
         ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     histMono(hdlg);
