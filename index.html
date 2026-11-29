@@ -1863,7 +1863,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
-  // third: { team, now?, players } = third place (bronze cup), from the optional third-place match; shown like the runner-up.
+  // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
@@ -2173,7 +2173,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // To fill in matchups, put team names (exactly as on the roster sheet, so the logo matches) in SCHEDULE.
   // Each stage is a list of brackets in the order of that division's layout (LAYOUTS); each bracket is a flat list of names,
   // two per match, or one name for a bye bracket.
-  // e.g. SCHEDULE.na1 = { w1: [["Wire Dolves", "shadowz", "Pengu ...", "...", ...]], w2: [[...1W-0L], [...0W-1L]], w3: [[2W-0L], [1W-1L], [0W-2L]], po: [[semis], [finals], [third-place match]] }
+  // e.g. SCHEDULE.na1 = { w1: [["Wire Dolves", "shadowz", "Pengu ...", "...", ...]], w2: [[...1W-0L], [...0W-1L]], w3: [[2W-0L], [1W-1L], [0W-2L]], po: [[semis], [finals], [lower finals]] }
   //      SCHEDULE.na3 (7 teams) = { w1: [[6 names], ["Bye team"]], w2: [[4], [2], ["Bye team"]], w3: [[2], [4], ["Bye team"]], po: ... }
   // Number of accepted teams per division decides the Swiss layout: 8 = standard, 7 = one bye per week (6.1.5),
   // 6 = a cross match between record groups. Update when a division's team count changes.
@@ -2181,7 +2181,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const PLAYOFFS = { id: "po", title: "Playoffs", note: "Top 4 seeds after Swiss", brackets: [
     { label: "Semi-finals", slots: 4, note: "The 1st seed picks its opponent (announced by 11:59pm EST on the Sunday before, 6.2.2) and has first selection (5.4.2). Best of 3." },
     { label: "Finals", slots: 2, note: "Best of 5, or best of 3 if both teams agree (6.3)." },
-    { label: "Third-place match", slots: 2, note: "Optional: the two semi-final losers play for third place. Best of 3." } ] };
+    { label: "Lower Finals", slots: 2, note: "Optional: the two semi-final losers play for third place. Best of 3." } ] };
   const BYE_NOTE = "Counts as a win, 0 game difference (6.1.5).";
   const LAYOUTS = {
     8: [
@@ -2221,7 +2221,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Game results come live from the "WTL Championship - Results" sheet, written by the Discord bot (/result).
   const RESULTS_SHEET = { id: "1RV5pcTYnMHsYziRNztKgQEgWXNE9rqtsYt9XcXW0ZpM", sheet: "Results" };
   const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], semi: ["po", 0], final: ["po", 1], third: ["po", 2] };
-  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Third-place match" };
+  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Lower Finals" };
   let results = null, resultsAt = 0;
   async function loadResults() {
     if (results && Date.now() - resultsAt < 60000) return results;
@@ -3109,7 +3109,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!fin && out) { const semiL = new Set(semis.map(x => x.l));
       swiss.filter(t => t.seed <= swiss.length - out && !semiL.has(norm(t.name))).forEach(t => add(norm(t.name), semis.some(x => x.w === norm(t.name)) ? "In the final" : "In the playoffs", "–")); }
     if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
-    if (third) { add(third.w, `Won the third-place match ${third.s}`, "3"); add(third.l, `Lost the third-place match ${third.s.split("–").reverse().join("–")}`, "4"); }
+    if (third) { add(third.w, `Won the Lower Finals ${third.s}`, "3"); add(third.l, `Lost the Lower Finals ${third.s.split("–").reverse().join("–")}`, "4"); }
     const semiOut = semis.filter(x => !seen.has(x.l));
     semiOut.map(x => ({ ...x, seed: (seedOf.get(x.l) || {}).seed || 99 })).sort((a, b) => a.seed - b.seed)
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
