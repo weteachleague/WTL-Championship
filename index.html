@@ -437,6 +437,22 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .hc-pend.live { color: var(--pend); }
 .hc-pend.live::before { background: var(--pend); }
 .hteam { display: grid; gap: 14px; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 6px 0 18px; }
+.pod { flex: 0 1 190px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pod-team { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.pod3 { flex-basis: 210px; } .pod3 .pod-team + .pod-team { margin-top: 2px; }
+.pod3:has(.pod-team + .pod-team) { flex-direction: column; } .pod3:has(.pod-team + .pod-team) .pod-team { flex-direction: row; gap: 8px; }
+.pod .pod3:has(.pod-team + .pod-team) .pod-logo, .pod3:has(.pod-team + .pod-team) .pod-logo { width: 34px; height: 34px; font-size: 12px; }
+.pod-logo, .pod .rteam-mono { width: 56px; height: 56px; border-radius: 6px; font-size: 18px; }
+.pod1 .pod-logo, .pod1 .rteam-mono { width: 72px; height: 72px; font-size: 22px; }
+.pod-name { font: 600 14px/1.2 Oswald, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #fff; }
+.pod1 .pod-name { font-size: 16px; }
+.pod-step { width: 100%; display: flex; justify-content: center; padding-top: 10px; background: linear-gradient(#13243a, #0a1826); border: 1px solid #2E2E2E; border-top: 4px solid var(--c); border-radius: 6px 6px 0 0; }
+.pod-step span { font: 700 22px Oswald, sans-serif; color: var(--c); }
+.pod1 { --c: #F2C14E; } .pod1 .pod-step { height: 110px; }
+.pod2 { --c: #C9CED6; } .pod2 .pod-step { height: 80px; }
+.pod3 { --c: #CD7F32; } .pod3 .pod-step { height: 56px; }
+@media (max-width: 560px) { .pod-name { font-size: 12px; } .pod-logo, .pod .rteam-mono { width: 44px; height: 44px; } .pod1 .pod-logo, .pod1 .rteam-mono { width: 56px; height: 56px; } }
 .fs-team { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fff; }
 .fs-team .rteam-logo, .fs-team .rteam-mono { width: 28px; height: 28px; border-radius: 4px; font-size: 11px; }
 .hteam-h { display: flex; align-items: center; gap: 18px; }
@@ -3010,7 +3026,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const histName = t => `${esc(t.team)}${t.now ? ` <small class="hnow">(${esc(t.now)})</small>` : ""}`;
   const histLogo = name => `<img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
   const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
-    const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
+    const d = document.createElement("div"); d.className = img.className.replace("rteam-logo", "rteam-mono"); d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
   }, { once: true }));
   async function renderHistory() {
     const box = $("histBox");
@@ -3058,7 +3074,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
     if (semiOut.length > 1) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
     if (!order.length) return `<p class="hint">No results for this division.</p>`;
-    return `<div class="tablebox"><table class="data ptbl"><thead><tr><th class="n">Place</th><th>Team</th><th class="n">Swiss</th><th>Result</th></tr></thead><tbody>${order.map(({ t, note, label }) => {
+    const logo = (t, cls) => { const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      return `<img class="rteam-logo ${cls || ""}" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(ini)}">`; };
+    const step = (place, list) => list.length ? `<div class="pod pod${place}">${list.map(o => `<div class="pod-team">${logo(o.t, "pod-logo")}<span class="pod-name">${esc(o.t.name)}</span></div>`).join("")}
+      <div class="pod-step"><span>${place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}</span></div></div>` : "";
+    const podium = fin ? `<div class="podium">${step(2, order.filter(o => o.label === "2"))}${step(1, order.filter(o => o.label === "1"))}${step(3, order.filter(o => /^3/.test(o.label)))}</div>` : "";
+    return `${podium}<div class="tablebox"><table class="data ptbl"><thead><tr><th class="n">Place</th><th>Team</th><th class="n">Swiss</th><th>Result</th></tr></thead><tbody>${order.map(({ t, note, label }) => {
       const initials = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       return `<tr><td class="n"><b>${label}</b></td><td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">${esc(t.name)}</span></td><td class="n">${t.w}–${t.l}</td><td class="wl-sm">${esc(note)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
