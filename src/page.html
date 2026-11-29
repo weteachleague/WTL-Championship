@@ -676,7 +676,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
-    <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Requests</button>
+    <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Player Portal</button>
     <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">J</span>Free Agents</button>
   </div>
   </div>
@@ -1192,11 +1192,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   <div class="wrap">
     <div class="band-head">
       <div class="eyebrow">Section I</div>
-      <h2>Requests</h2>
-      <p>Changed your Riot ID or playing on a new account? Sign in with Google and let us know. A league admin reviews every request; once it's approved, the website updates on its own. Applications for upcoming events open here too.</p>
+      <h2>Player Portal</h2>
+      <p>Sign in with Google to manage your WTL profile: report a Riot ID change or a new account, apply for upcoming events, link your Google account to your roster spot and handle team transactions. A league admin reviews every request; once it's approved, the website updates on its own.</p>
     </div>
     <div id="reqAuth" class="req-auth"></div>
-    <div class="seg-row subtabs" id="reqSubs" aria-label="Requests">
+    <div class="seg-row subtabs" id="reqSubs" aria-label="Player Portal">
       <button type="button" class="seg" data-sub="req-ign" aria-pressed="true">IGN change / New account</button>
       <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
       <button type="button" class="seg" data-sub="req-tx" aria-pressed="false">Transactions</button>
@@ -3581,7 +3581,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return { p, div };
   }
 
-  // Requests → Link Google account: a rostered player links the Google account they're signed in with to their roster slot.
+  // Player Portal → Link Google account: a rostered player links the Google account they're signed in with to their roster slot.
   // Stored privately at links/{uid} (uid, email, name, div, team, player, status); an admin approves or denies it.
   let linkForm = { div: null, team: "", player: "" };
   async function drawLink() {
@@ -3651,7 +3651,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const capMove = l => ({ kind: "captain", div: l.div, team: l.team, player: l.player, role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
   // "C" badge before the cups and stars for a team's captain (a player whose captain link was approved)
   const capBadge = p => p && p.captain ? `<span class="cup capb" role="img" aria-label="Captain${p.team ? ` of ${esc(p.team)}` : ""}" data-tip="Captain${p.team ? ` of ${esc(p.team)}` : ""}">C</span>` : "";
-  // ---------- Transactions (Requests → Transactions: Members | Captains) ----------
+  // ---------- Transactions (Player Portal → Transactions: Members | Captains) ----------
   // Private transactions/{id} (requester, the free agent being signed, admins). Approved ones become public moves/{id}, which
   // the site applies to the rosters (applyMoves) and lists in Free Agents → Log. Needs an approved Google account link
   // (links/{uid}); captain actions need a link marked as captain. Transfer window: settings/transfers { open, deadline }.
@@ -3721,10 +3721,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const mineHtml = `<div class="panel"><h3>Your transactions</h3>${mine.length ? `<ul class="req-list">${mine.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0)).map(t => txItem(t, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div>`;
     const needLink = !link || link.status !== "approved";
     if (txSub === "members") {
-      if (needLink) body.innerHTML = `${offersHtml}<div class="st-empty">${link ? "Your Google account link is waiting for an admin." : "Link your Google account to your player first (Requests → Link Google account)."}</div>`;
+      if (needLink) body.innerHTML = `${offersHtml}<div class="st-empty">${link ? "Your Google account link is waiting for an admin." : "Link your Google account to your player first (Player Portal → Link Google account)."}</div>`;
       else await drawTxMembers(body, link, pub, open, offersHtml, mineHtml);
     } else {
-      if (needLink || !link.captain) body.innerHTML = `<div class="st-empty">${needLink ? (link ? "Your Google account link is waiting for an admin." : "Link your Google account first (Requests → Link Google account) and tick “I'm this team's captain”.") : "Only the team's captain can make these changes. Ask an admin if you're the captain."}</div>`;
+      if (needLink || !link.captain) body.innerHTML = `<div class="st-empty">${needLink ? (link ? "Your Google account link is waiting for an admin." : "Link your Google account first (Player Portal → Link Google account) and tick “I'm this team's captain”.") : "Only the team's captain can make these changes. Ask an admin if you're the captain."}</div>`;
       else await drawTxCaptains(body, link, pub, open, mineHtml);
     }
     body.querySelectorAll("[data-offer]").forEach(b => b.addEventListener("click", async () => {
@@ -3869,7 +3869,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!confirm("Delete everything this Google account has sent to the WTL site (requests, applications, account link, free agent profile)? This can't be undone. Public roster moves and approved name changes stay.")) return;
     const f = await firebase(), uid = reqUser.uid, del = ref => f.fs.deleteDoc(ref).catch(() => {});
     const fa = (await loadPublic()).faById.get(uid);
-    if (fa && fa.team) { alert(`You're signed with ${fa.team}. Leave the team first (Requests → Transactions → Members), then delete your data.`); return; }
+    if (fa && fa.team) { alert(`You're signed with ${fa.team}. Leave the team first (Player Portal → Transactions → Members), then delete your data.`); return; }
     for (const [c, field] of [["requests", "uid"], ["transactions", "uid"], ["teamApps", "uid"]]) {
       try { const s = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, c), f.fs.where(field, "==", uid))); await Promise.all(s.docs.map(d => del(f.fs.doc(f.db, c, d.id)))); } catch {}
     }
