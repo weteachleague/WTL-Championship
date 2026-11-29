@@ -424,6 +424,7 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .hc-win b { display: block; font: 700 22px/1.15 var(--font-display); color: #fff; overflow-wrap: anywhere; }
 .hc-ru { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
 .hc-ru span { color: var(--muted); }
+.hc-ru + .hc-ru { margin-top: 0; padding-top: 6px; border-top: 0; }
 .hc-pend { margin-top: auto; display: flex; align-items: center; gap: 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .hc-pend::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
 .hc-pend.live { color: var(--pend); }
@@ -589,6 +590,7 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .cup svg { width: 100%; height: 100%; }
 .cup.gold { color: #f2c14e; }
 .cup.silver { color: #c9d1d9; }
+.cup.bronze { color: #CD7F32; }
 /* Cup/star hover text: one floating box on the page (not clipped by cards or tables), placed by script */
 .cup-tip { position: fixed; z-index: 100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: #fff;
   font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; white-space: pre-line; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
@@ -607,6 +609,7 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .hc-win b .cups { vertical-align: -1px; }
 .cup.star, .cup.pcup { width: 16px; height: 16px; color: #f2c14e; }
 .cup.silver.pcup { color: #c9d1d9; }
+.cup.bronze.pcup { color: #CD7F32; }
 .cup.capb { width: 14px; height: 14px; box-sizing: border-box; display: inline-grid; place-items: center; border: 1.5px solid var(--magenta); border-radius: 3px; color: var(--magenta); font: 700 9.5px/1 var(--font-body); letter-spacing: 0; padding-top: 1px; }
 .cups.stars:has(.capb) { vertical-align: middle; position: relative; top: -2px; }
 .cups.stars:has(.capb) + .cups.stars { margin-left: 4px; }
@@ -1852,6 +1855,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
+  // third: { team, now?, players } = third place (bronze cup), from the optional third-place match; shown like the runner-up.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
@@ -1901,8 +1905,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const is = t => t && (norm(t.team) === n || norm(t.now) === n);
       if (is(d.winner)) out.push(["gold", `Champions · ${ev.name} · ${div}`]);
       if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}`]);
+      if (is(d.third)) out.push(["bronze", `Third place · ${ev.name} · ${div}`]);
     }));
-    out.sort((a, b) => (a[0] === "gold" ? 0 : 1) - (b[0] === "gold" ? 0 : 1));
+    const RANK = { gold: 0, silver: 1, bronze: 2 };
+    out.sort((a, b) => RANK[a[0]] - RANK[b[0]]);
     return out.length ? `<span class="cups${small ? " sm" : ""}">${out.map(([c, tip]) => `<span class="cup ${c}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${CUP_SVG}</span>`).join("")}</span>` : "";
   }
   // Next to a player's name: a small gold cup per event won (player on a HISTORY winner roster), then a gold star per MVP title
@@ -1910,15 +1916,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   function starsHtml(name) {
     const key = nameKey, n = key(name); if (!n) return ""; // "Uzi Bunny" = "uzibunny#bunny"; old names count after a rename
-    const ks = nameKeys(name), cups = [], silver = [], stars = [];
+    const ks = nameKeys(name), cups = [], silver = [], bronze = [], stars = [];
     const same = pl => ks.has(key(pl.name));
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = t => `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t.team}`;
       if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Champions · ${at(d.winner)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}`); });
       if (d.runnerUp) (d.runnerUp.players || []).filter(same).forEach(() => silver.push(`Runner-up · ${at(d.runnerUp)}`));
+      if (d.third) (d.third.players || []).filter(same).forEach(() => bronze.push(`Third place · ${at(d.third)}`));
     }));
     const badge = (cls, svg) => tip => `<span class="cup ${cls}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${svg}</span>`;
-    return cups.length + silver.length ? `<span class="cups stars">${cups.map(badge("gold pcup", CUP_SVG)).join("")}${silver.map(badge("silver pcup", CUP_SVG)).join("")}${stars.map(badge("star", STAR_SVG)).join("")}</span>` : "";
+    return cups.length + silver.length + bronze.length + stars.length ? `<span class="cups stars">${cups.map(badge("gold pcup", CUP_SVG)).join("")}${silver.map(badge("silver pcup", CUP_SVG)).join("")}${bronze.map(badge("bronze pcup", CUP_SVG)).join("")}${stars.map(badge("star", STAR_SVG)).join("")}</span>` : "";
   }
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -2046,15 +2053,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Team details "History": the team's finishes at past WTL events (HISTORY, matched on the name then or now), champions first
   function teamHistory(name) {
     const n = norm(name); if (!n) return "";
-    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [];
+    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`;
       if (is(d.winner)) gold.push(`Champions · ${at}`);
       if (is(d.runnerUp)) silver.push(`Runner-up · ${at}`);
+      if (is(d.third)) bronze.push(`Third place · ${at}`);
     }));
-    if (!gold.length && !silver.length) return "";
+    if (!gold.length && !silver.length && !bronze.length) return "";
     const li = (cls, text) => `<li><span class="pt-ic"><span class="cup ${cls} pcup" aria-hidden="true">${CUP_SVG}</span></span><span>${esc(text)}</span></li>`;
-    return `<ul class="ptitles">${gold.map(t => li("gold", t)).join("")}${silver.map(t => li("silver", t)).join("")}</ul>`;
+    return `<ul class="ptitles">${gold.map(t => li("gold", t)).join("")}${silver.map(t => li("silver", t)).join("")}${bronze.map(t => li("bronze", t)).join("")}</ul>`;
   }
   function teamDetailsHtml(t, L) {
     const num = p => Number.isFinite(+p.pts) && p.pts !== "" ? +p.pts : null;
@@ -2157,14 +2165,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // To fill in matchups, put team names (exactly as on the roster sheet, so the logo matches) in SCHEDULE.
   // Each stage is a list of brackets in the order of that division's layout (LAYOUTS); each bracket is a flat list of names,
   // two per match, or one name for a bye bracket.
-  // e.g. SCHEDULE.na1 = { w1: [["Wire Dolves", "shadowz", "Pengu ...", "...", ...]], w2: [[...1W-0L], [...0W-1L]], w3: [[2W-0L], [1W-1L], [0W-2L]], po: [[semis], [finals]] }
+  // e.g. SCHEDULE.na1 = { w1: [["Wire Dolves", "shadowz", "Pengu ...", "...", ...]], w2: [[...1W-0L], [...0W-1L]], w3: [[2W-0L], [1W-1L], [0W-2L]], po: [[semis], [finals], [third-place match]] }
   //      SCHEDULE.na3 (7 teams) = { w1: [[6 names], ["Bye team"]], w2: [[4], [2], ["Bye team"]], w3: [[2], [4], ["Bye team"]], po: ... }
   // Number of accepted teams per division decides the Swiss layout: 8 = standard, 7 = one bye per week (6.1.5),
   // 6 = a cross match between record groups. Update when a division's team count changes.
   const DIV_TEAMS = { na1: 8, na2: 8, na3: 8, eu1: 6 };
   const PLAYOFFS = { id: "po", title: "Playoffs", note: "Top 4 seeds after Swiss", brackets: [
     { label: "Semi-finals", slots: 4, note: "The 1st seed picks its opponent (announced by 11:59pm EST on the Sunday before, 6.2.2) and has first selection (5.4.2). Best of 3." },
-    { label: "Finals", slots: 2, note: "Best of 5, or best of 3 if both teams agree (6.3)." } ] };
+    { label: "Finals", slots: 2, note: "Best of 5, or best of 3 if both teams agree (6.3)." },
+    { label: "Third-place match", slots: 2, note: "Optional: the two semi-final losers play for third place. Best of 3." } ] };
   const BYE_NOTE = "Counts as a win, 0 game difference (6.1.5).";
   const LAYOUTS = {
     8: [
@@ -2203,8 +2212,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   if (!PLAYING[schedKey]) schedKey = "na1";
   // Game results come live from the "WTL Championship - Results" sheet, written by the Discord bot (/result).
   const RESULTS_SHEET = { id: "1RV5pcTYnMHsYziRNztKgQEgWXNE9rqtsYt9XcXW0ZpM", sheet: "Results" };
-  const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], semi: ["po", 0], final: ["po", 1] };
-  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals" };
+  const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], semi: ["po", 0], final: ["po", 1], third: ["po", 2] };
+  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Third-place match" };
   let results = null, resultsAt = 0;
   async function loadResults() {
     if (results && Date.now() - resultsAt < 60000) return results;
@@ -2333,7 +2342,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       box.innerHTML = stagesFor(key).map(st => {
         const body = st.brackets.map((b, bi) => {
           const names = (((data[st.id] || [])[bi]) || []).map(v => resolveSlot(v, list));
-          const stage = st.id === "po" ? (bi === 0 ? "semi" : "final") : st.id;
+          const stage = st.id === "po" ? ["semi", "final", "third"][bi] : st.id;
           const need = stage === "final" ? 3 : 2;
           let rows = "";
           if (b.bye) rows = `<div class="mt bye">${schedSlot(names[0], null, names[0] ? "byed" : "")}</div>`;
@@ -2595,7 +2604,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // then the best champion the player chose for each event won
   function playerTitles(name) {
     const key = nameKey, n = key(name); if (!n) return "";
-    const ks = nameKeys(name), gold = [], silver = [], mvp = [], best = [];
+    const ks = nameKeys(name), gold = [], silver = [], bronze = [], mvp = [], best = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
       const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
       if (d.winner) (d.winner.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => {
@@ -2604,13 +2613,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (pl.champ) best.push([pl.champ, `Best champion for ${at}: ${pl.champ}`]);
       });
       if (d.runnerUp) (d.runnerUp.players || []).filter(pl => ks.has(key(pl.name))).forEach(() => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}`));
+      if (d.third) (d.third.players || []).filter(pl => ks.has(key(pl.name))).forEach(() => bronze.push(`Third place · ${at} · ${d.third.team}`));
     }));
-    if (!gold.length && !silver.length) return "";
+    if (!gold.length && !silver.length && !bronze.length) return "";
     const ver = ddVer || "";
     const li = (icon, text) => `<li><span class="pt-ic">${icon}</span><span>${esc(text)}</span></li>`;
     return `<h4 class="pdlg-h">Titles</h4><ul class="ptitles">${[
       ...gold.map(t => li(`<span class="cup gold pcup" aria-hidden="true">${CUP_SVG}</span>`, t)),
       ...silver.map(t => li(`<span class="cup silver pcup" aria-hidden="true">${CUP_SVG}</span>`, t)),
+      ...bronze.map(t => li(`<span class="cup bronze pcup" aria-hidden="true">${CUP_SVG}</span>`, t)),
       ...mvp.map(t => li(`<span class="cup star" aria-hidden="true">${STAR_SVG}</span>`, t)),
       ...best.map(([c, t]) => li(`<span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy">` : ""}</span>`, t)),
     ].join("")}</ul>`;
@@ -2927,7 +2938,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <tbody>${n ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${rows.map(x => { const o = opp(x); return `<tr><td>${divTag(x.div)}${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${o ? `<span class="wl-sm"> · vs ${esc(o)}</span>` : ""}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.ign || x.name)}${starsHtml(x.name)}<span class="wl-sm"> · ${esc(x.team)}</span></td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`; }).join("")}</tbody>
         </table></div>
         ${(() => { // Bans from the drafter.lol drafts: which team banned it, against whom
-          const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, final: 5 };
+          const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 };
           const bans = (dr || []).filter(d => inScope(d.div)).flatMap(d => [[d.b1, d.t1, d.t2], [d.b2, d.t2, d.t1]]
             .filter(([list]) => list.some(b => ckey(b) === c.k)).map(([, by, vs]) => ({ d, by, vs })))
             .sort((a, b) => (ORD[a.d.stage] || 9) - (ORD[b.d.stage] || 9) || a.d.game - b.d.game || a.by.localeCompare(b.by));
@@ -3058,6 +3069,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="eyebrow">${div}</div>
           <div class="hc-win">${histLogo(d.winner.team)}<div><span class="hc-lab">Champion</span><b>${histName(d.winner)}${cupsHtml(d.winner.now || d.winner.team, 1)}</b></div></div>
           ${d.runnerUp ? `<div class="hc-ru"><span>Runner-up</span> · ${histName(d.runnerUp)}${cupsHtml(d.runnerUp.now || d.runnerUp.team, 1)}</div>` : ""}
+          ${d.third ? `<div class="hc-ru"><span>Third place</span> · ${histName(d.third)}${cupsHtml(d.third.now || d.third.team, 1)}</div>` : ""}
         </button>`;
       }).join("")}</div></section>`).join("");
     histMono(box);
@@ -3069,7 +3081,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
-      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : "Runner-up"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
+      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : "Runner-up"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
       ${place !== "win" ? ((t.players || []).length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th></tr></thead>
         <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}</span></td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
@@ -3084,11 +3096,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       games.filter(x => x.stage === stage).forEach(x => { const id = [norm(x.winner), norm(x.loser)].sort().join("|"); if (!S.has(id)) S.set(id, new Map()); const m = S.get(id);
         m.set(norm(x.winner), (m.get(norm(x.winner)) || 0) + 1); if (!m.has(norm(x.loser))) m.set(norm(x.loser), 0); });
       return [...S.values()].map(m => { const [[a, ga], [b, gb] = ["", 0]] = [...m.entries()]; return ga >= need || gb >= need ? (ga > gb ? { w: a, l: b, s: `${ga}–${gb}` } : { w: b, l: a, s: `${gb}–${ga}` }) : null; }).filter(Boolean); };
-    const fin = winnersOf("final", 3)[0], semis = winnersOf("semi", 2);
+    const fin = winnersOf("final", 3)[0], semis = winnersOf("semi", 2), third = winnersOf("third", 2)[0];
     const order = [], seen = new Set(), add = (k, note, label) => { if (!k || seen.has(k) || !seedOf.has(k)) return; seen.add(k); order.push({ t: seedOf.get(k), note, label: label || String(order.length + 1) }); };
     if (!fin && out) { const semiL = new Set(semis.map(x => x.l));
       swiss.filter(t => t.seed <= swiss.length - out && !semiL.has(norm(t.name))).forEach(t => add(norm(t.name), semis.some(x => x.w === norm(t.name)) ? "In the final" : "In the playoffs", "–")); }
     if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
+    if (third) { add(third.w, `Won the third-place match ${third.s}`, "3"); add(third.l, `Lost the third-place match ${third.s.split("–").reverse().join("–")}`, "4"); }
     const semiOut = semis.filter(x => !seen.has(x.l));
     semiOut.map(x => ({ ...x, seed: (seedOf.get(x.l) || {}).seed || 99 })).sort((a, b) => a.seed - b.seed)
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
@@ -3114,7 +3127,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     hdlgFrom = b;
     hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
-      <div class="tdlg-body">${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}
+      <div class="tdlg-body">${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}${d.third ? histTeam(d.third, "third") : ""}
         <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>` : ""}
         ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     histMono(hdlg);
