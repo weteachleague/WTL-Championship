@@ -1865,6 +1865,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
   // others: [{ place, tied?, team, players }] = 4th place and below (names only); with third, the dialog opens with a podium.
+  //   Without place: a team that took part, not ranked yet ("Participant", no History line).
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
@@ -1898,10 +1899,30 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "ADC", name: "Vitaminzs" }, { role: "Support", name: "One Eyed King" }] },
         runnerUp: { team: "Tuff Puffs", players: [
           { role: "Top", name: "autumnlyy" }, { role: "Jungle", name: "IceWatari" }, { role: "Mid", name: "ItzTiVo" },
-          { role: "ADC", name: "salt788" }, { role: "Support", name: "Nebula" }] } },
+          { role: "ADC", name: "salt788" }, { role: "Support", name: "Nebula" }] },
+        // other teams, no ranking yet (sign-up form rosters, first account listed)
+        others: [
+        { team: "I like BBC, but not the news!", players: [
+          { role: "Top", name: "Broconut" }, { role: "Jungle", name: "theus" }, { role: "Mid", name: "QnV" }, { role: "ADC", name: "noodledaddy" }, { role: "Support", name: "Angel Star Child" }] },
+        { team: "Let it Ride", players: [
+          { role: "Top", name: "Sustorm" }, { role: "Jungle", name: "AAce133" }, { role: "Mid", name: "breadinfrench" }, { role: "ADC", name: "floral print" }, { role: "Support", name: "opsec demon" }] },
+        { team: "Lords Of Larp", players: [
+          { role: "Top", name: "PizzaDog" }, { role: "Jungle", name: "Koji" }, { role: "Mid", name: "Koji" }, { role: "ADC", name: "FeyWealds" }, { role: "Support", name: "GrimyWaifu" }] },
+        { team: "No Stress Chess", players: [
+          { role: "Top", name: "George P Burdell" }, { role: "Jungle", name: "Ellcry" }, { role: "Mid", name: "p0g0" }, { role: "ADC", name: "airfrog" }, { role: "Support", name: "Sharpboot" }] },
+        { team: "The Avengers", players: [
+          { role: "Top", name: "Skbonesin" }, { role: "Jungle", name: "FluffyPlays" }, { role: "Mid", name: "Captain Danger" }, { role: "ADC", name: "Hollywood" }, { role: "Support", name: "heavens" }] },
+        { team: "The Pie Guys", players: [
+          { role: "Top", name: "ArmoredRogueTK" }, { role: "Jungle", name: "Lentor" }, { role: "Mid", name: "PilariusMoA" }, { role: "ADC", name: "phreshout" }, { role: "Support", name: "Fandi" }] }] },
       eu1: { winner: { team: "Grey Screen Scholars", players: [
           { role: "Top", name: "Zelos" }, { role: "Jungle", name: "Recall" }, { role: "Mid", name: "Takir" },
-          { role: "ADC", name: "LOLPlaza" }, { role: "Support", name: "JegErAnton" }] } },
+          { role: "ADC", name: "LOLPlaza" }, { role: "Support", name: "JegErAnton" }] },
+        // other teams, no ranking yet (sign-up form rosters, first account listed)
+        others: [
+        { team: "Short Kings Unite", players: [
+          { role: "Top", name: "Waiting for Rain" }, { role: "Jungle", name: "Omar" }, { role: "Mid", name: "Chronoa" }, { role: "ADC", name: "Presto" }, { role: "Support", name: "Waiting for Rain" }] },
+        { team: "Team Rock Bottom", players: [
+          { role: "Top", name: "Top Lane Gayming" }, { role: "Jungle", name: "Torben Brunz" }, { role: "Mid", name: "yukato" }, { role: "ADC", name: "wieehhhhh" }, { role: "Support", name: "Flaymaking" }] }] },
     } },
   ];
   // Floating hover text for cups and stars (data-tip): appended to the open dialog or the page so nothing clips it
@@ -2084,7 +2105,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       if (is(d.winner)) gold.push(`Champions · ${at}`);
       if (is(d.runnerUp)) silver.push(`Runner-up · ${at}`);
       if (is(d.third)) bronze.push(`Third place · ${at}`);
-      (d.others || []).filter(is).forEach(t => rest.push(`${ordinal(t.place)} place${t.tied ? " (tied)" : ""} · ${at}`));
+      (d.others || []).filter(t => t.place && is(t)).forEach(t => rest.push(`${ordinal(t.place)} place${t.tied ? " (tied)" : ""} · ${at}`));
     }));
     if (!gold.length && !silver.length && !bronze.length && !rest.length) return "";
     const li = (cls, text) => `<li><span class="pt-ic"><span class="cup ${cls} pcup" aria-hidden="true">${CUP_SVG}</span></span><span>${esc(text)}</span></li>`;
@@ -2683,7 +2704,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const push = (ev, k, place, t) => { const id = ev.name + "|" + k; if (seen.has(id)) return; seen.add(id);
       rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
     for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
-      [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).map(t => [t.place, t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
+      [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).filter(t => t.place).map(t => [t.place, t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
         try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
@@ -3134,7 +3155,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
-      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : place === "ru" ? "Runner-up" : `${ordinal(place)} place${t.tied ? " · tied" : ""}`}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
+      <div class="hteam-h">${histLogo(t.team)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : place === "ru" ? "Runner-up" : place ? `${ordinal(place)} place${t.tied ? " · tied" : ""}` : "Participant"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
       ${place !== "win" ? ((t.players || []).length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th></tr></thead>
         <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}</span></td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
