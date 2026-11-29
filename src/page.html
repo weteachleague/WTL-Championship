@@ -100,6 +100,20 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .apps-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--soft); font-size: 14px; }
 .apps-admin-bar b { color: #fff; }
 .apps-inv { margin-bottom: 24px; }
+#txSubs, #faSubs { margin-bottom: 18px; }
+#lvFaFields { display: grid; gap: 20px; }
+.tx-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.tx-row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tx-row .role { font: 600 12px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--magenta); }
+.tx-row .who { color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.tx-row .who .tag { color: var(--muted); font-weight: 400; }
+.tx-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.tx-acts select, .tx-add select, .tx-add input { width: auto; min-width: 0; flex: 1 1 200px; padding: 7px 9px; font-size: 14px; }
+.tx-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tx-dl { display: flex; align-items: center; gap: 6px; }
+.tx-dl input { width: auto; padding: 6px 8px; font-size: 14px; color-scheme: dark; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.linkbtn:hover { color: var(--bad); }
 .apps-roster { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .req-form fieldset .lab + .lab { margin-top: 6px; }
 .fa-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -1162,11 +1176,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="seg-row subtabs" id="reqSubs" aria-label="Requests">
       <button type="button" class="seg" data-sub="req-ign" aria-pressed="true">IGN change / New account</button>
       <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
+      <button type="button" class="seg" data-sub="req-tx" aria-pressed="false">Transactions</button>
       <button type="button" class="seg" data-sub="req-link" aria-pressed="false">Link Google account</button>
     </div>
     <div class="subpanel" id="req-ign">
       <div id="reqBox"></div>
       <div id="reqAdmin"></div>
+    </div>
+    <div class="subpanel" id="req-tx" hidden>
+      <div id="txBox"></div>
     </div>
     <div class="subpanel" id="req-link" hidden>
       <div id="linkBox"></div>
@@ -1184,9 +1202,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <h2>Free Agents</h2>
       <p>Players looking for a team. Applications are reviewed by league staff before a player is listed here; click a player for their card. Ranks are self-reported, SLOPE and points are set by staff.</p>
     </div>
-    <div class="seg-row" id="faTabs" aria-label="Division"></div>
-    <p class="hint st-meta" id="faMeta" aria-live="polite"></p>
-    <div id="faBox"></div>
+    <div class="seg-row" id="faSubs" aria-label="Free agents"><button type="button" class="seg" data-fs="players" aria-pressed="true">Players</button><button type="button" class="seg" data-fs="log" aria-pressed="false">Log</button></div>
+    <div id="faPlayers">
+      <div class="seg-row roles" id="faTabs" aria-label="Division"></div>
+      <p class="hint st-meta" id="faMeta" aria-live="polite"></p>
+      <div id="faBox"></div>
+    </div>
+    <div id="faLog" hidden></div>
     <dialog id="faDlg" class="tdlg" aria-labelledby="fadlgTitle"></dialog>
   </div>
 </section>
@@ -1870,7 +1892,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
-    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : who(p)}${starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
+    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : p.vacant ? `<span class="tag">Vacant</span>` : who(p)}${p.vacant ? "" : starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
     return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}">
       <button type="button" class="rteam-head" data-team="${ti}" aria-haspopup="dialog">
@@ -1942,6 +1964,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       } catch {}
       teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
+      { const pub = await loadPublic(); applyMoves(teams, key, pub.moves, pub.faById); }
       rosterCache[key] = teams;
       show(rosterCache[key]);
     } catch {
@@ -1990,7 +2013,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   function teamDetailsHtml(t, L) {
     const num = p => Number.isFinite(+p.pts) && p.pts !== "" ? +p.pts : null;
-    const starters = t.starters, subs = t.subs, all = [...starters, ...subs];
+    const starters = t.starters.filter(p => !p.vacant), subs = t.subs, all = [...starters, ...subs];
     const tpe = starters.reduce((s, p) => s + (num(p) || 0), 0);
     const [lo, hi] = L.tpe, scaleMax = Math.max(hi + 10, tpe + 2), pct = v => Math.min(100, (v / scaleMax) * 100);
     const inRange = tpe >= lo && tpe <= hi;
@@ -2409,12 +2432,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       try {
         const sr = await fetch(`https://docs.google.com/spreadsheets/d/${src.id}/gviz/tq?tqx=out:csv&headers=0&sheet=Status`, { cache: "no-store" });
         if (sr.ok) {
-          const sm = new Map(parseCsv(await sr.text()).filter(([n, st]) => n && STATUS_RE.test((st || "").trim())).map(([n, st]) => [n.trim().replace(/\s*\(\d+\)\s*$/, "").toLowerCase(), st.trim()]));
-          teams.forEach(t => { const st = sm.get((t.name || "").trim().toLowerCase()); if (st) { t.status = st; t.st = statusKind(st); } });
+          const rows = parseCsv(await sr.text()), k = n => n.trim().replace(/\s*\(\d+\)\s*$/, "").toLowerCase();
+          const sm = new Map(rows.filter(([n, st]) => n && STATUS_RE.test((st || "").trim())).map(([n, st]) => [k(n), st.trim()]));
+          const cm = new Map(rows.filter(([n, , c]) => n && (c || "").trim() && k(n) !== "team").map(([n, , c]) => [k(n), c.trim()]));
+          teams.forEach(t => { const key = (t.name || "").trim().toLowerCase(), st = sm.get(key); if (st) { t.status = st; t.st = statusKind(st); } if (!t.captain) t.captain = cm.get(key) || ""; });
         }
       } catch {}
       teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
+      { const pub = await loadPublic(); applyMoves(teams, key, pub.moves, pub.faById); }
       return (statTeams[key] = teams);
     } catch { return []; }
   }
@@ -2427,7 +2453,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function aggregate(rows, teams) {
     // Roster players first (accepted teams, starters then subs), then anyone in the stats who isn't on a roster
     const players = [], byName = new Map();
-    teams.filter(t => t.st === "ok").forEach((t, ti) => [...t.starters, ...t.subs].forEach((p, pi) => {
+    teams.filter(t => t.st === "ok").forEach((t, ti) => [...t.starters, ...t.subs].filter(p => !p.vacant).forEach((p, pi) => {
       const role = p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role;
       const dup = byName.get(norm(p.raw));
       if (dup) { // same account in several slots (e.g. Mid sub and ADC sub): list it once
@@ -3001,11 +3027,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       reqInit = true; auth.textContent = "Loading sign-in…";
       try {
         const f = await firebase();
-        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); });
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); });
       } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
       return;
     }
-    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink();
+    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx();
   }
   function drawReqAuth() {
     const auth = $("reqAuth");
@@ -3021,8 +3047,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       });
       return;
     }
-    auth.innerHTML = `<span>Signed in as <b>${esc(reqUser.displayName || reqUser.email)}</b>${reqUser.displayName ? ` (${esc(reqUser.email)})` : ""}${isReqAdmin(reqUser) ? ` · <b>Admin</b>` : ""}</span><button type="button" class="btn ghost small" id="reqSignOut">Sign out</button>`;
+    auth.innerHTML = `<span>Signed in as <b>${esc(reqUser.displayName || reqUser.email)}</b>${reqUser.displayName ? ` (${esc(reqUser.email)})` : ""}${isReqAdmin(reqUser) ? ` · <b>Admin</b>` : ""}</span><button type="button" class="btn ghost small" id="reqSignOut">Sign out</button><button type="button" class="linkbtn" id="reqDelete">Delete my data</button>`;
     $("reqSignOut").addEventListener("click", async () => { const f = await firebase(); f.auth.signOut(f.a); });
+    $("reqDelete").addEventListener("click", deleteMyData);
   }
   async function drawReqForm() {
     const box = $("reqBox");
@@ -3044,7 +3071,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const teamSel = $("rqTeam"), plSel = $("rqPlayer");
     const fillPlayers = teams => {
       const t = teams.find(x => x.name === F.team);
-      const ps = t ? [...new Map([...t.starters, ...t.subs].map(p => [norm(p.raw), p])).values()] : [];
+      const ps = t ? [...new Map([...t.starters, ...t.subs].filter(p => p.raw).map(p => [norm(p.raw), p])).values()] : [];
       plSel.disabled = !t;
       plSel.innerHTML = t ? `<option value="">Choose a player</option>${ps.map(p => `<option value="${esc(p.raw)}"${p.raw === F.player ? " selected" : ""}>${esc(p.raw)}</option>`).join("")}` : `<option value="">Choose a team first</option>`;
     };
@@ -3149,14 +3176,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function loadPublic(fresh) {
     if (pubP && !fresh) return pubP;
     pubP = (async () => {
-      const [fa, teams, settings, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), (async () => {
+      const [fa, teams, settings, moves, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), fsPublic("moves"), (async () => {
         try { const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=FreeAgents`, { cache: "no-store" });
           const t = r.ok ? await r.text() : ""; if (/^\s*</.test(t)) return new Map();
           return new Map(parseCsv(t).filter(([id]) => id && id.trim().toLowerCase() !== "id").map(([id, riot, sl, pts, date, notes]) => [id.trim(), { slope: sl === "" || sl == null ? null : +sl, pts: pts === "" || pts == null ? null : +pts, date: (date || "").trim(), notes: (notes || "").trim() }]));
         } catch { return new Map(); } })()]);
       fa.forEach(f => { f.ev = ev.get(f.id) || null; });
-      const apps = settings.find(s => s.id === "apps") || {};
-      return { fa, teams, open: apps.open === true, faById: new Map(fa.map(f => [f.id, f])) };
+      const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
+      return { fa, teams, moves: moves.sort((a, b) => String(a.at).localeCompare(String(b.at))), transfers, open: apps.open === true, faById: new Map(fa.map(f => [f.id, f])) };
     })();
     return pubP;
   }
@@ -3201,8 +3228,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function drawPlayerApp(body, pub) {
     const f = await firebase(), ref = f.fs.doc(f.db, "playerApps", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
+    const myFa = pub.faById.get(reqUser.uid);
+    if (myFa) return drawFaEdit(body, myFa, f);
     if (mine && mine.status !== "pending") {
-      body.innerHTML = `<div class="panel"><h3>Your player application</h3><ul class="req-list">${appItem(mine, false)}</ul>${mine.status === "approved" ? `<p class="hint">You're listed in the Free Agents tab.</p>` : ""}</div>`;
+      body.innerHTML = `<div class="panel"><h3>Your player application</h3><ul class="req-list">${appItem(mine, false)}</ul>${mine.status === "approved" ? `<p class="hint">You're not listed in Free Agents any more. Withdraw this application to apply again.</p><button type="button" class="btn ghost small" id="paWithdraw2">Withdraw</button>` : ""}</div>`;
+      const w = $("paWithdraw2"); if (w) w.addEventListener("click", async () => { try { await f.fs.deleteDoc(ref); drawApps(); } catch { alert("Couldn't withdraw. Try again."); } });
       return;
     }
     const m = mine || {};
@@ -3233,6 +3263,37 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       $("paSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
       try { await f.fs.setDoc(ref, data); msg.className = "req-msg ok"; msg.textContent = mine ? "Saved." : "Application sent. An admin will review it."; setTimeout(drawApps, 600); }
       catch { bad("The application couldn't be sent. Try again in a moment."); $("paSend").disabled = false; }
+    });
+  }
+  // An approved free agent edits their own public profile (freeAgents/{uid}) or leaves the market
+  const parseRank = lab => { const m = String(lab || "").match(/^(\w+)(?:\s+(\d))?\s*·\s*(\d+)/); return m ? { t: m[1].toLowerCase(), d: m[2] || "", lp: m[3] } : {}; };
+  function drawFaEdit(body, x, f) {
+    const c = parseRank(x.cur), pk = parseRank(x.peak);
+    body.innerHTML = `<div class="req-grid"><form class="panel req-form" id="feForm" autocomplete="off"><h3>Your free agent profile</h3>
+      ${x.team ? `<p class="hint" style="margin:0">You're signed with <b>${esc(x.team)}</b>.</p>` : ""}
+      <label class="lab">Discord username<input type="text" id="feDiscord" maxlength="40" value="${esc(x.discord || "")}"></label>
+      <label class="lab">OP.GG multi-search link with all your accounts<input type="text" id="feOpgg" maxlength="600" value="${esc(x.opgg || "")}"></label>
+      <fieldset><legend>Current rank</legend>${rankFields("feCur", c.t, c.d, c.lp)}</fieldset><fieldset><legend>Peak rank</legend>${rankFields("fePeak", pk.t, pk.d, pk.lp)}</fieldset>
+      <label class="lab">Main role<select id="feMain">${ROLES5.map(r => `<option${r === x.main ? " selected" : ""}>${r}</option>`).join("")}</select></label>
+      <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="feSec${i}" value="${r}"${(x.secondary || []).includes(r) ? " checked" : ""}><label for="feSec${i}">${r}</label>`).join("")}</div></fieldset>
+      <p class="hint">Changing your accounts can change your SLOPE: staff re-check it.</p>
+      <button type="submit" class="btn" id="feSave">Save profile</button>${x.team ? "" : `<button type="button" class="btn ghost" id="feLeave">Leave the free agent market</button>`}<p class="req-msg" id="feMsg" aria-live="polite"></p></form>
+      <div class="panel"><h3>How it shows</h3><p class="hint" style="margin:0">Your card in the Free Agents tab updates as soon as you save.</p></div></div>`;
+    const sync = () => ["feCur", "fePeak"].forEach(id => { $(id + "D").disabled = APEX.includes($(id + "T").value); });
+    ["feCurT", "fePeakT"].forEach(id => $(id).addEventListener("change", sync)); sync();
+    const ref = f.fs.doc(f.db, "freeAgents", reqUser.uid), msg = $("feMsg");
+    const lv = $("feLeave"); if (lv) lv.addEventListener("click", async () => {
+      if (!confirm("Leave the free agent market? Your card is removed from the Free Agents tab.")) return;
+      try { await f.fs.deleteDoc(ref); loadPublic(true); drawApps(); } catch { msg.className = "req-msg bad"; msg.textContent = "Couldn't remove your profile. Try again."; }
+    });
+    $("feForm").addEventListener("submit", async e => {
+      e.preventDefault(); const discord = $("feDiscord").value.trim(), opgg = $("feOpgg").value.trim(), acc = opggAccounts(opgg);
+      if (!discord || !OPGG_URL.test(opgg) || !acc || !acc.names.length) { msg.className = "req-msg bad"; msg.textContent = "Enter your Discord username and an OP.GG link."; return; }
+      const cr = readRank("feCur"), pr = readRank("fePeak");
+      try { await f.fs.updateDoc(ref, { discord, opgg, riot: acc.names[0], cur: rankLabel(cr.t, cr.d, cr.lp), peak: rankLabel(pr.t, pr.d, pr.lp), main: $("feMain").value,
+          secondary: ROLES5.filter((r, i) => $("feSec" + i).checked && r !== $("feMain").value), updatedAt: new Date().toISOString() });
+        msg.className = "req-msg ok"; msg.textContent = "Saved."; loadPublic(true); }
+      catch { msg.className = "req-msg bad"; msg.textContent = "Couldn't save. Try again."; }
     });
   }
   const appItem = (a, admin) => `<li class="req-item" data-id="${esc(a.uid || a.id || "")}">
@@ -3328,6 +3389,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "freeAgents", a.id), { discord: a.discord, opgg: a.opgg, riot: (opggAccounts(a.opgg) || { names: [""] }).names[0] || "", div: a.div,
               cur: rankLabel(a.curTier, a.curDiv, a.curLp), peak: rankLabel(a.peakTier, a.peakDiv, a.peakLp), main: a.main, secondary: a.secondary || [], team: "", approvedAt: new Date().toISOString() });
+            batch.set(f.fs.doc(f.db, "moves", `fa-${a.id}`), { kind: "fa", div: a.div, team: "", player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord, role: "", fa: a.id, riot: "", next: "", captain: "", at: new Date().toISOString() });
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit(); loadPublic(true); drawApps();
         } catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
@@ -3341,6 +3403,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           if (b.dataset.ta === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], approvedAt: new Date().toISOString() });
+            batch.set(f.fs.doc(f.db, "moves", `team-${t.id}`), { kind: "team", div: t.div, team: t.teamName, player: "", role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
             (t.members || []).forEach(id => batch.update(f.fs.doc(f.db, "freeAgents", id), { team: t.teamName }));
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit(); loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawApps();
@@ -3352,6 +3415,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Free Agents tab: approved player applications as cards; click for the player card
   let faKey = store.get("wtl-fa") || "all", faShown = [];
   async function renderFreeAgents() {
+    showFaSub();
     const segs = [["all", "All divisions"], ...Object.entries(PLAYING).map(([k, L]) => [k, L.name])];
     if (!segs.some(([k]) => k === faKey)) faKey = "all";
     $("faTabs").innerHTML = segs.map(([k, n]) => `<button type="button" class="seg" aria-pressed="${k === faKey}" data-k="${k}">${esc(n)}</button>`).join("");
@@ -3366,6 +3430,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <span class="fa-sub">${x.team ? `Signed · ${esc(x.team)}` : `Discord: ${esc(x.discord)}`}</span></button>`).join("")}</div>`
       : `<div class="st-empty">No free agents yet.</div>`;
   }
+  let faSub = store.get("wtl-fa-sub") === "log" ? "log" : "players";
+  const showFaSub = () => { $("faPlayers").hidden = faSub !== "players"; $("faLog").hidden = faSub !== "log"; $("faSubs").querySelectorAll("[data-fs]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fs === faSub)); if (faSub === "log") drawLog(); };
+  $("faSubs").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; faSub = b.dataset.fs; store.set("wtl-fa-sub", faSub); showFaSub(); });
   const fadlg = $("faDlg"); let fadlgFrom = null;
   $("faTabs").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; faKey = b.dataset.k; store.set("wtl-fa", faKey); renderFreeAgents(); });
   $("faBox").addEventListener("click", async e => {
@@ -3398,19 +3465,20 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
     const F = linkForm; if (!F.div || !PLAYING[F.div]) F.div = (mine && mine.div) || Object.keys(PLAYING)[0];
-    const st = mine ? `<ul class="req-list"><li class="req-item"><div class="req-top"><span class="req-st ${esc(mine.status)}">${esc(mine.status)}</span><b>${esc(mine.player)}</b><span>${esc(mine.team)} · ${esc(LEAGUES[mine.div] ? LEAGUES[mine.div].name : mine.div)}</span></div><div class="req-meta">Google account: ${esc(mine.email)}${mine.reason ? ` · Admin: ${esc(mine.reason)}` : ""}</div></li></ul>` : "";
+    const st = mine ? `<ul class="req-list"><li class="req-item"><div class="req-top"><span class="req-st ${esc(mine.status)}">${esc(mine.status)}</span><b>${esc(mine.player)}</b><span>${esc(mine.team)} · ${esc(LEAGUES[mine.div] ? LEAGUES[mine.div].name : mine.div)}${mine.captain ? " · captain" : ""}</span></div><div class="req-meta">Google account: ${esc(mine.email)}${mine.reason ? ` · Admin: ${esc(mine.reason)}` : ""}</div></li></ul>` : "";
     box.innerHTML = `<div class="req-grid"><form class="panel req-form" id="lkForm" autocomplete="off"><h3>Link your Google account</h3>
       <label class="lab">Division<select id="lkDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
       <label class="lab">Team<select id="lkTeam"><option value="">Loading teams…</option></select></label>
       <label class="lab">Player<select id="lkPlayer" disabled><option value="">Choose a team first</option></select></label>
       <label class="lab">Google account<input type="text" value="${esc(reqUser.email)}" readonly aria-readonly="true"></label>
+      <div class="seg-group"><input type="checkbox" id="lkCap"${mine && mine.captain ? " checked" : ""}><label for="lkCap">I'm this team's captain</label></div>
       <p class="hint">The Google account you're signed in with is the one that gets linked. To link another account, sign out and sign in with it.</p>
       <button type="submit" class="btn" id="lkSend">${mine ? "Update link request" : "Send link request"}</button><p class="req-msg" id="lkMsg" aria-live="polite"></p></form>
       <div class="panel"><h3>Your linked player</h3>${st || `<p class="hint">Not linked yet.</p>`}</div></div>`;
     const teamSel = $("lkTeam"), plSel = $("lkPlayer");
     const teams = (await loadStatTeams(F.div)).filter(t => t.name);
     if (!teamSel.isConnected) return;
-    const fill = () => { const t = teams.find(x => x.name === F.team), ps = t ? [...new Map([...t.starters, ...t.subs].map(p => [norm(p.raw), p])).values()] : [];
+    const fill = () => { const t = teams.find(x => x.name === F.team), ps = t ? [...new Map([...t.starters, ...t.subs].filter(p => p.raw).map(p => [norm(p.raw), p])).values()] : [];
       plSel.disabled = !t; plSel.innerHTML = t ? `<option value="">Choose a player</option>${ps.map(p => `<option value="${esc(p.raw)}"${p.raw === F.player ? " selected" : ""}>${esc(p.raw)}</option>`).join("")}` : `<option value="">Choose a team first</option>`; };
     teamSel.innerHTML = `<option value="">Choose a team</option>${teams.map(t => `<option value="${esc(t.name)}"${t.name === F.team ? " selected" : ""}>${esc(t.name)}</option>`).join("")}`; fill();
     $("lkDiv").addEventListener("change", e => { F.div = e.target.value; F.team = ""; F.player = ""; drawLink(); });
@@ -3422,7 +3490,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       if (!F.team || !F.player) { msg.className = "req-msg bad"; msg.textContent = "Choose your team and player."; return; }
       $("lkSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
       try {
-        await f.fs.setDoc(ref, { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", div: F.div, team: F.team, player: F.player, status: "pending", createdAt: f.fs.serverTimestamp() });
+        await f.fs.setDoc(ref, { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", div: F.div, team: F.team, player: F.player, captain: $("lkCap").checked, status: "pending", createdAt: f.fs.serverTimestamp() });
         msg.className = "req-msg ok"; msg.textContent = "Link request sent. An admin will confirm it."; setTimeout(drawLink, 600);
       } catch { msg.className = "req-msg bad"; msg.textContent = "The request couldn't be sent. Try again in a moment."; $("lkSend").disabled = false; }
     });
@@ -3434,7 +3502,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     try {
       const f = await firebase(), snap = await f.fs.getDocs(f.fs.collection(f.db, "links"));
       const L = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1));
-      $("linkQueue").innerHTML = L.length ? `<ul class="req-list">${L.map(l => `<li class="req-item" data-id="${esc(l.id)}"><div class="req-top"><span class="req-st ${esc(l.status)}">${esc(l.status)}</span><b>${esc(l.player)}</b><span>${esc(l.team)} · ${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div)}</span></div>
+      $("linkQueue").innerHTML = L.length ? `<ul class="req-list">${L.map(l => `<li class="req-item" data-id="${esc(l.id)}"><div class="req-top"><span class="req-st ${esc(l.status)}">${esc(l.status)}</span><b>${esc(l.player)}</b><span>${esc(l.team)} · ${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div)}${l.captain ? " · <b>claims captain</b>" : ""}</span></div>
           <div class="req-meta">Google account: ${esc(l.name ? `${l.name} (${l.email})` : l.email)}</div>
           ${l.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-lk="approve">Approve</button><button type="button" class="btn ghost small" data-lk="deny">Deny</button></div>` : ""}</li>`).join("")}</ul>` : `<p class="hint">No link requests yet.</p>`;
       $("linkQueue").querySelectorAll("[data-lk]").forEach(b => b.addEventListener("click", async () => {
@@ -3444,6 +3512,217 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
       }));
     } catch { $("linkQueue").innerHTML = `<p class="hint">The list couldn't load. Check that the Firestore rules are published.</p>`; }
+  }
+
+  // ---------- Transactions (Requests → Transactions: Members | Captains) ----------
+  // Private transactions/{id} (requester, the free agent being signed, admins). Approved ones become public moves/{id}, which
+  // the site applies to the rosters (applyMoves) and lists in Free Agents → Log. Needs an approved Google account link
+  // (links/{uid}); captain actions need a link marked as captain. Transfer window: settings/transfers { open, deadline }.
+  const vacantP = (role, idx) => ({ role, raw: "", name: "Vacant", tag: "", pts: "", idx, subFor: null, vacant: true });
+  const asSub = p => ({ ...p, role: "Sub", subFor: null });
+  function applyMoves(teams, key, moves, faById) {
+    (moves || []).filter(m => m.div === key).forEach(m => {
+      const t = teams.find(x => norm(x.name) === norm(m.team)); if (!t) return;
+      const find = raw => [...t.starters, ...t.subs].find(p => !p.vacant && [p.raw, ...(p.olds || [])].some(n => norm(n) === norm(raw)));
+      const slot = role => t.starters.findIndex(s => normRole(s.role) === normRole(role));
+      const drop = p => { const i = t.starters.indexOf(p); if (i >= 0) t.starters[i] = vacantP(p.role, p.idx); else t.subs.splice(t.subs.indexOf(p), 1); };
+      const into = (p, role) => { const i = slot(role), np = { ...p, role, subFor: null };
+        if (i >= 0) { const occ = t.starters[i]; if (!occ.vacant) t.subs.push(asSub(occ)); t.starters[i] = np; } else t.starters.push(np); };
+      if (m.kind === "leave" || m.kind === "remove") { const p = find(m.player); if (p) drop(p); }
+      else if (m.kind === "toSub") { const p = find(m.player), i = t.starters.indexOf(p); if (i >= 0) { t.starters[i] = vacantP(p.role, p.idx); t.subs.push(asSub(p)); } }
+      else if (m.kind === "promote") { const p = find(m.player); if (p && t.subs.includes(p)) { t.subs.splice(t.subs.indexOf(p), 1); into(p, m.role); } }
+      else if (m.kind === "add") {
+        const f = faById && faById.get(m.fa), raw = (f && f.riot) || m.riot || ""; if (!raw) return;
+        const h = raw.lastIndexOf("#"), p = { role: m.role || "Sub", raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f && f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx: 0, subFor: null, url: (f && f.opgg) || "", fa: m.fa };
+        if (m.role) into(p, m.role); else t.subs.push(p);
+      } else if (m.kind === "handover") t.captain = m.captain || t.captain;
+      const real = t.starters.filter(p => !p.vacant);
+      t.total = real.length && real.every(p => p.pts !== "" && Number.isFinite(+p.pts)) ? real.reduce((a, p) => a + +p.pts, 0) : null;
+    });
+    return teams;
+  }
+  const moveText = (m, withDiv = true) => {
+    const D = LEAGUES[m.div] ? LEAGUES[m.div].name : m.div, who = String(m.player || m.riot || "").split("#")[0];
+    return { leave: `${who} left ${m.team}${m.next === "fa" ? " and joined the free agent market" : m.next === "retire" ? " and retired" : ""}`,
+      remove: `${m.team} removed ${who} from the roster`, toSub: `${m.team} moved ${who} to the subs`, promote: `${m.team} promoted ${who} to starting ${m.role}`,
+      add: `${who} signed with ${m.team}${m.role ? ` as starting ${m.role}` : " as a sub"}`, handover: `${m.team}: captain is now ${m.captain}`,
+      fa: `${who} joined the free agent market`, team: `${m.team} was accepted`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
+  };
+  let txSub = store.get("wtl-tx-sub") === "captains" ? "captains" : "members";
+  async function myLink() { if (!reqUser) return null; try { const f = await firebase(), s = await f.fs.getDoc(f.fs.doc(f.db, "links", reqUser.uid)); return s.exists() ? s.data() : null; } catch { return null; } }
+  async function drawTx() {
+    const box = $("txBox"); if (!box) return;
+    const pub = await loadPublic(), admin = isReqAdmin(reqUser), tw = pub.transfers || {};
+    const dl = tw.deadline ? new Date(tw.deadline) : null, open = tw.open === true && (!dl || dl > new Date());
+    box.innerHTML = `${admin ? `<div class="apps-admin-bar"><span>Transfers are <b>${open ? "open" : "closed"}</b>${dl ? ` · deadline ${esc(dl.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}` : " · no deadline set"}.</span>
+        <button type="button" class="btn ghost small" id="txToggle">${tw.open ? "Close transfers" : "Open transfers"}</button>
+        <label class="lab tx-dl">Deadline<input type="datetime-local" id="txDl" value="${dl ? new Date(dl.getTime() - dl.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ""}"></label><button type="button" class="btn ghost small" id="txDlSave">Save deadline</button></div>`
+        : `<p class="hint">${open ? `Transfers are open${dl ? ` until ${esc(dl.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}` : ""}.` : "Transfers are closed."}</p>`}
+      <div class="seg-row roles" id="txSubs" aria-label="Transactions"><button type="button" class="seg" data-ts="members" aria-pressed="${txSub === "members"}">Members</button><button type="button" class="seg" data-ts="captains" aria-pressed="${txSub === "captains"}">Captains</button></div>
+      <div id="txBody"></div>${admin ? `<div id="txAdmin"></div>` : ""}`;
+    $("txSubs").addEventListener("click", e => { const b = e.target.closest("[data-ts]"); if (!b) return; txSub = b.dataset.ts; store.set("wtl-tx-sub", txSub); drawTx(); });
+    if (admin) {
+      const save = async data => { const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "transfers"), data, { merge: true }); loadPublic(true); drawTx(); };
+      $("txToggle").addEventListener("click", () => save({ open: !tw.open }));
+      $("txDlSave").addEventListener("click", () => { const v = $("txDl").value; save({ deadline: v ? new Date(v) : null }); });
+    }
+    const body = $("txBody");
+    if (!reqUser) { body.innerHTML = `<p class="hint">Sign in with Google (above) to make a transaction.</p>`; if (admin) drawTxAdmin(pub); return; }
+    const link = await myLink(), f = await firebase(), col = f.fs.collection(f.db, "transactions");
+    let mine = [], offers = [];
+    try { const [a, b] = await Promise.all([f.fs.getDocs(f.fs.query(col, f.fs.where("uid", "==", reqUser.uid))), f.fs.getDocs(f.fs.query(col, f.fs.where("fa", "==", reqUser.uid)))]);
+      mine = a.docs.map(d => ({ id: d.id, ...d.data() })); offers = b.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.status === "awaiting"); } catch {}
+    const offersHtml = offers.length ? `<div class="panel apps-inv"><h3>Offers</h3><ul class="req-list">${offers.map(t => txItem(t, "offer")).join("")}</ul></div>` : "";
+    const mineHtml = `<div class="panel"><h3>Your transactions</h3>${mine.length ? `<ul class="req-list">${mine.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0)).map(t => txItem(t, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div>`;
+    const needLink = !link || link.status !== "approved";
+    if (txSub === "members") {
+      if (needLink) body.innerHTML = `${offersHtml}<div class="st-empty">${link ? "Your Google account link is waiting for an admin." : "Link your Google account to your player first (Requests → Link Google account)."}</div>`;
+      else await drawTxMembers(body, link, pub, open, offersHtml, mineHtml);
+    } else {
+      if (needLink || !link.captain) body.innerHTML = `<div class="st-empty">${needLink ? (link ? "Your Google account link is waiting for an admin." : "Link your Google account first (Requests → Link Google account) and tick “I'm this team's captain”.") : "Only the team's captain can make these changes. Ask an admin if you're the captain."}</div>`;
+      else await drawTxCaptains(body, link, pub, open, mineHtml);
+    }
+    body.querySelectorAll("[data-offer]").forEach(b => b.addEventListener("click", async () => {
+      try { await f.fs.updateDoc(f.fs.doc(f.db, "transactions", b.closest("[data-id]").dataset.id), { faConfirm: b.dataset.offer === "yes" }); drawTx(); } catch { alert("That didn't save. Try again."); }
+    }));
+    body.querySelectorAll("[data-txw]").forEach(b => b.addEventListener("click", async () => {
+      try { await f.fs.deleteDoc(f.fs.doc(f.db, "transactions", b.closest("[data-id]").dataset.id)); drawTx(); } catch { alert("Couldn't withdraw. Try again."); }
+    }));
+    if (admin) drawTxAdmin(pub);
+  }
+  const txLabel = t => moveText({ ...t, player: t.player || t.riot }, false);
+  const txItem = (t, mode, extra = "") => `<li class="req-item" data-id="${esc(t.id)}">
+      <div class="req-top"><span class="req-st ${t.status === "awaiting" ? "pending" : esc(t.status)}">${t.status === "awaiting" ? "waiting for player" : esc(t.status)}</span><b>${esc(txLabel(t))}</b><span>${esc(LEAGUES[t.div] ? LEAGUES[t.div].name : t.div)}</span></div>
+      ${t.kind === "leave" && t.next === "fa" ? `<div class="req-meta">Free agent profile: ${esc(t.profile ? `${t.profile.discord} · ${rankLabel(t.profile.curTier, t.profile.curDiv, t.profile.curLp)} · ${t.profile.main}` : "")} · SLOPE to be re-evaluated</div>` : ""}
+      ${t.reason ? `<div class="req-meta">Admin: ${esc(t.reason)}</div>` : ""}${extra}
+      ${mode === "offer" ? `<div class="req-act"><span>${esc(t.team)} wants to sign you.</span><button type="button" class="btn small" data-offer="yes">Accept</button><button type="button" class="btn ghost small" data-offer="no">Decline</button></div>` : ""}
+      ${mode === "mine" && (t.status === "pending" || t.status === "awaiting") ? `<div class="req-act"><button type="button" class="btn ghost small" data-txw="1">Withdraw</button></div>` : ""}
+    </li>`;
+  async function sendTx(data, msgEl) {
+    const f = await firebase();
+    try { await f.fs.addDoc(f.fs.collection(f.db, "transactions"), { uid: reqUser.uid, email: reqUser.email, createdAt: f.fs.serverTimestamp(), ...data });
+      if (msgEl) { msgEl.className = "req-msg ok"; msgEl.textContent = "Sent. An admin will review it."; } setTimeout(drawTx, 600); }
+    catch { if (msgEl) { msgEl.className = "req-msg bad"; msgEl.textContent = "That couldn't be sent. Transfers may be closed, or try again in a moment."; } }
+  }
+  async function drawTxMembers(body, link, pub, open, offersHtml, mineHtml) {
+    const teams = await loadStatTeams(link.div), t = teams.find(x => norm(x.name) === norm(link.team));
+    const me = t && [...t.starters, ...t.subs].find(p => !p.vacant && [p.raw, ...(p.olds || [])].some(n => norm(n) === norm(link.player)));
+    if (!me) { body.innerHTML = `${offersHtml}<div class="req-grid"><div class="panel"><h3>Leave your team</h3><p class="hint">You're linked to ${esc(link.player)} (${esc(link.team)}), but that player isn't on the roster any more.</p></div>${mineHtml}</div>`; return; }
+    const role = ROLES5.find(r => normRole(r) === normRole(me.role)) || "Top";
+    body.innerHTML = `${offersHtml}<div class="req-grid"><form class="panel req-form" id="lvForm" autocomplete="off"><h3>Leave your team</h3>
+      <p class="hint" style="margin:0">Linked as <b>${esc(me.raw)}</b> · ${esc(t.name)} · ${esc(LEAGUES[link.div].name)}</p>
+      <fieldset><legend>After leaving</legend><div class="seg-group"><input type="radio" name="lvNext" id="lvFa" value="fa" checked><label for="lvFa">Go on the free agent market</label><input type="radio" name="lvNext" id="lvRet" value="retire"><label for="lvRet">Retire</label></div></fieldset>
+      <div id="lvFaFields">
+        <label class="lab">Discord username<input type="text" id="lvDiscord" maxlength="40"></label>
+        <label class="lab">OP.GG multi-search link with all your accounts<input type="text" id="lvOpgg" maxlength="600" value="${esc(me.url || "")}"></label>
+        <fieldset><legend>Current rank</legend>${rankFields("lvCur")}</fieldset><fieldset><legend>Peak rank</legend>${rankFields("lvPeak")}</fieldset>
+        <label class="lab">Main role<select id="lvMain">${ROLES5.map(r => `<option${r === role ? " selected" : ""}>${r}</option>`).join("")}</select></label>
+        <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="lvSec${i}" value="${r}"><label for="lvSec${i}">${r}</label>`).join("")}</div></fieldset>
+        <p class="hint">Your SLOPE is re-evaluated by staff before you're listed with points.</p></div>
+      <button type="submit" class="btn" id="lvSend"${open ? "" : " disabled"}>Request to leave</button>${open ? "" : `<p class="hint">Transfers are closed.</p>`}<p class="req-msg" id="lvMsg" aria-live="polite"></p></form>${mineHtml}</div>`;
+    const sync = () => { $("lvFaFields").hidden = !$("lvFa").checked; ["lvCur", "lvPeak"].forEach(id => { $(id + "D").disabled = APEX.includes($(id + "T").value); }); };
+    ["lvFa", "lvRet", "lvCurT", "lvPeakT"].forEach(id => $(id).addEventListener("change", sync)); sync();
+    $("lvForm").addEventListener("submit", async e => {
+      e.preventDefault(); const msg = $("lvMsg"), bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
+      const next = $("lvFa").checked ? "fa" : "retire", data = { kind: "leave", div: link.div, team: t.name, player: me.raw, next, status: "pending" };
+      if (next === "fa") {
+        const discord = $("lvDiscord").value.trim(), opgg = $("lvOpgg").value.trim(), acc = opggAccounts(opgg);
+        if (!discord) return bad("Enter your Discord username.");
+        if (!OPGG_URL.test(opgg) || !acc || !acc.names.length) return bad("Paste your OP.GG link (multi-search with all your accounts).");
+        const c = readRank("lvCur"), p = readRank("lvPeak");
+        data.profile = { discord, opgg, curTier: c.t, curDiv: c.d, curLp: c.lp, peakTier: p.t, peakDiv: p.d, peakLp: p.lp, main: $("lvMain").value, secondary: ROLES5.filter((r, i) => $("lvSec" + i).checked && r !== $("lvMain").value) };
+      }
+      $("lvSend").disabled = true; await sendTx(data, msg);
+    });
+  }
+  async function drawTxCaptains(body, link, pub, open, mineHtml) {
+    const teams = await loadStatTeams(link.div), t = teams.find(x => norm(x.name) === norm(link.team));
+    if (!t) { body.innerHTML = `<div class="st-empty">${esc(link.team)} isn't on the ${esc(LEAGUES[link.div].name)} roster.</div>`; return; }
+    const pool = pub.fa.filter(x => x.div === link.div && !x.team), dis = open ? "" : " disabled";
+    const faOpts = `<option value="">Choose a free agent</option>${pool.map(x => `<option value="${esc(x.id)}">${esc(faLabel(x))}</option>`).join("")}`;
+    const starters = ROLES5.map((r, i) => t.starters.find(p => normRole(p.role) === normRole(r)) || vacantP(r, i));
+    const row = (p, i, isSub) => `<li class="tx-row" data-raw="${esc(p.raw)}" data-role="${esc(p.role)}"><span class="role">${esc(isSub ? `Sub ${i + 1}` : p.role)}</span>
+        <span class="who">${p.vacant ? `<span class="tag">Vacant</span>` : `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`}${p.pts ? ` <span class="wl-sm">${esc(p.pts)} pts</span>` : ""}</span>
+        <span class="tx-acts">${p.vacant ? `<select data-addfa>${faOpts}</select><button type="button" class="btn small" data-tx="add"${dis}>Sign</button>`
+          : isSub ? `<select data-prole>${ROLES5.map(r => `<option>${r}</option>`).join("")}</select><button type="button" class="btn small" data-tx="promote"${dis}>Promote</button><button type="button" class="btn ghost small" data-tx="remove"${dis}>Remove</button>`
+          : `<button type="button" class="btn ghost small" data-tx="toSub"${dis}>Move to subs</button><button type="button" class="btn ghost small" data-tx="remove"${dis}>Remove</button>`}</span></li>`;
+    body.innerHTML = `<div class="req-grid"><div class="panel"><h3>${esc(t.name)}</h3><p class="hint" style="margin:0">${esc(LEAGUES[link.div].name)} · captain ${esc(t.captain || "?")}${open ? "" : " · transfers are closed"}</p>
+        <h4 class="pdlg-h">Starters</h4><ul class="tx-list">${starters.map((p, i) => row(p, i, false)).join("")}</ul>
+        <h4 class="pdlg-h">Subs</h4><ul class="tx-list">${t.subs.filter(p => !p.vacant).map((p, i) => row(p, i, true)).join("") || `<li class="wl-sm">No subs.</li>`}</ul>
+        <div class="tx-add"><select id="txAddSub">${faOpts}</select><button type="button" class="btn small" id="txAddSubBtn"${dis}>Sign as sub</button></div>
+        <h4 class="pdlg-h">Captain handover</h4><div class="tx-add"><input type="text" id="txCap" maxlength="40" placeholder="New captain's Discord username"><button type="button" class="btn ghost small" id="txCapBtn"${dis}>Hand over</button></div>
+        <p class="req-msg" id="txMsg" aria-live="polite"></p>${pool.length ? "" : `<p class="hint">No free agents in this division right now.</p>`}</div>${mineHtml}</div>`;
+    const msg = $("txMsg"), base = { div: link.div, team: t.name };
+    body.querySelectorAll("[data-tx]").forEach(b => b.addEventListener("click", async () => {
+      const li = b.closest(".tx-row"), kind = b.dataset.tx;
+      if (kind === "add") { const fa = li.querySelector("[data-addfa]").value; if (!fa) { msg.className = "req-msg bad"; msg.textContent = "Choose a free agent to sign."; return; }
+        const x = pub.faById.get(fa); return sendTx({ ...base, kind, fa, riot: x ? x.riot : "", role: li.dataset.role, status: "awaiting", faConfirm: null }, msg); }
+      if (kind === "promote") return sendTx({ ...base, kind, player: li.dataset.raw, role: li.querySelector("[data-prole]").value, status: "pending" }, msg);
+      sendTx({ ...base, kind, player: li.dataset.raw, status: "pending" }, msg);
+    }));
+    $("txAddSubBtn").addEventListener("click", () => { const fa = $("txAddSub").value; if (!fa) { msg.className = "req-msg bad"; msg.textContent = "Choose a free agent to sign."; return; }
+      const x = pub.faById.get(fa); sendTx({ ...base, kind: "add", fa, riot: x ? x.riot : "", role: "", status: "awaiting", faConfirm: null }, msg); });
+    $("txCapBtn").addEventListener("click", () => { const c = $("txCap").value.trim(); if (!c) { msg.className = "req-msg bad"; msg.textContent = "Enter the new captain's Discord username."; return; }
+      sendTx({ ...base, kind: "handover", captain: c, status: "pending" }, msg); });
+  }
+  async function drawTxAdmin(pub) {
+    const el = $("txAdmin"); if (!el) return;
+    el.innerHTML = `<div class="panel"><h3>Admin · transactions</h3><div id="txQueue"><p class="hint">Loading…</p></div></div>`;
+    try {
+      const f = await firebase(), snap = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, "transactions"), f.fs.where("status", "in", ["pending", "awaiting"])));
+      const T = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((a.createdAt && a.createdAt.seconds) || 0) - ((b.createdAt && b.createdAt.seconds) || 0));
+      const check = async t => { // roster after this move: starters filled, TPE vs limit
+        const teams = (await loadStatTeams(t.div)).map(x => ({ ...x, starters: [...x.starters], subs: [...x.subs] }));
+        applyMoves(teams, t.div, [{ ...t }], pub.faById);
+        const x = teams.find(y => norm(y.name) === norm(t.team)); if (!x) return "team not found on the roster";
+        const real = x.starters.filter(p => !p.vacant), L = LEAGUES[t.div];
+        return `after this: ${real.length}/5 starters${5 - real.length ? ` (${5 - real.length} vacant)` : ""} · TPE ${x.total == null ? "unknown" : `${x.total} (limit ${L.tpe.join("–")})`} · ${x.subs.length} sub${x.subs.length === 1 ? "" : "s"}`;
+      };
+      const checks = await Promise.all(T.map(check));
+      $("txQueue").innerHTML = T.length ? `<ul class="req-list">${T.map((t, i) => txItem(t, "admin", `<div class="req-meta">From ${esc(t.email)} · ${esc(checks[i])}</div>
+          <div class="req-act"><button type="button" class="btn small" data-txa="approve"${t.status === "awaiting" && t.faConfirm !== true ? ' disabled title="The free agent must accept first"' : ""}>Approve</button><button type="button" class="btn ghost small" data-txa="deny">Deny</button>${t.status === "awaiting" ? `<span class="wl-sm">${t.faConfirm === false ? "The free agent declined." : t.faConfirm === true ? "The free agent accepted." : "Waiting for the free agent to accept."}</span>` : ""}</div>`)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`;
+      $("txQueue").querySelectorAll("[data-txa]").forEach(b => b.addEventListener("click", async () => {
+        const t = T.find(x => x.id === b.closest("[data-id]").dataset.id); if (!t) return;
+        const reason = b.dataset.txa === "deny" ? (prompt("Reason for denying (optional, shown to the requester):") || "").slice(0, 300) : "";
+        b.disabled = true;
+        try {
+          const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "transactions", t.id), now = new Date().toISOString();
+          if (b.dataset.txa === "approve") {
+            batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
+            batch.set(f.fs.doc(f.db, "moves", t.id), { kind: t.kind, div: t.div, team: t.team, player: t.player || "", role: t.role || "", fa: t.fa || "", riot: t.riot || "", next: t.next || "", captain: t.captain || "", at: now });
+            if (t.kind === "add") batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
+            if (t.kind === "leave" && t.next === "fa" && t.profile) { const P = t.profile;
+              batch.set(f.fs.doc(f.db, "freeAgents", t.uid), { discord: P.discord, opgg: P.opgg, riot: (opggAccounts(P.opgg) || { names: [t.player] }).names[0] || t.player, div: t.div,
+                cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], team: "", approvedAt: now }); }
+            if (t.kind === "remove" || t.kind === "leave") { const p = (await loadStatTeams(t.div)).flatMap(x => [...x.starters, ...x.subs]).find(q => norm(q.raw) === norm(t.player));
+              if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" }); }
+            if (t.kind === "handover") batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false });
+          } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
+          await batch.commit();
+          loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawTx();
+        } catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      }));
+    } catch { $("txQueue").innerHTML = `<p class="hint">The queue couldn't load. Check that the Firestore rules are published.</p>`; }
+  }
+  // Free Agents → Log: approved moves, newest first
+  async function drawLog() {
+    const { moves } = await loadPublic();
+    const list = [...moves].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    $("faLog").innerHTML = list.length ? `<ul class="req-list">${list.map(m => `<li class="req-item"><div class="req-top"><b>${esc(moveText(m))}</b></div><div class="req-meta">${esc(new Date(m.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</div></li>`).join("")}</ul>` : `<div class="st-empty">No transactions yet.</div>`;
+  }
+  // Delete my data: the signed-in person's requests, applications, link and free agent profile, then their sign-in
+  async function deleteMyData() {
+    if (!reqUser) return;
+    if (!confirm("Delete everything this Google account has sent to the WTL site (requests, applications, account link, free agent profile)? This can't be undone. Public roster moves and approved name changes stay.")) return;
+    const f = await firebase(), uid = reqUser.uid, del = ref => f.fs.deleteDoc(ref).catch(() => {});
+    const fa = (await loadPublic()).faById.get(uid);
+    if (fa && fa.team) { alert(`You're signed with ${fa.team}. Leave the team first (Requests → Transactions → Members), then delete your data.`); return; }
+    for (const [c, field] of [["requests", "uid"], ["transactions", "uid"], ["teamApps", "uid"]]) {
+      try { const s = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, c), f.fs.where(field, "==", uid))); await Promise.all(s.docs.map(d => del(f.fs.doc(f.db, c, d.id)))); } catch {}
+    }
+    await Promise.all(["playerApps", "links", "freeAgents"].map(c => del(f.fs.doc(f.db, c, uid))));
+    try { await reqUser.delete(); } catch { await f.auth.signOut(f.a); }
+    loadPublic(true); alert("Your data was deleted.");
   }
 
   // ---------- Tabs ----------
@@ -3513,7 +3792,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
   window.addEventListener("hashchange", () => route(location.hash, false));
   showSub(store.get("wtl-slope-sub") === "calculator" ? "calculator" : "slope-how");
-  showSub(["req-apps", "req-link"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
+  showSub(["req-apps", "req-tx", "req-link"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
   if (!route(location.hash, false)) { const t = store.get("wtl-tab"); if (t === "calculator") { showTab("slope"); showSub("calculator"); } else showTab(TABS.includes(t) ? t : "rules"); }
 
   // expose for testing
