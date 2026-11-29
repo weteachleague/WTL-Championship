@@ -590,6 +590,8 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .hc-win b .cups { vertical-align: -1px; }
 .cup.star, .cup.pcup { width: 16px; height: 16px; color: #f2c14e; }
 .cup.silver.pcup { color: #c9d1d9; }
+.cup.capb { width: 16px; height: 16px; display: inline-grid; place-items: center; border: 1px solid var(--magenta); border-radius: 3px; color: var(--magenta); font: 700 11px/1 var(--font-display); letter-spacing: 0; }
+.tdlg-head .cup.capb { width: 26px; height: 26px; font-size: 17px; }
 .tdlg-head .cups.stars { vertical-align: 4px; }
 .tdlg-head .cup.star, .tdlg-head .cup.pcup { width: 26px; height: 26px; }
 .tdlg-head .cup { width: 30px; height: 30px; }
@@ -1900,7 +1902,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
-    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : p.vacant ? `<span class="tag">Vacant</span>` : who(p)}${p.vacant ? "" : starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
+    const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : p.vacant ? `<span class="tag">Vacant</span>` : who(p)}${p.vacant ? "" : (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
     return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}">
       <button type="button" class="rteam-head" data-team="${ti}" aria-haspopup="dialog">
@@ -2027,7 +2029,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const inRange = tpe >= lo && tpe <= hi;
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => { const inner = `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
-      return (p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${inner}</button>` : inner) + starsHtml(p.name); };
+      return (p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${inner}</button>` : inner) + (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name); };
     const ROLE_STATUS = { on: "On-role", secondary: "Secondary role", off: "Off-role" };
     const vars = e => {
       if (!e) return "";
@@ -2469,7 +2471,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (dup.team === t.name && !dup.role.split(" / ").includes(role)) dup.role = /sub$/.test(dup.role) && /sub$/.test(role) ? `${dup.role.replace(/ sub$/, "")} / ${role}` : `${dup.role} / ${role}`;
         return;
       }
-      const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, order: ti * 20 + pi, games: [] };
+      const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, captain: !!p.captain, order: ti * 20 + pi, games: [] };
       players.push(pl);
       [p.raw, p.name, ...(p.olds || []).flatMap(o => [o, o.split("#")[0]])].map(norm).forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
     }));
@@ -2531,7 +2533,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             <thead><tr>${th("rank", "#")}<th>Player</th>${th("n", "Games")}${th("wins", "W–L", "hide-sm")}<th class="n hide-sm kda-h"><span class="kda-hl">Avg</span>${["k", "d", "a"].map(k => { const on = statSort.key === k; return `<button type="button" data-sort="${k}" class="${on ? "on" : ""}" aria-pressed="${on}" title="Sort by average ${{ k: "kills", d: "deaths", a: "assists" }[k]}">${k.toUpperCase()}${on ? `<span class="sarr" aria-hidden="true">${statSort.dir < 0 ? "▼" : "▲"}</span>` : ""}</button>`; }).join("<i>/</i>")}</th>${th("kda", "KDA")}${th("kp", "KP%")}${th("cs", "CS/min")}</tr></thead>
             <tbody>${statPlayers.map((p, i) => `<tr>
               <td class="n rk${p.rank && p.rank <= 3 ? " top" : ""}" title="${p.rating == null ? "No games yet" : `Rank ${p.rank} among ${STAT_ROLES.find(([k]) => k === statRole)[1]} players · rating ${Math.round(p.rating)}`}">${p.rank ?? "—"}</td>
-              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(p.name)}</button>${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${p.role ? ` · ${esc(p.role)}` : ""}${p.left ? ` · <i>${esc(p.left)}</i>` : ""}</span>` : ""}</td>
+              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(p.name)}</button>${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${p.role ? ` · ${esc(p.role)}` : ""}${p.left ? ` · <i>${esc(p.left)}</i>` : ""}</span>` : ""}</td>
               <td class="n">${p.n}</td>
               <td class="n wl hide-sm"><span class="w">${p.wins}</span>–<span class="l">${p.n - p.wins}</span></td>
               <td class="n kda-line hide-sm">${f1(per(p.K, p.n))}<i>/</i>${f1(per(p.D, p.n))}<i>/</i>${f1(per(p.A, p.n))}</td>
@@ -2596,7 +2598,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
       <header class="tdlg-head">
-        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
+        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body">${playerBody(p)}
@@ -3563,18 +3565,30 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     try {
       const f = await firebase(), snap = await f.fs.getDocs(f.fs.collection(f.db, "links"));
       const L = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1));
+      // Captains are public through a "captain" move (moves/cap-{uid}): add any approved captain link that doesn't have one yet
+      const pub = await loadPublic(), have = new Set(pub.moves.filter(m => m.kind === "captain").map(m => m.id));
+      const missing = L.filter(l => l.status === "approved" && l.captain && !have.has(`cap-${l.id}`));
+      if (missing.length) { const bt = f.fs.writeBatch(f.db); missing.forEach(l => bt.set(f.fs.doc(f.db, "moves", `cap-${l.id}`), capMove(l))); await bt.commit().catch(() => {}); loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); }
       $("linkQueue").innerHTML = L.length ? `<ul class="req-list">${L.map(l => `<li class="req-item" data-id="${esc(l.id)}"><div class="req-top"><span class="req-st ${esc(l.status)}">${esc(l.status)}</span><b>${esc(l.player)}</b><span>${esc(l.team)} · ${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div)}${l.captain ? " · <b>claims captain</b>" : ""}</span></div>
           <div class="req-meta">Google account: ${esc(l.name ? `${l.name} (${l.email})` : l.email)}</div>
           ${l.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-lk="approve">Approve</button><button type="button" class="btn ghost small" data-lk="deny">Deny</button></div>` : ""}</li>`).join("")}</ul>` : `<p class="hint">No link requests yet.</p>`;
       $("linkQueue").querySelectorAll("[data-lk]").forEach(b => b.addEventListener("click", async () => {
         const id = b.closest("[data-id]").dataset.id, reason = b.dataset.lk === "deny" ? (prompt("Reason for denying (optional):") || "").slice(0, 300) : "";
         b.disabled = true;
-        try { await f.fs.updateDoc(f.fs.doc(f.db, "links", id), b.dataset.lk === "approve" ? { status: "approved", decidedAt: f.fs.serverTimestamp() } : { status: "denied", reason, decidedAt: f.fs.serverTimestamp() }); drawLinkAdmin(); drawLink(); }
+        try {
+          const l = L.find(x => x.id === id), bt = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "links", id);
+          if (b.dataset.lk === "approve") { bt.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() }); if (l && l.captain) bt.set(f.fs.doc(f.db, "moves", `cap-${id}`), capMove(l)); }
+          else bt.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
+          await bt.commit(); loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawLinkAdmin(); drawLink();
+        }
         catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
       }));
     } catch { $("linkQueue").innerHTML = `<p class="hint">The list couldn't load. Check that the Firestore rules are published.</p>`; }
   }
 
+  const capMove = l => ({ kind: "captain", div: l.div, team: l.team, player: l.player, role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
+  // "C" badge before the cups and stars for a team's captain (a player whose captain link was approved)
+  const capBadge = p => p && p.captain ? `<span class="cup capb" role="img" aria-label="Captain${p.team ? ` of ${esc(p.team)}` : ""}" data-tip="Captain${p.team ? ` of ${esc(p.team)}` : ""}">C</span>` : "";
   // ---------- Transactions (Requests → Transactions: Members | Captains) ----------
   // Private transactions/{id} (requester, the free agent being signed, admins). Approved ones become public moves/{id}, which
   // the site applies to the rosters (applyMoves) and lists in Free Agents → Log. Needs an approved Google account link
@@ -3598,6 +3612,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         const h = raw.lastIndexOf("#"), p = { role: m.role || "Sub", raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f && f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx: 0, subFor: null, url: (f && f.opgg) || "", fa: m.fa };
         if (m.role) into(p, m.role); else t.subs.push(p);
       } else if (m.kind === "handover") t.captain = m.captain || t.captain;
+      else if (m.kind === "captain") { [...t.starters, ...t.subs].forEach(p => { if (p.captain && p.captainBy === m.id) delete p.captain; }); const p = find(m.player); if (p) { p.captain = true; p.captainBy = m.id; } }
       const real = t.starters.filter(p => !p.vacant);
       t.total = real.length && real.every(p => p.pts !== "" && Number.isFinite(+p.pts)) ? real.reduce((a, p) => a + +p.pts, 0) : null;
     });
@@ -3758,7 +3773,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
                 cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], team: "", approvedAt: now }); }
             if (t.kind === "remove" || t.kind === "leave") { const p = (await loadStatTeams(t.div)).flatMap(x => [...x.starters, ...x.subs]).find(q => norm(q.raw) === norm(t.player));
               if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" }); }
-            if (t.kind === "handover") batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false });
+            if (t.kind === "handover") { batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false }); batch.delete(f.fs.doc(f.db, "moves", `cap-${t.uid}`)); }
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit();
           loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawTx();
@@ -3769,7 +3784,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Free Agents → Log: approved moves, newest first
   async function drawLog() {
     const { moves } = await loadPublic();
-    const list = [...moves].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const list = moves.filter(m => m.kind !== "captain").sort((a, b) => String(b.at).localeCompare(String(a.at)));
     $("faLog").innerHTML = list.length ? `<ul class="req-list">${list.map(m => `<li class="req-item"><div class="req-top"><b>${esc(moveText(m))}</b></div><div class="req-meta">${esc(new Date(m.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</div></li>`).join("")}</ul>` : `<div class="st-empty">No transactions yet.</div>`;
   }
   // Delete my data: the signed-in person's requests, applications, link and free agent profile, then their sign-in
