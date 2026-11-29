@@ -2209,7 +2209,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     // eu1 week 2 drawn 2026-11-16 (random within record groups, cross match without rematch)
     // eu1 week 3 drawn 2026-11-22 by record (2W-0L, 1W-1L, 0W-2L: two teams each, no cross match, no rematch)
     eu1: { w1: [["PeyzPal", "Grey Screen Scholars", "Winners Queue v2", "Rooks", "Frozen Syndicate", "Gankruptcy"]], w2: [["Frozen Syndicate", "Rooks"], ["Grey Screen Scholars", "Winners Queue v2"], ["PeyzPal", "Gankruptcy"]],
-      w3: [["Rooks", "Grey Screen Scholars", "Frozen Syndicate", "PeyzPal", "Winners Queue v2", "Gankruptcy"]] },
+      w3: [["Rooks", "Grey Screen Scholars", "Frozen Syndicate", "PeyzPal", "Winners Queue v2", "Gankruptcy"]],
+      // eu1 semi-finals published 2026-11-29: 1st seed Grey Screen Scholars chose Gankruptcy (4th); 2nd Rooks vs 3rd Frozen Syndicate
+      po: [["Grey Screen Scholars", "Gankruptcy", "Rooks", "Frozen Syndicate"],
+        [{ winner: ["semi", "Grey Screen Scholars", "Gankruptcy"] }, { winner: ["semi", "Rooks", "Frozen Syndicate"] }],
+        [{ loser: ["semi", "Grey Screen Scholars", "Gankruptcy"] }, { loser: ["semi", "Rooks", "Frozen Syndicate"] }]] },
   };
   let schedKey = store.get("wtl-sched");
   if (!PLAYING[schedKey]) schedKey = "na1";
