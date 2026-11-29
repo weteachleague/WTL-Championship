@@ -1914,7 +1914,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       </button>
       ${rosterFull ? "" : statusBox(t)}
       <ul class="rteam-list">${t.starters.map(li).join("") || `<li><span class="role"></span><span class="who tag">No players yet</span><span></span></li>`}</ul>
-      ${group("Substitutes", t.subs)}${group("Staff", t.staff)}
+      ${group("Substitutes", mergeSubs(t.subs))}${group("Staff", t.staff)}
     </article>`;
   }
   function renderRosterTabs() {
@@ -1988,6 +1988,20 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // ---------- Team details dialog (zooms out of the clicked card) ----------
   const SUB_LABEL = { top: "Top", jungle: "Jungle", mid: "Mid", adc: "ADC", support: "Support" };
+  // Roster display: a sub listed in several sub slots shows once, with all their roles ("Top/Mid/Sup Sub") and their points range
+  const SUB_SHORT = { top: "Top", jungle: "Jgl", mid: "Mid", adc: "ADC", support: "Sup" };
+  function mergeSubs(subs) {
+    const out = [], by = new Map();
+    subs.forEach(p => {
+      const r = p.subFor ? SUB_SHORT[p.subFor] : (String(p.role || "").replace(/\s*sub(stitue|stitute)?\s*:?\s*$/i, "").trim());
+      const k = p.raw ? norm(p.raw) : null;
+      if (k && by.has(k)) { const m = by.get(k); if (r && !m.roles.includes(r)) m.roles.push(r); if (p.pts !== "" && p.pts != null) m.ptsAll.push(+p.pts); return; }
+      const m = { ...p, roles: r ? [r] : [], ptsAll: p.pts !== "" && p.pts != null && Number.isFinite(+p.pts) ? [+p.pts] : [] };
+      out.push(m); if (k) by.set(k, m);
+    });
+    return out.map(m => { const lo = Math.min(...m.ptsAll), hi = Math.max(...m.ptsAll);
+      return { ...m, role: m.roles.length ? `${m.roles.join("/")} Sub` : "Sub", subFor: null, pts: m.ptsAll.length ? (lo === hi ? String(lo) : `${lo}–${hi}`) : m.pts }; });
+  }
   // Extra accounts added to a team's multi-search (lower-case team name -> [server, Name#Tag]).
   // Last Minute Legends' ADC is shown with his EUNE main (organizer's request); his NA alt goes in the NA multi-search.
   const EXTRA_MULTI = { "last minute legends": [["na", "twilight spark#pony"]] };
@@ -2044,7 +2058,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         `<b>${ROLE_STATUS[e.b] || esc(e.b)}</b>`];
       return `<div class="tdlg-vars">${bits.join('<span aria-hidden="true"> · </span>')}${e.date ? `<span class="tdlg-date"> · evaluated ${esc(e.date)}</span>` : ""}</div>`;
     };
-    const row = (p, slot) => `<tr><td class="role">${esc(p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role)}</td><td class="who">${who(p)}${vars(p.ev)}</td><td class="slot">${slot}</td><td class="n sl">${p.ev ? `<span>${esc(lpToRank(p.ev.slope)).replace(" · ", '</span><i class="dot"> · </i><span>')}</span>` : "—"}</td><td class="n pt">${num(p) ?? "—"}<span class="pt-unit"> pts</span></td></tr>`;
+    const row = (p, slot) => `<tr><td class="role">${esc(p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role)}</td><td class="who">${who(p)}${vars(p.ev)}</td><td class="slot">${slot}</td><td class="n sl">${p.ev ? `<span>${esc(lpToRank(p.ev.slope)).replace(" · ", '</span><i class="dot"> · </i><span>')}</span>` : "—"}</td><td class="n pt">${num(p) ?? (p.pts ? esc(p.pts) : "—")}<span class="pt-unit"> pts</span></td></tr>`;
     const checks = [];
     const add = (ok, text) => checks.push(`<li><span class="tag ${ok ? "ok" : "warn"}">${ok ? "OK" : "Check"}</span><span>${text}</span></li>`);
     add(starters.length === 5, `Exactly 5 starters (${starters.length} listed)`);
@@ -2074,7 +2088,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         ${multiSearchLinks(starters, L.key || rosterKey, t.name)}
         <div class="tablebox"><table class="data tdlg-table">
           <thead><tr><th>Role</th><th>Player</th><th class="slot">Slot</th><th class="n">SLOPE</th><th class="n">Pts</th></tr></thead>
-          <tbody>${starters.map(p => row(p, "Starter")).join("")}${subs.map(p => row(p, p.subFor ? `${SUB_LABEL[p.subFor]} sub` : "Sub")).join("")}</tbody>
+          <tbody>${starters.map(p => row(p, "Starter")).join("")}${mergeSubs(subs).map(p => row(p, "Sub")).join("")}</tbody>
         </table></div>
         ${t.staff.length ? `<p class="hint">Staff: ${t.staff.map(p => `${esc(p.role)} ${who(p)}`).join(" · ")}</p>` : ""}
         <h4 class="pdlg-h">History</h4>${teamHistory(t.name)}
