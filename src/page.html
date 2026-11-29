@@ -2591,15 +2591,28 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
-      <div class="tdlg-body">
-        ${playerOpgg(p)}
+      <div class="tdlg-body">${playerBody(p)}
+      </div>`;
+  }
+  // Player card body (stats tiles, titles, rating breakdown, champions, games); FA cards reuse it without the OP.GG button
+  function playerBody(p, opgg = true) {
+    const champs = new Map();
+    p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
+    const champRows = [...champs].map(([c, g]) => {
+      const w = g.filter(x => x.win).length;
+      return { c, n: g.length, w, kda: (g.reduce((s, x) => s + kdaOf(x.k, x.d, x.a), 0) / g.length).toFixed(2), cs: avg(g, x => x.cs) };
+    }).sort((a, b) => b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
+    const wr = n => n.n ? Math.round((n.w / n.n) * 100) : 0;
+    const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
+    return `
+        ${opgg ? playerOpgg(p) : ""}
         <div class="ptiles">
           ${p.rating != null ? `<div class="ptile"><div class="eyebrow">Player rating</div><b>${Math.round(p.rating)}</b><small>rank ${p.rank} among ${{ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[p._role]}</small></div>` : ""}<div class="ptile"><div class="eyebrow">KDA</div><b>${p.kda.toFixed(2)}</b><small>${p.K} / ${p.D} / ${p.A} total${p.kp != null ? ` · ${Math.round(p.kp * 100)}% kill participation` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Avg K / D / A</div><b class="sm">${f1(per(p.K, p.n))} / ${f1(per(p.D, p.n))} / ${f1(per(p.A, p.n))}</b><small>per game</small></div>
           <div class="ptile"><div class="eyebrow">CS / min</div><b>${csTxt(p)}</b><small>average${p.gold != null ? ` · ${Math.round(p.gold)} gold/min` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Games</div><b>${p.n}</b><small><span class="res-w">${p.wins}W</span> – <span class="res-l">${p.n - p.wins}L</span> · ${winPct}% wins</small></div>
         </div>
-        ${playerTitles(p.name)}
+        ${opgg ? playerTitles(p.name) : ""}
         ${p.rating != null && p._ranks ? `<h4 class="pdlg-h">Rating breakdown</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Criterion</th><th class="n">Weight</th><th class="n">Rank</th><th>Compared with</th></tr></thead>
@@ -3434,7 +3447,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("faMeta").textContent = `${faShown.length} player${faShown.length === 1 ? "" : "s"}${faShown.some(x => x.team) ? ` · ${faShown.filter(x => !x.team).length} without a team` : ""}`;
     $("faBox").innerHTML = faShown.length ? `<div class="fa-grid">${faShown.map((x, i) => `<button type="button" class="fa-card${x.team ? " signed" : ""}" data-fa="${i}" aria-haspopup="dialog">
         <span class="eyebrow">${esc(x.main || "")}${(x.secondary || []).length ? ` · ${esc(x.secondary.join(" / "))}` : ""}</span>
-        <b>${esc(String(x.riot || x.discord).split("#")[0])}${starsHtml(x.riot)}</b>
+        <b>${esc(String(x.riot || x.discord).split("#")[0])}${faBadges(x)}</b>
         <span class="fa-sub">${esc(LEAGUES[x.div] ? LEAGUES[x.div].name : x.div)} · ${esc(x.cur || "")}${x.ev && x.ev.pts != null ? ` · <span class="fa-pts">${x.ev.pts} pts</span>` : ""}</span>
         <span class="fa-sub">${x.team ? `Signed · ${esc(x.team)}` : `Discord: ${esc(x.discord)}`}</span></button>`).join("")}</div>`
       : `<div class="st-empty">No free agents yet.</div>`;
@@ -3447,13 +3460,22 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   $("faBox").addEventListener("click", async e => {
     const b = e.target.closest("[data-fa]"); if (!b) return; const x = faShown[+b.dataset.fa]; if (!x) return;
     await ddVersion(); fadlgFrom = b; fadlg.innerHTML = faCardHtml(x); fadlg.showModal();
+    const st = await faStats(x), box = fadlg.querySelector("#faStats"); if (!box) return;
+    box.innerHTML = st ? `<h4 class="pdlg-h">Stats from past events</h4><p class="hint pdlg-note">${esc(LEAGUES[st.div] ? LEAGUES[st.div].name : st.div)}${st.p.team ? ` · ${esc(st.p.team)}` : ""} · rated among that division's ${esc({ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[x.main.toLowerCase()] || "players")}</p>${playerBody(st.p, false)}` : `<p class="hint">No games at past WTL events.</p>`;
   });
   const closeFa = () => { if (!fadlg.open) return; fadlg.close(); if (fadlgFrom) fadlgFrom.focus(); };
   fadlg.addEventListener("click", e => { if (e.target === fadlg || e.target.closest("[data-close]")) closeFa(); });
   fadlg.addEventListener("cancel", e => { e.preventDefault(); closeFa(); });
+  // Titles and badges for a free agent: any of their accounts (or former names) counts
+  const faNames = x => [...new Set([x.riot, ...((opggAccounts(x.opgg) || { names: [] }).names)].filter(Boolean))];
+  function faTitles(x) {
+    const items = new Set(); faNames(x).forEach(n => (playerTitles(n).match(/<li>.*?<\/li>/gs) || []).forEach(li => items.add(li)));
+    return items.size ? `<h4 class="pdlg-h">Titles</h4><ul class="ptitles">${[...items].join("")}</ul>` : "";
+  }
+  const faBadges = x => { for (const n of faNames(x)) { const b = starsHtml(n); if (b) return b; } return ""; };
   function faCardHtml(x) {
     const L = LEAGUES[x.div], ev = x.ev, sl = ev && ev.slope != null ? lpToRank(ev.slope) : null;
-    return `<header class="tdlg-head"><div><div class="eyebrow">${esc(L ? L.name : x.div)} · ${x.team ? `Signed with ${esc(x.team)}` : "Free agent"}</div><h3 id="fadlgTitle">${esc(String(x.riot || x.discord).split("#")[0])}${starsHtml(x.riot)}</h3></div>
+    return `<header class="tdlg-head"><div><div class="eyebrow">${esc(L ? L.name : x.div)} · ${x.team ? `Signed with ${esc(x.team)}` : "Free agent"}</div><h3 id="fadlgTitle">${esc(String(x.riot || x.discord).split("#")[0])}${faBadges(x)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
       <div class="tdlg-body">${playerOpgg({ url: x.opgg })}
         <div class="ptiles">
@@ -3462,7 +3484,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="ptile"><div class="eyebrow">Current rank</div><b class="sm">${esc(x.cur || "—")}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">Peak rank</div><b class="sm">${esc(x.peak || "—")}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">SLOPE</div><b class="sm">${sl ? esc(sl) : "—"}</b><small>${ev && ev.pts != null ? `${ev.pts} points${ev.date ? ` · evaluated ${esc(ev.date)}` : ""}` : "not evaluated yet"}</small></div>
-        </div>${playerTitles(x.riot)}${ev && ev.notes ? `<p class="hint pdlg-note">${esc(ev.notes)}</p>` : ""}</div>`;
+        </div>${faTitles(x)}${ev && ev.notes ? `<p class="hint pdlg-note">${esc(ev.notes)}</p>` : ""}
+        <div id="faStats"><p class="hint">Loading stats from past events…</p></div></div>`;
+  }
+  // A free agent's games from past events (any of their accounts or former names), as on a Stats player card
+  async function faStats(x) {
+    const rows = await loadStats().catch(() => []) || [];
+    const keys = new Set((opggAccounts(x.opgg) || { names: [x.riot] }).names.concat(x.riot || []).flatMap(n => [...nameKeys(n)]));
+    const mine = rows.filter(r => keys.has(nameKey(r.name)) || keys.has(nameKey(r.ign)));
+    if (!mine.length) return null;
+    const byDiv = new Map(); mine.forEach(r => byDiv.set(r.div, (byDiv.get(r.div) || 0) + 1));
+    const div = [...byDiv].sort((a, b) => b[1] - a[1])[0][0], role = ROLES5.find(r => r === x.main) || "Mid";
+    const raw = x.riot || mine[0].name, h = raw.lastIndexOf("#");
+    const me = { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: "", idx: 0, subFor: null, url: x.opgg };
+    const own = rows.filter(r => r.div === div && !mine.includes(r)).concat(mine.filter(r => r.div === div).map(r => ({ ...r, name: raw })));
+    const all = aggregate(own, [...(await loadStatTeams(div)), { name: mine[mine.length - 1].team || "", st: "ok", starters: [me], subs: [], staff: [] }]);
+    const r = role.toLowerCase(), grp = all.filter(q => new RegExp(`\\b${r}\\b`).test(roleOf(q))).map(q => ({ ...q }));
+    rateStats(grp, r);
+    const p = grp.find(q => norm(q.raw) === norm(raw)) || all.find(q => norm(q.raw) === norm(raw));
+    if (!p) return null;
+    const other = mine.filter(r2 => r2.div !== div);
+    if (other.length) { const extra = aggregate(other.map(r2 => ({ ...r2, name: raw })), [{ name: "", st: "ok", starters: [me], subs: [], staff: [] }]).find(q => norm(q.raw) === norm(raw));
+      if (extra) p.games = p.games.concat(extra.games); }
+    return { p, div };
   }
 
   // Requests → Link Google account: a rostered player links the Google account they're signed in with to their roster slot.
