@@ -481,7 +481,7 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 
 /* ---------- Roster ---------- */
 .seg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-#slopeSubs { margin-bottom: 24px; }
+#slopeSubs, #reqSubs { margin-bottom: 24px; }
 .sub-intro { margin: 0 0 20px; max-width: 72ch; color: var(--soft); }
 .seg-row.roles { margin-top: -4px; }
 .seg-row.roles .seg { font-size: 13px; padding: 7px 11px; }
@@ -1149,11 +1149,20 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section I</div>
       <h2>Requests</h2>
-      <p>Changed your Riot ID, or playing on a new account? Sign in with Google and let us know. A league admin reviews every request; once it's approved, the website updates on its own.</p>
+      <p>Changed your Riot ID or playing on a new account? Sign in with Google and let us know. A league admin reviews every request; once it's approved, the website updates on its own. Applications for upcoming events open here too.</p>
     </div>
-    <div id="reqAuth" class="req-auth"></div>
-    <div id="reqBox"></div>
-    <div id="reqAdmin"></div>
+    <div class="seg-row subtabs" id="reqSubs" aria-label="Requests">
+      <button type="button" class="seg" data-sub="req-ign" aria-pressed="true">IGN change / New account</button>
+      <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
+    </div>
+    <div class="subpanel" id="req-ign">
+      <div id="reqAuth" class="req-auth"></div>
+      <div id="reqBox"></div>
+      <div id="reqAdmin"></div>
+    </div>
+    <div class="subpanel" id="req-apps" hidden>
+      <div class="st-empty">Closed</div>
+    </div>
   </div>
 </section>
 </main>
@@ -3091,12 +3100,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 
   // ---------- Tabs ----------
   const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions", "requests"];
-  // SLOPE sub-tabs: How it works | Calculator
+  // Sub-tabs inside a tab (SLOPE: How it works | Calculator; Requests: IGN change / New account | Applications)
   function showSub(id) {
-    document.querySelectorAll("#slope .subpanel").forEach(p => { p.hidden = p.id !== id; });
-    document.querySelectorAll("#slopeSubs [data-sub]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sub === id));
-    store.set("wtl-slope-sub", id);
+    const el = $(id), sec = el && el.closest('[role="tabpanel"]'); if (!sec) return;
+    sec.querySelectorAll(".subpanel").forEach(p => { p.hidden = p.id !== id; });
+    sec.querySelectorAll("[data-sub]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sub === id));
+    store.set(`wtl-sub-${sec.id}`, id); if (sec.id === "slope") store.set("wtl-slope-sub", id);
   }
+  $("reqSubs").addEventListener("click", e => { const b = e.target.closest("[data-sub]"); if (b) showSub(b.dataset.sub); });
   $("slopeSubs").addEventListener("click", e => {
     const b = e.target.closest("[data-sub]"); if (!b) return;
     showSub(b.dataset.sub);
@@ -3153,6 +3164,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
   window.addEventListener("hashchange", () => route(location.hash, false));
   showSub(store.get("wtl-slope-sub") === "calculator" ? "calculator" : "slope-how");
+  showSub(store.get("wtl-sub-requests") === "req-apps" ? "req-apps" : "req-ign");
   if (!route(location.hash, false)) { const t = store.get("wtl-tab"); if (t === "calculator") { showTab("slope"); showSub("calculator"); } else showTab(TABS.includes(t) ? t : "rules"); }
 
   // expose for testing
