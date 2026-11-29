@@ -1861,7 +1861,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
-  // A team that hasn't finished its 3 Swiss rounds (series + byes) gets no place yet ("Swiss match still to be played").
+  // While any team hasn't finished its 3 Swiss rounds (series + byes), no place in that division is final.
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
@@ -3143,7 +3143,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
     swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
     if (semiOut.length > 1 || !fin) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
-    order.forEach(o => { if (o.label !== "–" && (o.t.played || 0) + (o.t.byes || 0) < 3) { o.label = "–"; o.note = "Swiss match still to be played"; } });
+    // Swiss not finished (a team hasn't played its 3 rounds): no place is final yet, since every result can still move the
+    // tie breakers (opponents' wins). Teams with a match left say so; playoff results don't change this.
+    const open = order.filter(o => (o.t.played || 0) + (o.t.byes || 0) < 3);
+    if (open.length && !fin) order.forEach(o => { if (open.includes(o)) { o.label = "–"; o.note = "Swiss match still to be played"; } else if (o.label !== "–") o.label = "–"; });
     if (hold > 0) order.slice(-hold).forEach(o => { o.label = "–"; o.note = "Swiss match still to be played"; });
     return { order, fin };
   }
