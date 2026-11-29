@@ -1853,6 +1853,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
+  // A team that hasn't finished its 3 Swiss rounds (series + byes) gets no place yet ("Swiss match still to be played").
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
@@ -2657,7 +2658,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
       [["1", d.winner], ["2", d.runnerUp], ["3", d.third]].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
-        try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out), o = order.find(x => norm(x.t.name) === norm(team));
+        try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
       }
     }
@@ -3107,12 +3108,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     </section>`;
   }
   // Final standings of a division: final winner and loser, then the two semi-final losers (by Swiss seed), then the Swiss seeds
-  async function finalStandings(key, out) { // out: playoffs not over, only the bottom `out` places are final
-    const { order, fin } = await standingsOrder(key, out);
+  async function finalStandings(key, out, hold) { // out: playoffs not over, only the bottom `out` places are final; hold: last places not final yet
+    const { order, fin } = await standingsOrder(key, out, hold);
     if (!order.length) return `<p class="hint">No results for this division.</p>`;
     return standingsHtml(order, fin);
   }
-  async function standingsOrder(key, out) {
+  async function standingsOrder(key, out, hold) {
     const [res, teams] = await Promise.all([loadResults(), loadStatTeams(key)]);
     const names = teams.filter(t => t.st === "ok").map(t => t.name), games = res.filter(x => x.div === key);
     const swiss = computeStandings(key, names, games), seedOf = new Map(swiss.map(t => [norm(t.name), t]));
@@ -3131,6 +3132,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
     swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
     if (semiOut.length > 1 || !fin) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
+    order.forEach(o => { if (o.label !== "–" && (o.t.played || 0) + (o.t.byes || 0) < 3) { o.label = "–"; o.note = "Swiss match still to be played"; } });
+    if (hold > 0) order.slice(-hold).forEach(o => { o.label = "–"; o.note = "Swiss match still to be played"; });
     return { order, fin };
   }
   function standingsHtml(order, fin) {
@@ -3157,7 +3160,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>` : ""}
         ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     histMono(hdlg);
-    if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
+    if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out, d.hold).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
     hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     hdlg.showModal();
   });
