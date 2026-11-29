@@ -83,6 +83,29 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .bar-logo { flex: none; display: flex; align-items: center; padding: 8px 0; }
 .bar-logo img { width: 64px; height: auto; display: block; }
 .bar-logo:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; border-radius: 3px; }
+/* Requests tab */
+.req-auth { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 20px; color: var(--soft); font-size: 15px; }
+.req-auth b { color: #fff; font-weight: 600; }
+.req-g { width: 18px; height: 18px; }
+.req-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .req-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.req-form textarea, .req-deny textarea { font: 400 15px/1.4 var(--font-body); color: #fff; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 11px; width: 100%; min-height: 72px; resize: vertical; }
+.req-form .hint { margin: 0; }
+.req-msg { margin: 0; font-size: 14px; }
+.req-msg.ok { color: var(--ok); } .req-msg.bad { color: var(--bad); }
+.req-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.req-item { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); padding: 12px 14px; display: grid; gap: 6px; font-size: 14px; color: var(--soft); }
+.req-item .req-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.req-item b { color: #fff; font-weight: 600; }
+.req-item .req-meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.req-item .req-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.req-st { font: 600 11px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px; border-radius: 3px; }
+.req-st.pending { background: var(--pend-soft); color: var(--pend); }
+.req-st.approved { background: var(--ok-soft); color: var(--ok); }
+.req-st.denied { background: var(--bad-soft); color: var(--bad); }
+.req-flag { color: var(--warn); font-size: 13px; }
+#reqAdmin { margin-top: 32px; }
+#reqAdmin h3 { margin: 0 0 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 560px) { .bar-logo img { width: 48px; } .tabbar .wrap.bar { gap: 10px; } }
 .tabbar [role="tab"] { font: 600 16px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 10px 15px; cursor: pointer; white-space: nowrap; }
@@ -610,6 +633,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
+    <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Requests</button>
   </div>
   </div>
 </nav>
@@ -1118,6 +1142,18 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <p class="hint st-meta" id="champMeta" aria-live="polite"></p>
     <div id="champBox"></div>
     <dialog id="champDlg" class="tdlg" aria-labelledby="cdlgTitle"></dialog>
+  </div>
+</section>
+<section class="band" id="requests" role="tabpanel" aria-labelledby="tab-requests" tabindex="-1" hidden>
+  <div class="wrap">
+    <div class="band-head">
+      <div class="eyebrow">Section I</div>
+      <h2>Requests</h2>
+      <p>Changed your Riot ID, or playing on a new account? Sign in with Google and let us know. A league admin reviews every request; once it's approved, the website updates on its own.</p>
+    </div>
+    <div id="reqAuth" class="req-auth"></div>
+    <div id="reqBox"></div>
+    <div id="reqAdmin"></div>
   </div>
 </section>
 </main>
@@ -1663,6 +1699,68 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const OPGG_URL = /^https:\/\/(www\.)?op\.gg\//i;
   let rosterKey = store.get("wtl-roster") in PLAYING ? store.get("wtl-roster") : "na1";
   let rosterFull = false; // division has 8 accepted teams: cards drop their status box
+  // ---------- Approved requests (name changes / new accounts) ----------
+  // Firebase project shared with WTL Prep (Google sign-in). Requests live in Firestore: requests/{id} (private: requester and
+  // admins) and, once an admin approves one, changes/{id} (public: div, team, player, type, value, approvedAt). The site reads
+  // changes/ with the public REST API and applies them to the rosters as they load, so approvals show without editing the sheets.
+  const FIREBASE_CONFIG = { apiKey: "AIzaSyAWFqQA_BupCUBpQLAjNjd7Ku26P7iYsnw", authDomain: "maverick-tierlistmaker.firebaseapp.com",
+    projectId: "maverick-tierlistmaker", storageBucket: "maverick-tierlistmaker.firebasestorage.app", messagingSenderId: "178959992974",
+    appId: "1:178959992974:web:47d2b5b57733d7a0dd21df" };
+  const REQ_ADMINS = ["djpauled03@gmail.com"]; // must match isAdmin() in the Firestore rules
+  let changesP = null;
+  function loadChanges(fresh) {
+    if (changesP && !fresh) return changesP;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/changes?pageSize=300&key=${FIREBASE_CONFIG.apiKey}`;
+    changesP = fetch(url, { cache: "no-store" }).then(r => r.ok ? r.json() : {}).then(j => (j.documents || []).map(d => {
+      const f = d.fields || {}, v = k => (f[k] && f[k].stringValue) || "";
+      return { div: v("div"), team: v("team"), player: v("player"), type: v("type"), value: v("value"), at: v("approvedAt") };
+    }).sort((a, b) => a.at.localeCompare(b.at))).catch(() => []);
+    return changesP;
+  }
+  const nameKey = v => norm(String(v || "").split("#")[0]).replace(/\s+/g, "");
+  const NAME_ALIASES = new Map(); // nameKey(current name) -> Set of nameKeys it had before (so cups, stars and stats follow a rename)
+  // OP.GG link <-> accounts: { region, names: ["Name#Tag", …] }
+  function opggAccounts(url) {
+    const m = String(url || "").match(/op\.gg\/(?:[a-z]{2}\/)?(?:lol\/)?(summoners|multisearch)\/([a-z0-9]+)(?:\/([^?#]+))?/i);
+    if (!m) return null;
+    const region = m[2].toLowerCase();
+    if (m[1].toLowerCase() === "multisearch") {
+      const q = String(url).match(/[?&]summoners=([^&#]*)/);
+      return { region, names: q ? decodeURIComponent(q[1].replace(/\+/g, " ")).split(",").map(x => x.trim()).filter(Boolean) : [] };
+    }
+    const seg = decodeURIComponent(m[3] || ""), i = seg.lastIndexOf("-");
+    return { region, names: seg ? [i > 0 ? `${seg.slice(0, i)}#${seg.slice(i + 1)}` : seg] : [] };
+  }
+  const opggUrl = (region, names) => names.length === 1
+    ? `https://op.gg/lol/summoners/${region}/${encodeURIComponent(names[0].replace("#", "-"))}`
+    : `https://op.gg/lol/multisearch/${region}?summoners=${encodeURIComponent(names.join(","))}`;
+  const riotId = v => { const a = OPGG_URL.test(v || "") ? opggAccounts(v) : null; return a && a.names[0] ? a.names[0] : String(v || "").trim(); };
+  function applyChanges(teams, key, changes) {
+    (changes || []).filter(c => c.div === key && c.value).forEach(c => {
+      const t = teams.find(x => norm(x.name) === norm(c.team)); if (!t) return;
+      const ps = [...t.starters, ...t.subs, ...t.staff].filter(p => [p.raw, ...(p.olds || [])].some(n => norm(n) === norm(c.player)));
+      ps.forEach(p => {
+        const acc = opggAccounts(p.url) || { region: key.startsWith("eu") ? "euw" : "na", names: [p.raw] };
+        if (c.type === "rename") {
+          const nu = riotId(c.value); if (!nu.includes("#")) return;
+          p.olds = [...(p.olds || []), p.raw];
+          const old = p.raw, h = nu.lastIndexOf("#");
+          p.raw = nu; p.name = nu.slice(0, h); p.tag = nu.slice(h);
+          const names = acc.names.some(n => norm(n) === norm(old)) ? acc.names.map(n => norm(n) === norm(old) ? nu : n) : [nu, ...acc.names];
+          p.url = opggUrl(acc.region, names);
+          const k = nameKey(nu); if (!NAME_ALIASES.has(k)) NAME_ALIASES.set(k, new Set());
+          [old, ...(p.olds || [])].forEach(o => NAME_ALIASES.get(k).add(nameKey(o)));
+        } else if (c.type === "account") {
+          const nu = riotId(c.value); if (!nu.includes("#")) return;
+          if (!acc.names.some(n => norm(n) === norm(nu))) acc.names.push(nu);
+          p.url = opggUrl(acc.region, acc.names);
+        }
+      });
+    });
+    return teams;
+  }
+  const nameKeys = name => { const k = nameKey(name); return new Set([k, ...(NAME_ALIASES.get(k) || [])]); };
+
   // ---------- WTL History data (also used for the cups and stars next to team and player names) ----------
   // One card per division of each event (newest event first). When a division is finished, fill it in:
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
@@ -1724,10 +1822,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // (mvp: true). Matched on the name before the #tag, ignoring case and spaces; hover shows the title and the event.
   const STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`;
   function starsHtml(name) {
-    const key = v => norm(String(v || "").split("#")[0]).replace(/\s+/g, ""); // "Uzi Bunny" = "uzibunny#bunny"
-    const n = key(name); if (!n) return "";
-    const cups = [], silver = [], stars = [];
-    const same = pl => key(pl.name) === n;
+    const key = nameKey, n = key(name); if (!n) return ""; // "Uzi Bunny" = "uzibunny#bunny"; old names count after a rename
+    const ks = nameKeys(name), cups = [], silver = [], stars = [];
+    const same = pl => ks.has(key(pl.name));
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = t => `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t.team}`;
       if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Champions · ${at(d.winner)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}`); });
@@ -1809,6 +1906,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           teams.forEach(t => [...t.starters, ...t.subs].forEach(p => { p.ev = ev.get(p.raw.toLowerCase()) || null; }));
         }
       } catch {}
+      applyChanges(teams, key, await loadChanges());
       rosterCache[key] = teams;
       show(rosterCache[key]);
     } catch {
@@ -2280,6 +2378,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           teams.forEach(t => { const st = sm.get((t.name || "").trim().toLowerCase()); if (st) { t.status = st; t.st = statusKind(st); } });
         }
       } catch {}
+      applyChanges(teams, key, await loadChanges());
       return (statTeams[key] = teams);
     } catch { return []; }
   }
@@ -2301,7 +2400,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       }
       const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, order: ti * 20 + pi, games: [] };
       players.push(pl);
-      [norm(p.raw), norm(p.name)].forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
+      [p.raw, p.name, ...(p.olds || []).flatMap(o => [o, o.split("#")[0]])].map(norm).forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
     }));
     const teamKills = new Map(), tk = x => `${x.msg || `${x.stage}|${x.game}`}|${norm(x.team)}`;
     rows.forEach(x => { const k = tk(x); teamKills.set(k, (teamKills.get(k) || 0) + x.k); });
@@ -2379,16 +2478,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Player card "Titles": wins, runner-up finishes and MVP titles from HISTORY (cups first, then silver, then stars),
   // then the best champion the player chose for each event won
   function playerTitles(name) {
-    const key = v => norm(String(v || "").split("#")[0]).replace(/\s+/g, ""), n = key(name); if (!n) return "";
-    const gold = [], silver = [], mvp = [], best = [];
+    const key = nameKey, n = key(name); if (!n) return "";
+    const ks = nameKeys(name), gold = [], silver = [], mvp = [], best = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
       const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
-      if (d.winner) (d.winner.players || []).filter(pl => key(pl.name) === n).forEach(pl => {
+      if (d.winner) (d.winner.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => {
         gold.push(`Champions · ${at} · ${d.winner.team}`);
         if (pl.mvp) mvp.push(`MVP · ${at} · ${d.winner.team}`);
         if (pl.champ) best.push([pl.champ, `Best champion for ${at}: ${pl.champ}`]);
       });
-      if (d.runnerUp) (d.runnerUp.players || []).filter(pl => key(pl.name) === n).forEach(() => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}`));
+      if (d.runnerUp) (d.runnerUp.players || []).filter(pl => ks.has(key(pl.name))).forEach(() => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}`));
     }));
     if (!gold.length && !silver.length) return "";
     const ver = ddVer || "";
@@ -2846,8 +2945,152 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   hdlg.addEventListener("click", e => { if (e.target === hdlg || e.target.closest("[data-close]")) closeHist(); });
   hdlg.addEventListener("cancel", e => { e.preventDefault(); closeHist(); });
 
+  // ---------- Requests tab (Google sign-in through Firebase, same project as WTL Prep) ----------
+  const FB_SDK = "https://www.gstatic.com/firebasejs/10.12.2";
+  const GOOGLE_G = `<svg class="req-g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+  let fbx = null, reqUser = null, reqInit = false, reqForm = { div: null, team: "", player: "", type: "rename" };
+  async function firebase() {
+    if (fbx) return fbx;
+    const [app, auth, fs] = await Promise.all([import(`${FB_SDK}/firebase-app.js`), import(`${FB_SDK}/firebase-auth.js`), import(`${FB_SDK}/firebase-firestore.js`)]);
+    const inst = app.initializeApp(FIREBASE_CONFIG, "wtl-events");
+    fbx = { auth, fs, a: auth.getAuth(inst), db: fs.getFirestore(inst) };
+    return fbx;
+  }
+  const isReqAdmin = u => !!(u && u.email && u.emailVerified && REQ_ADMINS.includes(u.email.toLowerCase()));
+  const reqType = t => t === "rename" ? "Name change" : "New account";
+  const reqWhen = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : ""; };
+  async function renderRequests() {
+    const auth = $("reqAuth"), box = $("reqBox");
+    if (!reqInit) {
+      reqInit = true; auth.textContent = "Loading sign-in…";
+      try {
+        const f = await firebase();
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); });
+      } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
+      return;
+    }
+    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin();
+  }
+  function drawReqAuth() {
+    const auth = $("reqAuth");
+    if (!reqUser) {
+      auth.innerHTML = `<button type="button" class="btn" id="reqSignIn">${GOOGLE_G}<span>Sign in with Google</span></button><span>Signing in is required to send a request.</span>`;
+      $("reqSignIn").addEventListener("click", async () => {
+        try { const f = await firebase(); await f.auth.signInWithPopup(f.a, new f.auth.GoogleAuthProvider()); }
+        catch (err) {
+          const c = err && err.code;
+          if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+          auth.insertAdjacentHTML("beforeend", `<p class="req-msg bad">${c === "auth/popup-blocked" ? "Your browser blocked the sign-in window: allow pop-ups for this site and try again." : c === "auth/unauthorized-domain" ? "This website isn't authorized for sign-in yet." : "Sign-in failed. Try again."}</p>`);
+        }
+      });
+      return;
+    }
+    auth.innerHTML = `<span>Signed in as <b>${esc(reqUser.displayName || reqUser.email)}</b>${reqUser.displayName ? ` (${esc(reqUser.email)})` : ""}${isReqAdmin(reqUser) ? ` · <b>Admin</b>` : ""}</span><button type="button" class="btn ghost small" id="reqSignOut">Sign out</button>`;
+    $("reqSignOut").addEventListener("click", async () => { const f = await firebase(); f.auth.signOut(f.a); });
+  }
+  async function drawReqForm() {
+    const box = $("reqBox");
+    if (!reqUser) { box.innerHTML = ""; return; }
+    if (!box.querySelector(".req-grid")) box.innerHTML = `<div class="req-grid"><form class="panel req-form" id="reqForm" autocomplete="off"></form><div class="panel"><h3>Your requests</h3><div id="reqMine"><p class="hint">Loading…</p></div></div></div>`;
+    const F = reqForm; if (!F.div || !PLAYING[F.div]) F.div = Object.keys(PLAYING)[0];
+    const form = $("reqForm");
+    form.innerHTML = `<h3>New request</h3>
+      <label class="lab">Division<select id="rqDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
+      <label class="lab">Team<select id="rqTeam"><option value="">Loading teams…</option></select></label>
+      <label class="lab">Player<select id="rqPlayer" disabled><option value="">Choose a team first</option></select></label>
+      <fieldset><legend>Request</legend><div class="seg-group">
+        <input type="radio" name="rqType" id="rqT1" value="rename"${F.type === "rename" ? " checked" : ""}><label for="rqT1">Name change</label>
+        <input type="radio" name="rqType" id="rqT2" value="account"${F.type === "account" ? " checked" : ""}><label for="rqT2">New account</label></div></fieldset>
+      <label class="lab"><span id="rqValLab">${F.type === "rename" ? "New Riot ID (Name#Tag)" : "New account: Riot ID (Name#Tag) or OP.GG link"}</span><input type="text" id="rqVal" maxlength="200" required></label>
+      <label class="lab">Note (optional)<textarea id="rqNote" maxlength="500" placeholder="Anything the admin should know"></textarea></label>
+      <p class="hint">${F.type === "account" ? "A new account can change your SLOPE evaluation and point value (rules 1.1.2, 1.2.3): staff may re-check it before approving." : "Use the exact Riot ID shown in your League client, tag included."}</p>
+      <button type="submit" class="btn" id="rqSend">Send request</button><p class="req-msg" id="rqMsg" aria-live="polite"></p>`;
+    const teamSel = $("rqTeam"), plSel = $("rqPlayer");
+    const fillPlayers = teams => {
+      const t = teams.find(x => x.name === F.team);
+      const ps = t ? [...new Map([...t.starters, ...t.subs].map(p => [norm(p.raw), p])).values()] : [];
+      plSel.disabled = !t;
+      plSel.innerHTML = t ? `<option value="">Choose a player</option>${ps.map(p => `<option value="${esc(p.raw)}"${p.raw === F.player ? " selected" : ""}>${esc(p.raw)}</option>`).join("")}` : `<option value="">Choose a team first</option>`;
+    };
+    const teams = (await loadStatTeams(F.div)).filter(t => t.name);
+    if (!teamSel.isConnected) return; // redrawn meanwhile
+    teamSel.innerHTML = `<option value="">Choose a team</option>${teams.map(t => `<option value="${esc(t.name)}"${t.name === F.team ? " selected" : ""}>${esc(t.name)}</option>`).join("")}`;
+    fillPlayers(teams);
+    $("rqDiv").addEventListener("change", e => { F.div = e.target.value; F.team = ""; F.player = ""; drawReqForm(); });
+    teamSel.addEventListener("change", e => { F.team = e.target.value; F.player = ""; fillPlayers(teams); });
+    plSel.addEventListener("change", e => { F.player = e.target.value; });
+    form.querySelectorAll('input[name="rqType"]').forEach(r => r.addEventListener("change", e => { F.type = e.target.value; const v = $("rqVal").value, n = $("rqNote").value; drawReqForm().then(() => { $("rqVal").value = v; $("rqNote").value = n; }); }));
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const msg = $("rqMsg"), val = $("rqVal").value.trim(), note = $("rqNote").value.trim(), btn = $("rqSend");
+      const bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
+      if (!F.team || !F.player) return bad("Choose your team and player.");
+      if (!val) return bad(F.type === "rename" ? "Enter your new Riot ID." : "Enter the new account.");
+      const id = riotId(val);
+      if (!/^[^#]{2,32}#[^#]{2,8}$/.test(id)) return bad(OPGG_URL.test(val) ? "That OP.GG link doesn't point to one account. Paste the account's own page, or type its Riot ID (Name#Tag)." : "Use the full Riot ID with its tag, like Name#NA1.");
+      btn.disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
+      try {
+        const f = await firebase();
+        await f.fs.addDoc(f.fs.collection(f.db, "requests"), { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", div: F.div, team: F.team, player: F.player,
+          type: F.type, value: OPGG_URL.test(val) ? val : id, note, status: "pending", createdAt: f.fs.serverTimestamp() });
+        F.player = ""; $("rqVal").value = ""; $("rqNote").value = "";
+        msg.className = "req-msg ok"; msg.textContent = "Request sent. An admin will review it.";
+        drawMyRequests(); drawReqAdmin();
+      } catch { bad("The request couldn't be sent. Try again in a moment."); }
+      btn.disabled = false;
+    });
+  }
+  const reqItem = (r, admin) => `<li class="req-item" data-id="${esc(r.id)}">
+      <div class="req-top"><span class="req-st ${esc(r.status)}">${esc(r.status)}</span><b>${esc(reqType(r.type))}</b><span>${esc(r.player)} · ${esc(r.team)} · ${esc(LEAGUES[r.div] ? LEAGUES[r.div].name : r.div)}</span></div>
+      <div>${r.type === "rename" ? "New name" : "Account"}: <b>${esc(riotId(r.value))}</b>${OPGG_URL.test(r.value) ? ` · <a href="${esc(r.value)}" target="_blank" rel="noopener">OP.GG</a>` : ` · <a href="${esc(opggUrl(r.div.startsWith("eu") ? "euw" : "na", [riotId(r.value)]))}" target="_blank" rel="noopener">OP.GG</a>`}</div>
+      ${r.note ? `<div class="req-meta">Note: ${esc(r.note)}</div>` : ""}
+      ${r.reason ? `<div class="req-meta">Admin: ${esc(r.reason)}</div>` : ""}
+      <div class="req-meta">${admin ? `From ${esc(r.name ? `${r.name} (${r.email})` : r.email)} · ` : ""}${esc(reqWhen(r.createdAt))}${r.decidedAt ? ` · ${esc(r.status)} ${esc(reqWhen(r.decidedAt))}` : ""}</div>
+      ${admin && r.type === "account" && r.status === "pending" ? `<div class="req-flag">New account: check the player's SLOPE before or after approving.</div>` : ""}
+      ${admin && r.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-rq="approve">Approve</button><button type="button" class="btn ghost small" data-rq="deny">Deny</button></div>` : ""}
+    </li>`;
+  async function drawMyRequests() {
+    const el = $("reqMine"); if (!el || !reqUser) return;
+    try {
+      const f = await firebase();
+      const snap = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, "requests"), f.fs.where("uid", "==", reqUser.uid)));
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+      el.innerHTML = list.length ? `<ul class="req-list">${list.map(r => reqItem(r, false)).join("")}</ul>` : `<p class="hint">No requests yet.</p>`;
+    } catch { el.innerHTML = `<p class="hint">Your requests couldn't load.</p>`; }
+  }
+  async function drawReqAdmin() {
+    const el = $("reqAdmin");
+    if (!isReqAdmin(reqUser)) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="panel"><h3>Admin · requests to review</h3><div id="reqQueue"><p class="hint">Loading…</p></div></div>`;
+    try {
+      const f = await firebase(), col = f.fs.collection(f.db, "requests");
+      const [pend, done] = await Promise.all([f.fs.getDocs(f.fs.query(col, f.fs.where("status", "==", "pending"))), f.fs.getDocs(f.fs.query(col, f.fs.where("status", "in", ["approved", "denied"])))]);
+      const ts = r => (r.createdAt && r.createdAt.seconds) || 0, dts = r => (r.decidedAt && r.decidedAt.seconds) || 0;
+      const P = pend.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ts(a) - ts(b));
+      const D = done.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => dts(b) - dts(a)).slice(0, 20);
+      $("reqQueue").innerHTML = `${P.length ? `<ul class="req-list">${P.map(r => reqItem(r, true)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+        ${D.length ? `<h4 class="pdlg-h" style="margin-top:22px">Recently decided</h4><ul class="req-list">${D.map(r => reqItem(r, true)).join("")}</ul>` : ""}`;
+      $("reqQueue").querySelectorAll("[data-rq]").forEach(b => b.addEventListener("click", async () => {
+        const li = b.closest("[data-id]"), r = P.find(x => x.id === li.dataset.id); if (!r) return;
+        let reason = "";
+        if (b.dataset.rq === "deny") { reason = (prompt("Reason for denying (optional, shown to the player):") || "").slice(0, 300); }
+        li.querySelectorAll("button").forEach(x => { x.disabled = true; });
+        try {
+          const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "requests", r.id);
+          if (b.dataset.rq === "approve") {
+            batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp(), decidedBy: reqUser.email });
+            batch.set(f.fs.doc(f.db, "changes", r.id), { div: r.div, team: r.team, player: r.player, type: r.type, value: r.value, approvedAt: new Date().toISOString() });
+          } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp(), decidedBy: reqUser.email });
+          await batch.commit();
+          if (b.dataset.rq === "approve") { loadChanges(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); }
+          drawReqAdmin(); drawMyRequests();
+        } catch { li.querySelectorAll("button").forEach(x => { x.disabled = false; }); alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      }));
+    } catch { $("reqQueue").innerHTML = `<p class="hint">The queue couldn't load. Check that the Firestore rules are published.</p>`; }
+  }
+
   // ---------- Tabs ----------
-  const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions"];
+  const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions", "requests"];
   // SLOPE sub-tabs: How it works | Calculator
   function showSub(id) {
     document.querySelectorAll("#slope .subpanel").forEach(p => { p.hidden = p.id !== id; });
@@ -2871,6 +3114,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (id === "stats") renderStats();
     if (id === "champions") renderChampions();
     if (id === "history") renderHistory();
+    if (id === "requests") renderRequests();
   }
   // Resolve any in-page hash (tab id or an anchor inside a tab) to its tab, then scroll to the anchor
   function route(hash, smooth) {
