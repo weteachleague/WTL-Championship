@@ -437,6 +437,8 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .hc-pend.live { color: var(--pend); }
 .hc-pend.live::before { background: var(--pend); }
 .hteam { display: grid; gap: 14px; }
+.fs-team { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fff; }
+.fs-team .rteam-logo, .fs-team .rteam-mono { width: 28px; height: 28px; border-radius: 4px; font-size: 11px; }
 .hteam-h { display: flex; align-items: center; gap: 18px; }
 .hteam-h .rteam-logo, .hteam-h .rteam-mono { width: 96px; height: 96px; }
 .hteam-h .rteam-mono { font-size: 32px; }
@@ -1835,10 +1837,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
+  // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
-    { name: "WTL Championship 2026", when: "November – December 2026", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
+    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
     { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
       na1: { winner: { team: "Wire Dolves", players: [
           { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
@@ -3037,6 +3040,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
     </section>`;
   }
+  // Final standings of a division: final winner and loser, then the two semi-final losers (by Swiss seed), then the Swiss seeds
+  async function finalStandings(key) {
+    const [res, teams] = await Promise.all([loadResults(), loadStatTeams(key)]);
+    const names = teams.filter(t => t.st === "ok").map(t => t.name), games = res.filter(x => x.div === key);
+    const swiss = computeStandings(key, names, games), seedOf = new Map(swiss.map(t => [norm(t.name), t]));
+    const winnersOf = (stage, need) => { const S = new Map();
+      games.filter(x => x.stage === stage).forEach(x => { const id = [norm(x.winner), norm(x.loser)].sort().join("|"); if (!S.has(id)) S.set(id, new Map()); const m = S.get(id);
+        m.set(norm(x.winner), (m.get(norm(x.winner)) || 0) + 1); if (!m.has(norm(x.loser))) m.set(norm(x.loser), 0); });
+      return [...S.values()].map(m => { const [[a, ga], [b, gb] = ["", 0]] = [...m.entries()]; return ga >= need || gb >= need ? (ga > gb ? { w: a, l: b, s: `${ga}–${gb}` } : { w: b, l: a, s: `${gb}–${ga}` }) : null; }).filter(Boolean); };
+    const fin = winnersOf("final", 3)[0], semis = winnersOf("semi", 2);
+    const order = [], seen = new Set(), add = (k, note, label) => { if (!k || seen.has(k) || !seedOf.has(k)) return; seen.add(k); order.push({ t: seedOf.get(k), note, label: label || String(order.length + 1) }); };
+    if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
+    const semiOut = semis.filter(x => !seen.has(x.l));
+    semiOut.map(x => ({ ...x, seed: (seedOf.get(x.l) || {}).seed || 99 })).sort((a, b) => a.seed - b.seed)
+      .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
+    swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
+    if (semiOut.length > 1) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
+    if (!order.length) return `<p class="hint">No results for this division.</p>`;
+    return `<div class="tablebox"><table class="data ptbl"><thead><tr><th class="n">Place</th><th>Team</th><th class="n">Swiss</th><th>Result</th></tr></thead><tbody>${order.map(({ t, note, label }) => {
+      const initials = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      return `<tr><td class="n"><b>${label}</b></td><td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">${esc(t.name)}</span></td><td class="n">${t.w}–${t.l}</td><td class="wl-sm">${esc(note)}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }
   const hdlg = $("histDlg");
   let hdlgFrom = null;
   $("histBox").addEventListener("click", async e => {
@@ -3047,8 +3073,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
       <div class="tdlg-body">${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}
-        <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p></div>`;
+        <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>
+        ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     histMono(hdlg);
+    if (ev.standings) finalStandings(b.dataset.d).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
     hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     hdlg.showModal();
   });
