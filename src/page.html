@@ -96,7 +96,21 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .req-st.approved { background: var(--ok-soft); color: var(--ok); }
 .req-st.denied { background: var(--bad-soft); color: var(--bad); }
 .req-flag { color: var(--warn); font-size: 13px; }
-#reqAdmin { margin-top: 32px; }
+#reqAdmin, #appsAdmin, #linkAdmin { margin-top: 32px; }
+.apps-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--soft); font-size: 14px; }
+.apps-admin-bar b { color: #fff; }
+.apps-inv { margin-bottom: 24px; }
+.apps-roster { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.req-form fieldset .lab + .lab { margin-top: 6px; }
+.fa-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.fa-card { display: grid; gap: 6px; align-content: start; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; cursor: pointer; min-width: 0; }
+.fa-card:hover { border-color: var(--magenta); }
+.fa-card:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+.fa-card .eyebrow { margin: 0; }
+.fa-card b { font: 700 21px/1.15 var(--font-display); color: #fff; overflow-wrap: anywhere; }
+.fa-card .fa-sub { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.fa-card .fa-pts { color: var(--magenta); font-weight: 600; }
+.fa-card.signed { opacity: .6; }
 #reqAdmin h3 { margin: 0 0 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 560px) { .bar-logo img { width: 48px; } .tabbar .wrap.bar { gap: 10px; } }
@@ -626,6 +640,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
     <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Requests</button>
+    <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">J</span>Free Agents</button>
   </div>
   </div>
 </nav>
@@ -1143,18 +1158,36 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <h2>Requests</h2>
       <p>Changed your Riot ID or playing on a new account? Sign in with Google and let us know. A league admin reviews every request; once it's approved, the website updates on its own. Applications for upcoming events open here too.</p>
     </div>
+    <div id="reqAuth" class="req-auth"></div>
     <div class="seg-row subtabs" id="reqSubs" aria-label="Requests">
       <button type="button" class="seg" data-sub="req-ign" aria-pressed="true">IGN change / New account</button>
       <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
+      <button type="button" class="seg" data-sub="req-link" aria-pressed="false">Link Google account</button>
     </div>
     <div class="subpanel" id="req-ign">
-      <div id="reqAuth" class="req-auth"></div>
       <div id="reqBox"></div>
       <div id="reqAdmin"></div>
     </div>
-    <div class="subpanel" id="req-apps" hidden>
-      <div class="st-empty">Closed</div>
+    <div class="subpanel" id="req-link" hidden>
+      <div id="linkBox"></div>
+      <div id="linkAdmin"></div>
     </div>
+    <div class="subpanel" id="req-apps" hidden>
+      <div id="appsBox"><div class="st-empty">Closed</div></div>
+    </div>
+  </div>
+</section>
+<section class="band" id="freeagents" role="tabpanel" aria-labelledby="tab-freeagents" tabindex="-1" hidden>
+  <div class="wrap">
+    <div class="band-head">
+      <div class="eyebrow">Section J</div>
+      <h2>Free Agents</h2>
+      <p>Players looking for a team. Applications are reviewed by league staff before a player is listed here; click a player for their card. Ranks are self-reported, SLOPE and points are set by staff.</p>
+    </div>
+    <div class="seg-row" id="faTabs" aria-label="Division"></div>
+    <p class="hint st-meta" id="faMeta" aria-live="polite"></p>
+    <div id="faBox"></div>
+    <dialog id="faDlg" class="tdlg" aria-labelledby="fadlgTitle"></dialog>
   </div>
 </section>
 </main>
@@ -1907,6 +1940,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           teams.forEach(t => [...t.starters, ...t.subs].forEach(p => { p.ev = ev.get(p.raw.toLowerCase()) || null; }));
         }
       } catch {}
+      teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
       rosterCache[key] = teams;
       show(rosterCache[key]);
@@ -2379,6 +2413,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           teams.forEach(t => { const st = sm.get((t.name || "").trim().toLowerCase()); if (st) { t.status = st; t.st = statusKind(st); } });
         }
       } catch {}
+      teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
       return (statTeams[key] = teams);
     } catch { return []; }
@@ -2966,16 +3001,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       reqInit = true; auth.textContent = "Loading sign-in…";
       try {
         const f = await firebase();
-        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); });
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); });
       } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
       return;
     }
-    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin();
+    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink();
   }
   function drawReqAuth() {
     const auth = $("reqAuth");
     if (!reqUser) {
-      auth.innerHTML = `<button type="button" class="btn" id="reqSignIn">${GOOGLE_G}<span>Sign in with Google</span></button><span>Signing in is required to send a request.</span>`;
+      auth.innerHTML = `<button type="button" class="btn" id="reqSignIn">${GOOGLE_G}<span>Sign in with Google</span></button><span>Sign in to send a request or an application.</span>`;
       $("reqSignIn").addEventListener("click", async () => {
         try { const f = await firebase(); await f.auth.signInWithPopup(f.a, new f.auth.GoogleAuthProvider()); }
         catch (err) {
@@ -3090,8 +3125,329 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     } catch { $("reqQueue").innerHTML = `<p class="hint">The queue couldn't load. Check that the Firestore rules are published.</p>`; }
   }
 
+  // ---------- Applications + Free Agents (Firestore, same Firebase project) ----------
+  // Private: playerApps/{uid} (one per Google account: the record of which Google account is which player), teamApps/{id}.
+  // Public (read by REST): freeAgents/{uid}, teams/{id}, settings/apps { open }. SLOPE and points for free agents come from the
+  // "FreeAgents" tab of the Results sheet (ID = the free agent's id, Riot ID, SLOPE (LP), Points, Evaluated, Notes), filled by staff.
+  const ROLES5 = ["Top", "Jungle", "Mid", "ADC", "Support"];
+  function fsVal(v) {
+    if (!v) return null;
+    if ("stringValue" in v) return v.stringValue; if ("booleanValue" in v) return v.booleanValue;
+    if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue;
+    if ("timestampValue" in v) return v.timestampValue; if ("nullValue" in v) return null;
+    if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal);
+    if ("mapValue" in v) return fsObj(v.mapValue.fields || {});
+    return null;
+  }
+  const fsObj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, fsVal(v)]));
+  const fsRest = path => `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/${path}?pageSize=300&key=${FIREBASE_CONFIG.apiKey}`;
+  async function fsPublic(col) {
+    try { const r = await fetch(fsRest(col), { cache: "no-store" }); if (!r.ok) return [];
+      return ((await r.json()).documents || []).map(d => ({ id: d.name.split("/").pop(), ...fsObj(d.fields) })); } catch { return []; }
+  }
+  let pubP = null;
+  function loadPublic(fresh) {
+    if (pubP && !fresh) return pubP;
+    pubP = (async () => {
+      const [fa, teams, settings, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), (async () => {
+        try { const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=FreeAgents`, { cache: "no-store" });
+          const t = r.ok ? await r.text() : ""; if (/^\s*</.test(t)) return new Map();
+          return new Map(parseCsv(t).filter(([id]) => id && id.trim().toLowerCase() !== "id").map(([id, riot, sl, pts, date, notes]) => [id.trim(), { slope: sl === "" || sl == null ? null : +sl, pts: pts === "" || pts == null ? null : +pts, date: (date || "").trim(), notes: (notes || "").trim() }]));
+        } catch { return new Map(); } })()]);
+      fa.forEach(f => { f.ev = ev.get(f.id) || null; });
+      const apps = settings.find(s => s.id === "apps") || {};
+      return { fa, teams, open: apps.open === true, faById: new Map(fa.map(f => [f.id, f])) };
+    })();
+    return pubP;
+  }
+  // Approved team applications become roster teams (same shape as parseTeams) for the Roster and Stats tabs
+  async function fsTeamsFor(key) {
+    const { teams, faById } = await loadPublic();
+    return teams.filter(t => t.div === key && t.name).map(t => {
+      const mk = (id, role, idx) => { const f = faById.get(id); if (!f) return null; const raw = f.riot || f.discord, h = raw.lastIndexOf("#");
+        return { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx, subFor: null, url: f.opgg || "", fa: id }; };
+      const starters = (t.starters || []).map((s, i) => mk(s.fa, s.role, i)).filter(Boolean), subs = (t.subs || []).map((id, i) => mk(id, "Sub", 5 + i)).filter(Boolean);
+      const total = starters.length === 5 && starters.every(p => p.pts !== "") ? starters.reduce((a, p) => a + +p.pts, 0) : null;
+      return { name: t.name, total, status: `Accepted - applied on the website${t.approvedAt ? ` ${t.approvedAt.slice(0, 10)}` : ""}`, st: "ok", captain: t.captain || "", starters, subs, staff: [] };
+    });
+  }
+  // Rank inputs: tier / division / LP -> "Gold 2 · 45 LP"
+  const rankLabel = (t, d, lp) => !t ? "" : `${cap(t)}${APEX.includes(t) ? "" : ` ${d}`} · ${+lp || 0} LP`;
+  const rankFields = (id, t, d, lp) => `<div class="row rank"><label class="lab">Tier<select id="${id}T">${TIER_OPTS.map(x => `<option value="${x}"${x === (t || "gold") ? " selected" : ""}>${cap(x)}</option>`).join("")}</select></label>
+      <label class="lab">Division<select id="${id}D">${[4, 3, 2, 1].map(x => `<option value="${x}"${String(x) === String(d || 4) ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="lab">LP<input type="number" id="${id}L" min="0" max="3000" step="1" inputmode="numeric" value="${esc(lp ?? 0)}"></label></div>`;
+  const readRank = id => { const t = $(id + "T").value; return { t, d: APEX.includes(t) ? "" : $(id + "D").value, lp: String(Math.max(0, Math.min(3000, Math.round(+$(id + "L").value || 0)))) }; };
+  const faLabel = f => `${f.riot || f.discord}${f.discord ? ` (${f.discord})` : ""} · ${f.main || "?"}${f.ev && f.ev.pts != null ? ` · ${f.ev.pts} pts` : ""}`;
+
+  let appsSub = store.get("wtl-apps-sub") === "team" ? "team" : "player";
+  async function drawApps() {
+    const box = $("appsBox"); if (!box) return;
+    const pub = await loadPublic(), admin = isReqAdmin(reqUser);
+    if (!pub.open && !admin) { box.innerHTML = `<div class="st-empty">Closed</div>`; return; }
+    box.innerHTML = `${admin ? `<div class="apps-admin-bar"><span>Applications are <b>${pub.open ? "open" : "closed"}</b> to players${pub.open ? "" : " (you see the forms because you're the admin)"}.</span><button type="button" class="btn ghost small" id="appsToggle">${pub.open ? "Close applications" : "Open applications"}</button></div>` : ""}
+      <div class="seg-row roles" id="appsSubs" aria-label="Application type"><button type="button" class="seg" data-as="team" aria-pressed="${appsSub === "team"}">Team</button><button type="button" class="seg" data-as="player" aria-pressed="${appsSub === "player"}">Player</button></div>
+      <div id="appsBody"></div>${admin ? `<div id="appsAdmin"></div>` : ""}`;
+    $("appsSubs").addEventListener("click", e => { const b = e.target.closest("[data-as]"); if (!b) return; appsSub = b.dataset.as; store.set("wtl-apps-sub", appsSub); drawApps(); });
+    if (admin) $("appsToggle").addEventListener("click", async () => {
+      const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "apps"), { open: !pub.open, updatedAt: new Date().toISOString() });
+      loadPublic(true); drawApps();
+    });
+    const body = $("appsBody");
+    if (!reqUser) { body.innerHTML = `<p class="hint">Sign in with Google (above) to apply.</p>`; }
+    else if (appsSub === "player") await drawPlayerApp(body, pub);
+    else await drawTeamApp(body, pub);
+    if (admin) drawAppsAdmin(pub);
+  }
+  async function drawPlayerApp(body, pub) {
+    const f = await firebase(), ref = f.fs.doc(f.db, "playerApps", reqUser.uid);
+    let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
+    if (mine && mine.status !== "pending") {
+      body.innerHTML = `<div class="panel"><h3>Your player application</h3><ul class="req-list">${appItem(mine, false)}</ul>${mine.status === "approved" ? `<p class="hint">You're listed in the Free Agents tab.</p>` : ""}</div>`;
+      return;
+    }
+    const m = mine || {};
+    body.innerHTML = `<div class="req-grid"><form class="panel req-form" id="paForm" autocomplete="off"><h3>${mine ? "Edit your application" : "Player application"}</h3>
+      <label class="lab">Discord username<input type="text" id="paDiscord" maxlength="40" value="${esc(m.discord || "")}" required></label>
+      <label class="lab">OP.GG multi-search link with all your accounts<input type="text" id="paOpgg" maxlength="600" placeholder="https://op.gg/lol/multisearch/na?summoners=…" value="${esc(m.opgg || "")}" required></label>
+      <label class="lab">Division<select id="paDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === m.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
+      <fieldset><legend>Current rank</legend>${rankFields("paCur", m.curTier, m.curDiv, m.curLp)}</fieldset>
+      <fieldset><legend>Peak rank</legend>${rankFields("paPeak", m.peakTier, m.peakDiv, m.peakLp)}</fieldset>
+      <label class="lab">Main role<select id="paMain">${ROLES5.map(r => `<option${r === m.main ? " selected" : ""}>${r}</option>`).join("")}</select></label>
+      <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="paSec${i}" value="${r}"${(m.secondary || []).includes(r) ? " checked" : ""}><label for="paSec${i}">${r}</label>`).join("")}</div></fieldset>
+      <button type="submit" class="btn" id="paSend">${mine ? "Save changes" : "Send application"}</button>${mine ? `<button type="button" class="btn ghost" id="paWithdraw">Withdraw</button>` : ""}<p class="req-msg" id="paMsg" aria-live="polite"></p></form>
+      <div class="panel"><h3>How it works</h3><p class="hint" style="margin:0">A league admin reviews your application. Once it's approved, you appear in the Free Agents tab with a player card, staff evaluate your SLOPE, and captains can pick you for their team (you'll be asked to confirm).</p>${mine ? `<ul class="req-list">${appItem(mine, false)}</ul>` : ""}</div></div>`;
+    const sync = () => ["paCur", "paPeak"].forEach(id => { $(id + "D").disabled = APEX.includes($(id + "T").value); });
+    ["paCurT", "paPeakT"].forEach(id => $(id).addEventListener("change", sync)); sync();
+    if (mine) $("paWithdraw").addEventListener("click", async () => { try { await f.fs.deleteDoc(ref); drawApps(); } catch { $("paMsg").className = "req-msg bad"; $("paMsg").textContent = "Couldn't withdraw. Try again."; } });
+    $("paForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const msg = $("paMsg"), bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
+      const discord = $("paDiscord").value.trim(), opgg = $("paOpgg").value.trim(), acc = opggAccounts(opgg);
+      if (!discord) return bad("Enter your Discord username.");
+      if (!OPGG_URL.test(opgg) || !acc || !acc.names.length) return bad("Paste an OP.GG link (multi-search with all your accounts, or your account page).");
+      const cur = readRank("paCur"), peak = readRank("paPeak");
+      const data = { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", discord, opgg, div: $("paDiv").value,
+        curTier: cur.t, curDiv: cur.d, curLp: cur.lp, peakTier: peak.t, peakDiv: peak.d, peakLp: peak.lp, main: $("paMain").value,
+        secondary: ROLES5.filter((r, i) => $("paSec" + i).checked && r !== $("paMain").value), status: "pending",
+        createdAt: mine && mine.createdAt ? mine.createdAt : f.fs.serverTimestamp(), updatedAt: f.fs.serverTimestamp() };
+      $("paSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
+      try { await f.fs.setDoc(ref, data); msg.className = "req-msg ok"; msg.textContent = mine ? "Saved." : "Application sent. An admin will review it."; setTimeout(drawApps, 600); }
+      catch { bad("The application couldn't be sent. Try again in a moment."); $("paSend").disabled = false; }
+    });
+  }
+  const appItem = (a, admin) => `<li class="req-item" data-id="${esc(a.uid || a.id || "")}">
+      <div class="req-top"><span class="req-st ${esc(a.status)}">${esc(a.status)}</span><b>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || a.discord)}</b><span>${esc(a.discord)} · ${esc(LEAGUES[a.div] ? LEAGUES[a.div].name : a.div)}</span></div>
+      <div>Current ${esc(rankLabel(a.curTier, a.curDiv, a.curLp))} · Peak ${esc(rankLabel(a.peakTier, a.peakDiv, a.peakLp))} · Main <b>${esc(a.main)}</b>${(a.secondary || []).length ? ` · Secondary ${esc(a.secondary.join(", "))}` : ""}</div>
+      <div class="req-meta"><a href="${esc(a.opgg)}" target="_blank" rel="noopener">OP.GG</a> · ${(opggAccounts(a.opgg) || { names: [] }).names.length} account(s)${admin ? ` · Google: ${esc(a.name ? `${a.name} (${a.email})` : a.email)}` : ""}${a.reason ? ` · Admin: ${esc(a.reason)}` : ""}</div>
+      ${admin && a.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-pa="approve">Approve</button><button type="button" class="btn ghost small" data-pa="deny">Deny</button></div>` : ""}
+    </li>`;
+  async function drawTeamApp(body, pub) {
+    const f = await firebase(), col = f.fs.collection(f.db, "teamApps");
+    let mineT = [], invites = [];
+    try {
+      const [a, b] = await Promise.all([f.fs.getDocs(f.fs.query(col, f.fs.where("uid", "==", reqUser.uid))), f.fs.getDocs(f.fs.query(col, f.fs.where("members", "array-contains", reqUser.uid)))]);
+      mineT = a.docs.map(d => ({ id: d.id, ...d.data() })); invites = b.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.uid !== reqUser.uid);
+    } catch {}
+    const taken = new Set([...pub.fa.filter(x => x.team).map(x => x.id)]);
+    const F = drawTeamApp.form || (drawTeamApp.form = { div: Object.keys(PLAYING)[0], name: "", captain: "", picks: {} });
+    const pool = pub.fa.filter(x => x.div === F.div && !taken.has(x.id));
+    const opt = (slot, label) => { const cur = F.picks[slot] || ""; const usedElse = new Set(Object.entries(F.picks).filter(([k, v]) => k !== slot && v).map(([, v]) => v));
+      return `<label class="lab">${label}<select data-slot="${slot}"><option value="">${slot.startsWith("sub") ? "No sub" : "Choose a free agent"}</option>${pool.filter(x => !usedElse.has(x.id)).map(x => `<option value="${esc(x.id)}"${x.id === cur ? " selected" : ""}>${esc(faLabel(x))}</option>`).join("")}</select></label>`; };
+    body.innerHTML = `${invites.length ? `<div class="panel apps-inv"><h3>Team invitations</h3><ul class="req-list">${invites.map(t => teamItem(t, pub, "invite")).join("")}</ul></div>` : ""}
+      <div class="req-grid"><form class="panel req-form" id="taForm" autocomplete="off"><h3>Team application</h3>
+      <label class="lab">Team name<input type="text" id="taName" maxlength="40" value="${esc(F.name)}" required></label>
+      <label class="lab">Division<select id="taDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
+      <fieldset><legend>Starters</legend>${ROLES5.map(r => opt(r, r)).join("")}</fieldset>
+      <fieldset><legend>Subs · optional</legend>${[1, 2, 3, 4, 5].map(i => opt("sub" + i, `Sub ${i}`)).join("")}</fieldset>
+      <label class="lab">Captain's Discord username<input type="text" id="taCaptain" maxlength="40" value="${esc(F.captain)}" required></label>
+      <p class="hint">Only approved free agents of this division who aren't on a team are listed. Each player you pick is asked to confirm before an admin reviews the team.${pool.length ? "" : " There are no free agents in this division yet."}</p>
+      <button type="submit" class="btn" id="taSend">Send team application</button><p class="req-msg" id="taMsg" aria-live="polite"></p></form>
+      <div class="panel"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div></div>`;
+    $("taName").addEventListener("input", e => { F.name = e.target.value; });
+    $("taCaptain").addEventListener("input", e => { F.captain = e.target.value; });
+    $("taDiv").addEventListener("change", e => { F.div = e.target.value; F.picks = {}; drawApps(); });
+    body.querySelectorAll("select[data-slot]").forEach(s => s.addEventListener("change", e => { F.picks[s.dataset.slot] = e.target.value; drawApps(); }));
+    body.querySelectorAll("[data-inv]").forEach(b => b.addEventListener("click", async () => {
+      const id = b.closest("[data-id]").dataset.id;
+      try { await f.fs.updateDoc(f.fs.doc(f.db, "teamApps", id), { [`confirms.${reqUser.uid}`]: b.dataset.inv === "yes" }); drawApps(); } catch { alert("That didn't save. Try again."); }
+    }));
+    body.querySelectorAll("[data-tw]").forEach(b => b.addEventListener("click", async () => {
+      try { await f.fs.deleteDoc(f.fs.doc(f.db, "teamApps", b.closest("[data-id]").dataset.id)); drawApps(); } catch { alert("Couldn't withdraw. Try again."); }
+    }));
+    $("taForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const msg = $("taMsg"), bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
+      const name = $("taName").value.trim(), captain = $("taCaptain").value.trim();
+      if (!name) return bad("Enter the team name.");
+      if (ROLES5.some(r => !F.picks[r])) return bad("Pick a free agent for all five starting roles.");
+      if (!captain) return bad("Enter the captain's Discord username.");
+      const starters = ROLES5.map(r => ({ role: r, fa: F.picks[r] })), subs = [1, 2, 3, 4, 5].map(i => F.picks["sub" + i]).filter(Boolean);
+      const members = [...new Set([...starters.map(s => s.fa), ...subs])];
+      const confirms = {}; if (members.includes(reqUser.uid)) confirms[reqUser.uid] = true;
+      $("taSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
+      try {
+        await f.fs.addDoc(col, { uid: reqUser.uid, email: reqUser.email, teamName: name, div: F.div, captain, starters, subs, members, confirms, status: "pending", createdAt: f.fs.serverTimestamp() });
+        drawTeamApp.form = null; msg.className = "req-msg ok"; msg.textContent = "Team application sent. Your players will be asked to confirm."; setTimeout(drawApps, 600);
+      } catch { bad("The application couldn't be sent. Try again in a moment."); $("taSend").disabled = false; }
+    });
+  }
+  function teamItem(t, pub, mode) {
+    const nm = id => { const x = pub.faById.get(id); return x ? (x.riot || x.discord) : "(not a free agent any more)"; };
+    const conf = id => t.confirms && t.confirms[id] === true ? `<span class="res-w">confirmed</span>` : t.confirms && t.confirms[id] === false ? `<span class="res-l">declined</span>` : `<span class="wl-sm">waiting</span>`;
+    const all = (t.members || []).every(id => t.confirms && t.confirms[id] === true);
+    const pts = (t.starters || []).map(s => { const x = pub.faById.get(s.fa); return x && x.ev && x.ev.pts != null ? x.ev.pts : null; });
+    const tpe = pts.every(v => v != null) ? pts.reduce((a, v) => a + v, 0) : null, L = LEAGUES[t.div];
+    const me = reqUser && reqUser.uid, mine = me && t.confirms && t.confirms[me];
+    return `<li class="req-item" data-id="${esc(t.id)}">
+      <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span><b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}</span></div>
+      <div class="apps-roster">${(t.starters || []).map(s => `<span>${esc(s.role)}: <b>${esc(nm(s.fa))}</b> ${conf(s.fa)}</span>`).join("")}${(t.subs || []).map((id, i) => `<span>Sub ${i + 1}: <b>${esc(nm(id))}</b> ${conf(id)}</span>`).join("")}</div>
+      ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? L.tpe.join("–") : "?"})`} · from ${esc(t.email)}</div>` : ""}
+      ${mode === "invite" && t.status === "pending" && mine !== true ? `<div class="req-act"><span>You've been added to this team.</span><button type="button" class="btn small" data-inv="yes">Accept</button><button type="button" class="btn ghost small" data-inv="no">Decline</button></div>` : ""}
+      ${mode === "mine" && t.status === "pending" ? `<div class="req-act"><span class="wl-sm">${all ? "Everyone confirmed: waiting for an admin." : "Waiting for players to confirm."}</span><button type="button" class="btn ghost small" data-tw="1">Withdraw</button></div>` : ""}
+      ${mode === "admin" && t.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-ta="approve"${all ? "" : ' disabled title="Every player must confirm first"'}>Approve</button><button type="button" class="btn ghost small" data-ta="deny">Deny</button>${all ? "" : `<span class="wl-sm">Waiting for every player to confirm.</span>`}</div>` : ""}
+    </li>`;
+  }
+  async function drawAppsAdmin(pub) {
+    const el = $("appsAdmin"); if (!el) return;
+    el.innerHTML = `<div class="panel"><h3>Admin · applications</h3><div id="appsQueue"><p class="hint">Loading…</p></div></div>`;
+    try {
+      const f = await firebase();
+      const [pa, ta] = await Promise.all([f.fs.getDocs(f.fs.collection(f.db, "playerApps")), f.fs.getDocs(f.fs.query(f.fs.collection(f.db, "teamApps"), f.fs.where("status", "==", "pending")))]);
+      const P = pa.docs.map(d => ({ id: d.id, ...d.data() })), T = ta.docs.map(d => ({ id: d.id, ...d.data() }));
+      const pend = P.filter(a => a.status === "pending");
+      $("appsQueue").innerHTML = `<h4 class="pdlg-h">Player applications</h4>${pend.length ? `<ul class="req-list">${pend.map(a => appItem(a, true)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+        <h4 class="pdlg-h" style="margin-top:22px">Team applications</h4>${T.length ? `<ul class="req-list">${T.map(t => teamItem(t, pub, "admin")).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+        <h4 class="pdlg-h" style="margin-top:22px">Linked Google accounts</h4>${P.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Player</th><th>Discord</th><th>Google account</th><th>Status</th><th>ID</th></tr></thead><tbody>${P.map(a => `<tr><td>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || "")}</td><td>${esc(a.discord)}</td><td>${esc(a.email)}</td><td>${esc(a.status)}</td><td class="wl-sm">${esc(a.id)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No player applications yet.</p>`}`;
+      $("appsQueue").querySelectorAll("[data-pa]").forEach(b => b.addEventListener("click", async () => {
+        const a = P.find(x => x.id === b.closest("[data-id]").dataset.id); if (!a) return;
+        const reason = b.dataset.pa === "deny" ? (prompt("Reason for denying (optional, shown to the player):") || "").slice(0, 300) : "";
+        b.disabled = true;
+        try {
+          const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "playerApps", a.id);
+          if (b.dataset.pa === "approve") {
+            batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
+            batch.set(f.fs.doc(f.db, "freeAgents", a.id), { discord: a.discord, opgg: a.opgg, riot: (opggAccounts(a.opgg) || { names: [""] }).names[0] || "", div: a.div,
+              cur: rankLabel(a.curTier, a.curDiv, a.curLp), peak: rankLabel(a.peakTier, a.peakDiv, a.peakLp), main: a.main, secondary: a.secondary || [], team: "", approvedAt: new Date().toISOString() });
+          } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
+          await batch.commit(); loadPublic(true); drawApps();
+        } catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      }));
+      $("appsQueue").querySelectorAll("[data-ta]").forEach(b => b.addEventListener("click", async () => {
+        const t = T.find(x => x.id === b.closest("[data-id]").dataset.id); if (!t) return;
+        const reason = b.dataset.ta === "deny" ? (prompt("Reason for denying (optional):") || "").slice(0, 300) : "";
+        b.disabled = true;
+        try {
+          const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "teamApps", t.id);
+          if (b.dataset.ta === "approve") {
+            batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
+            batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], approvedAt: new Date().toISOString() });
+            (t.members || []).forEach(id => batch.update(f.fs.doc(f.db, "freeAgents", id), { team: t.teamName }));
+          } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
+          await batch.commit(); loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawApps();
+        } catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      }));
+    } catch { $("appsQueue").innerHTML = `<p class="hint">The queue couldn't load. Check that the Firestore rules are published.</p>`; }
+  }
+
+  // Free Agents tab: approved player applications as cards; click for the player card
+  let faKey = store.get("wtl-fa") || "all", faShown = [];
+  async function renderFreeAgents() {
+    const segs = [["all", "All divisions"], ...Object.entries(PLAYING).map(([k, L]) => [k, L.name])];
+    if (!segs.some(([k]) => k === faKey)) faKey = "all";
+    $("faTabs").innerHTML = segs.map(([k, n]) => `<button type="button" class="seg" aria-pressed="${k === faKey}" data-k="${k}">${esc(n)}</button>`).join("");
+    $("faBox").innerHTML = `<p class="hint">Loading free agents…</p>`;
+    const { fa } = await loadPublic();
+    faShown = fa.filter(x => faKey === "all" || x.div === faKey).sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || ROLES5.indexOf(a.main) - ROLES5.indexOf(b.main) || String(a.riot).localeCompare(b.riot));
+    $("faMeta").textContent = `${faShown.length} player${faShown.length === 1 ? "" : "s"}${faShown.some(x => x.team) ? ` · ${faShown.filter(x => !x.team).length} without a team` : ""}`;
+    $("faBox").innerHTML = faShown.length ? `<div class="fa-grid">${faShown.map((x, i) => `<button type="button" class="fa-card${x.team ? " signed" : ""}" data-fa="${i}" aria-haspopup="dialog">
+        <span class="eyebrow">${esc(x.main || "")}${(x.secondary || []).length ? ` · ${esc(x.secondary.join(" / "))}` : ""}</span>
+        <b>${esc(String(x.riot || x.discord).split("#")[0])}${starsHtml(x.riot)}</b>
+        <span class="fa-sub">${esc(LEAGUES[x.div] ? LEAGUES[x.div].name : x.div)} · ${esc(x.cur || "")}${x.ev && x.ev.pts != null ? ` · <span class="fa-pts">${x.ev.pts} pts</span>` : ""}</span>
+        <span class="fa-sub">${x.team ? `Signed · ${esc(x.team)}` : `Discord: ${esc(x.discord)}`}</span></button>`).join("")}</div>`
+      : `<div class="st-empty">No free agents yet.</div>`;
+  }
+  const fadlg = $("faDlg"); let fadlgFrom = null;
+  $("faTabs").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; faKey = b.dataset.k; store.set("wtl-fa", faKey); renderFreeAgents(); });
+  $("faBox").addEventListener("click", async e => {
+    const b = e.target.closest("[data-fa]"); if (!b) return; const x = faShown[+b.dataset.fa]; if (!x) return;
+    await ddVersion(); fadlgFrom = b; fadlg.innerHTML = faCardHtml(x); fadlg.showModal();
+  });
+  const closeFa = () => { if (!fadlg.open) return; fadlg.close(); if (fadlgFrom) fadlgFrom.focus(); };
+  fadlg.addEventListener("click", e => { if (e.target === fadlg || e.target.closest("[data-close]")) closeFa(); });
+  fadlg.addEventListener("cancel", e => { e.preventDefault(); closeFa(); });
+  function faCardHtml(x) {
+    const L = LEAGUES[x.div], ev = x.ev, sl = ev && ev.slope != null ? lpToRank(ev.slope) : null;
+    return `<header class="tdlg-head"><div><div class="eyebrow">${esc(L ? L.name : x.div)} · ${x.team ? `Signed with ${esc(x.team)}` : "Free agent"}</div><h3 id="fadlgTitle">${esc(String(x.riot || x.discord).split("#")[0])}${starsHtml(x.riot)}</h3></div>
+        <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
+      <div class="tdlg-body">${playerOpgg({ url: x.opgg })}
+        <div class="ptiles">
+          <div class="ptile"><div class="eyebrow">Discord</div><b class="sm">${esc(x.discord)}</b><small>contact</small></div>
+          <div class="ptile"><div class="eyebrow">Main role</div><b class="sm">${esc(x.main || "—")}</b><small>${(x.secondary || []).length ? `secondary: ${esc(x.secondary.join(", "))}` : "no secondary role"}</small></div>
+          <div class="ptile"><div class="eyebrow">Current rank</div><b class="sm">${esc(x.cur || "—")}</b><small>self-reported</small></div>
+          <div class="ptile"><div class="eyebrow">Peak rank</div><b class="sm">${esc(x.peak || "—")}</b><small>self-reported</small></div>
+          <div class="ptile"><div class="eyebrow">SLOPE</div><b class="sm">${sl ? esc(sl) : "—"}</b><small>${ev && ev.pts != null ? `${ev.pts} points${ev.date ? ` · evaluated ${esc(ev.date)}` : ""}` : "not evaluated yet"}</small></div>
+        </div>${playerTitles(x.riot)}${ev && ev.notes ? `<p class="hint pdlg-note">${esc(ev.notes)}</p>` : ""}</div>`;
+  }
+
+  // Requests → Link Google account: a rostered player links the Google account they're signed in with to their roster slot.
+  // Stored privately at links/{uid} (uid, email, name, div, team, player, status); an admin approves or denies it.
+  let linkForm = { div: null, team: "", player: "" };
+  async function drawLink() {
+    const box = $("linkBox"); if (!box) return;
+    if (!reqUser) { box.innerHTML = `<p class="hint">Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
+    const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
+    let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
+    const F = linkForm; if (!F.div || !PLAYING[F.div]) F.div = (mine && mine.div) || Object.keys(PLAYING)[0];
+    const st = mine ? `<ul class="req-list"><li class="req-item"><div class="req-top"><span class="req-st ${esc(mine.status)}">${esc(mine.status)}</span><b>${esc(mine.player)}</b><span>${esc(mine.team)} · ${esc(LEAGUES[mine.div] ? LEAGUES[mine.div].name : mine.div)}</span></div><div class="req-meta">Google account: ${esc(mine.email)}${mine.reason ? ` · Admin: ${esc(mine.reason)}` : ""}</div></li></ul>` : "";
+    box.innerHTML = `<div class="req-grid"><form class="panel req-form" id="lkForm" autocomplete="off"><h3>Link your Google account</h3>
+      <label class="lab">Division<select id="lkDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
+      <label class="lab">Team<select id="lkTeam"><option value="">Loading teams…</option></select></label>
+      <label class="lab">Player<select id="lkPlayer" disabled><option value="">Choose a team first</option></select></label>
+      <label class="lab">Google account<input type="text" value="${esc(reqUser.email)}" readonly aria-readonly="true"></label>
+      <p class="hint">The Google account you're signed in with is the one that gets linked. To link another account, sign out and sign in with it.</p>
+      <button type="submit" class="btn" id="lkSend">${mine ? "Update link request" : "Send link request"}</button><p class="req-msg" id="lkMsg" aria-live="polite"></p></form>
+      <div class="panel"><h3>Your linked player</h3>${st || `<p class="hint">Not linked yet.</p>`}</div></div>`;
+    const teamSel = $("lkTeam"), plSel = $("lkPlayer");
+    const teams = (await loadStatTeams(F.div)).filter(t => t.name);
+    if (!teamSel.isConnected) return;
+    const fill = () => { const t = teams.find(x => x.name === F.team), ps = t ? [...new Map([...t.starters, ...t.subs].map(p => [norm(p.raw), p])).values()] : [];
+      plSel.disabled = !t; plSel.innerHTML = t ? `<option value="">Choose a player</option>${ps.map(p => `<option value="${esc(p.raw)}"${p.raw === F.player ? " selected" : ""}>${esc(p.raw)}</option>`).join("")}` : `<option value="">Choose a team first</option>`; };
+    teamSel.innerHTML = `<option value="">Choose a team</option>${teams.map(t => `<option value="${esc(t.name)}"${t.name === F.team ? " selected" : ""}>${esc(t.name)}</option>`).join("")}`; fill();
+    $("lkDiv").addEventListener("change", e => { F.div = e.target.value; F.team = ""; F.player = ""; drawLink(); });
+    teamSel.addEventListener("change", e => { F.team = e.target.value; F.player = ""; fill(); });
+    plSel.addEventListener("change", e => { F.player = e.target.value; });
+    $("lkForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const msg = $("lkMsg");
+      if (!F.team || !F.player) { msg.className = "req-msg bad"; msg.textContent = "Choose your team and player."; return; }
+      $("lkSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
+      try {
+        await f.fs.setDoc(ref, { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", div: F.div, team: F.team, player: F.player, status: "pending", createdAt: f.fs.serverTimestamp() });
+        msg.className = "req-msg ok"; msg.textContent = "Link request sent. An admin will confirm it."; setTimeout(drawLink, 600);
+      } catch { msg.className = "req-msg bad"; msg.textContent = "The request couldn't be sent. Try again in a moment."; $("lkSend").disabled = false; }
+    });
+    if (isReqAdmin(reqUser)) drawLinkAdmin();
+  }
+  async function drawLinkAdmin() {
+    let el = $("linkAdmin"); if (!el) return;
+    el.innerHTML = `<div class="panel"><h3>Admin · Google account links</h3><div id="linkQueue"><p class="hint">Loading…</p></div></div>`;
+    try {
+      const f = await firebase(), snap = await f.fs.getDocs(f.fs.collection(f.db, "links"));
+      const L = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1));
+      $("linkQueue").innerHTML = L.length ? `<ul class="req-list">${L.map(l => `<li class="req-item" data-id="${esc(l.id)}"><div class="req-top"><span class="req-st ${esc(l.status)}">${esc(l.status)}</span><b>${esc(l.player)}</b><span>${esc(l.team)} · ${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div)}</span></div>
+          <div class="req-meta">Google account: ${esc(l.name ? `${l.name} (${l.email})` : l.email)}</div>
+          ${l.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-lk="approve">Approve</button><button type="button" class="btn ghost small" data-lk="deny">Deny</button></div>` : ""}</li>`).join("")}</ul>` : `<p class="hint">No link requests yet.</p>`;
+      $("linkQueue").querySelectorAll("[data-lk]").forEach(b => b.addEventListener("click", async () => {
+        const id = b.closest("[data-id]").dataset.id, reason = b.dataset.lk === "deny" ? (prompt("Reason for denying (optional):") || "").slice(0, 300) : "";
+        b.disabled = true;
+        try { await f.fs.updateDoc(f.fs.doc(f.db, "links", id), b.dataset.lk === "approve" ? { status: "approved", decidedAt: f.fs.serverTimestamp() } : { status: "denied", reason, decidedAt: f.fs.serverTimestamp() }); drawLinkAdmin(); drawLink(); }
+        catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      }));
+    } catch { $("linkQueue").innerHTML = `<p class="hint">The list couldn't load. Check that the Firestore rules are published.</p>`; }
+  }
+
   // ---------- Tabs ----------
-  const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions", "requests"];
+  const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions", "requests", "freeagents"];
   // Sub-tabs inside a tab (SLOPE: How it works | Calculator; Requests: IGN change / New account | Applications)
   function showSub(id) {
     const el = $(id), sec = el && el.closest('[role="tabpanel"]'); if (!sec) return;
@@ -3118,6 +3474,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (id === "champions") renderChampions();
     if (id === "history") renderHistory();
     if (id === "requests") renderRequests();
+    if (id === "freeagents") renderFreeAgents();
   }
   // Resolve any in-page hash (tab id or an anchor inside a tab) to its tab, then scroll to the anchor
   function route(hash, smooth) {
@@ -3156,7 +3513,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
   window.addEventListener("hashchange", () => route(location.hash, false));
   showSub(store.get("wtl-slope-sub") === "calculator" ? "calculator" : "slope-how");
-  showSub(store.get("wtl-sub-requests") === "req-apps" ? "req-apps" : "req-ign");
+  showSub(["req-apps", "req-link"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
   if (!route(location.hash, false)) { const t = store.get("wtl-tab"); if (t === "calculator") { showTab("slope"); showSub("calculator"); } else showTab(TABS.includes(t) ? t : "rules"); }
 
   // expose for testing
