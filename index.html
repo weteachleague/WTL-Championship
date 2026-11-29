@@ -1853,11 +1853,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //   na1: { winner: { team: "Team name", players: [{ role: "Top", name: "Name#Tag", champ: "Champion", mvp: true }, …] },
   //          runnerUp: { team: "Team name", players: [{ role: "Top", name: "Name#Tag" }, …] } }   (runner-up: names only, no champions or MVP)
   // now = the team's current name when it played under another name then (shown small in brackets; cups follow the current name).
+  // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
-    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
+    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: { na1: { out: 4 }, na2: {}, na3: { out: 4 }, eu1: { out: 2 } } },
     { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
       na1: { winner: { team: "Wire Dolves", players: [
           { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
@@ -3034,6 +3035,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <header class="hev-h"><h3>${esc(ev.name)}</h3><span>${esc(ev.when || "")}</span></header>
       <div class="hgrid">${Object.entries(ev.divisions).map(([k, d]) => {
         const div = esc(LEAGUES[k] ? LEAGUES[k].name : k);
+        if (!d.winner && d.out && ev.standings) return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog"><div class="eyebrow">${div}</div><div class="hc-pend live">Playoffs in progress</div><div class="hc-ru">Final standings so far</div></button>`;
         if (!d.winner) return `<div class="hcard"><div class="eyebrow">${div}</div><div class="hc-pend${ev.live ? " live" : ""}">${ev.live ? "In progress" : "Results to be added"}</div></div>`;
         return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog">
           <div class="eyebrow">${div}</div>
@@ -3057,7 +3059,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     </section>`;
   }
   // Final standings of a division: final winner and loser, then the two semi-final losers (by Swiss seed), then the Swiss seeds
-  async function finalStandings(key) {
+  async function finalStandings(key, out) { // out: playoffs not over, only the bottom `out` places are final
     const [res, teams] = await Promise.all([loadResults(), loadStatTeams(key)]);
     const names = teams.filter(t => t.st === "ok").map(t => t.name), games = res.filter(x => x.div === key);
     const swiss = computeStandings(key, names, games), seedOf = new Map(swiss.map(t => [norm(t.name), t]));
@@ -3067,12 +3069,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       return [...S.values()].map(m => { const [[a, ga], [b, gb] = ["", 0]] = [...m.entries()]; return ga >= need || gb >= need ? (ga > gb ? { w: a, l: b, s: `${ga}–${gb}` } : { w: b, l: a, s: `${gb}–${ga}` }) : null; }).filter(Boolean); };
     const fin = winnersOf("final", 3)[0], semis = winnersOf("semi", 2);
     const order = [], seen = new Set(), add = (k, note, label) => { if (!k || seen.has(k) || !seedOf.has(k)) return; seen.add(k); order.push({ t: seedOf.get(k), note, label: label || String(order.length + 1) }); };
+    if (!fin && out) { const semiL = new Set(semis.map(x => x.l));
+      swiss.filter(t => t.seed <= swiss.length - out && !semiL.has(norm(t.name))).forEach(t => add(norm(t.name), semis.some(x => x.w === norm(t.name)) ? "In the final" : "In the playoffs", "–")); }
     if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
     const semiOut = semis.filter(x => !seen.has(x.l));
     semiOut.map(x => ({ ...x, seed: (seedOf.get(x.l) || {}).seed || 99 })).sort((a, b) => a.seed - b.seed)
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
     swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
-    if (semiOut.length > 1) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
+    if (semiOut.length > 1 || !fin) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
     if (!order.length) return `<p class="hint">No results for this division.</p>`;
     const logo = (t, cls) => { const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       return `<img class="rteam-logo ${cls || ""}" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(ini)}">`; };
@@ -3088,16 +3092,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let hdlgFrom = null;
   $("histBox").addEventListener("click", async e => {
     const b = e.target.closest("[data-e]"); if (!b) return;
-    const ev = HISTORY[+b.dataset.e], d = ev && ev.divisions[b.dataset.d]; if (!d || !d.winner) return;
+    const ev = HISTORY[+b.dataset.e], d = ev && ev.divisions[b.dataset.d]; if (!d || !(d.winner || (d.out && ev.standings))) return;
     await ddVersion();
     hdlgFrom = b;
     hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
-      <div class="tdlg-body">${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}
-        <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>
+      <div class="tdlg-body">${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}
+        <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>` : ""}
         ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     histMono(hdlg);
-    if (ev.standings) finalStandings(b.dataset.d).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
+    if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
     hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     hdlg.showModal();
   });
