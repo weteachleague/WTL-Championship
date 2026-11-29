@@ -686,7 +686,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
     <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
     <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Player Portal</button>
-    <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">J</span>Free Agents</button>
+    <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">J</span>Free Agent Market</button>
   </div>
   </div>
 </nav>
@@ -978,7 +978,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section B</div>
       <h2>WTL History</h2>
-      <p>Results of every WTL event. Each division is its own event: click a finished division for the winning team and the runner-up, each player's best champion (chosen by the player) and the MVP of the winning team.</p>
+      <p>Results of every WTL event. Each division is its own event: click a division for the winning team, the runner-up and the third-place team, each player's best champion (chosen by the player), the MVP of the winning team and, from the WTL Championship 2026 on, the final standings of every team.</p>
     </div>
     <div id="histBox"></div>
     <dialog id="histDlg" class="tdlg" aria-labelledby="hdlgTitle"></dialog>
@@ -1231,7 +1231,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   <div class="wrap">
     <div class="band-head">
       <div class="eyebrow">Section J</div>
-      <h2>Free Agents</h2>
+      <h2>Free Agent Market</h2>
       <p>Players looking for a team. Applications are reviewed by league staff before a player is listed here; click a player for their card. Ranks are self-reported, SLOPE and points are set by staff.</p>
     </div>
     <div class="seg-row" id="faSubs" aria-label="Free agents"><button type="button" class="seg" data-fs="players" aria-pressed="true">Players</button><button type="button" class="seg" data-fs="log" aria-pressed="false">Log</button></div>
@@ -3363,7 +3363,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const myFa = pub.faById.get(reqUser.uid);
     if (myFa) return drawFaEdit(body, myFa, f);
     if (mine && mine.status !== "pending") {
-      body.innerHTML = `<div class="panel"><h3>Your player application</h3><ul class="req-list">${appItem(mine, false)}</ul>${mine.status === "approved" ? `<p class="hint">You're not listed in Free Agents any more. Withdraw this application to apply again.</p><button type="button" class="btn ghost small" id="paWithdraw2">Withdraw</button>` : ""}</div>`;
+      body.innerHTML = `<div class="panel"><h3>Your player application</h3><ul class="req-list">${appItem(mine, false)}</ul>${mine.status === "approved" ? `<p class="hint">You're not listed in the Free Agent Market any more. Withdraw this application to apply again.</p><button type="button" class="btn ghost small" id="paWithdraw2">Withdraw</button>` : ""}</div>`;
       const w = $("paWithdraw2"); if (w) w.addEventListener("click", async () => { try { await f.fs.deleteDoc(ref); drawApps(); } catch { alert("Couldn't withdraw. Try again."); } });
       return;
     }
@@ -3377,7 +3377,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <label class="lab">Main role<select id="paMain">${ROLES5.map(r => `<option${r === m.main ? " selected" : ""}>${r}</option>`).join("")}</select></label>
       <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="paSec${i}" value="${r}"${(m.secondary || []).includes(r) ? " checked" : ""}><label for="paSec${i}">${r}</label>`).join("")}</div></fieldset>
       <button type="submit" class="btn" id="paSend">${mine ? "Save changes" : "Send application"}</button>${mine ? `<button type="button" class="btn ghost" id="paWithdraw">Withdraw</button>` : ""}<p class="req-msg" id="paMsg" aria-live="polite"></p></form>
-      <div class="panel"><h3>How it works</h3><p class="hint" style="margin:0">A league admin reviews your application. Once it's approved, you appear in the Free Agents tab with a player card, staff evaluate your SLOPE, and captains can pick you for their team (you'll be asked to confirm).</p>${mine ? `<ul class="req-list">${appItem(mine, false)}</ul>` : ""}</div></div>`;
+      <div class="panel"><h3>How it works</h3><p class="hint" style="margin:0">A league admin reviews your application. Once it's approved, you appear in the Free Agent Market tab with a player card, staff evaluate your SLOPE, and captains can pick you for their team (you'll be asked to confirm).</p>${mine ? `<ul class="req-list">${appItem(mine, false)}</ul>` : ""}</div></div>`;
     const sync = () => ["paCur", "paPeak"].forEach(id => { $(id + "D").disabled = APEX.includes($(id + "T").value); });
     ["paCurT", "paPeakT"].forEach(id => $(id).addEventListener("change", sync)); sync();
     if (mine) $("paWithdraw").addEventListener("click", async () => { try { await f.fs.deleteDoc(ref); drawApps(); } catch { $("paMsg").className = "req-msg bad"; $("paMsg").textContent = "Couldn't withdraw. Try again."; } });
@@ -3410,12 +3410,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="feSec${i}" value="${r}"${(x.secondary || []).includes(r) ? " checked" : ""}><label for="feSec${i}">${r}</label>`).join("")}</div></fieldset>
       <p class="hint">Changing your accounts can change your SLOPE: staff re-check it.</p>
       <button type="submit" class="btn" id="feSave">Save profile</button>${x.team ? "" : `<button type="button" class="btn ghost" id="feLeave">Leave the free agent market</button>`}<p class="req-msg" id="feMsg" aria-live="polite"></p></form>
-      <div class="panel"><h3>How it shows</h3><p class="hint" style="margin:0">Your card in the Free Agents tab updates as soon as you save.</p></div></div>`;
+      <div class="panel"><h3>How it shows</h3><p class="hint" style="margin:0">Your card in the Free Agent Market tab updates as soon as you save.</p></div></div>`;
     const sync = () => ["feCur", "fePeak"].forEach(id => { $(id + "D").disabled = APEX.includes($(id + "T").value); });
     ["feCurT", "fePeakT"].forEach(id => $(id).addEventListener("change", sync)); sync();
     const ref = f.fs.doc(f.db, "freeAgents", reqUser.uid), msg = $("feMsg");
     const lv = $("feLeave"); if (lv) lv.addEventListener("click", async () => {
-      if (!confirm("Leave the free agent market? Your card is removed from the Free Agents tab.")) return;
+      if (!confirm("Leave the free agent market? Your card is removed from the Free Agent Market tab.")) return;
       try { await f.fs.deleteDoc(ref); loadPublic(true); drawApps(); } catch { msg.className = "req-msg bad"; msg.textContent = "Couldn't remove your profile. Try again."; }
     });
     $("feForm").addEventListener("submit", async e => {
@@ -3544,7 +3544,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     } catch { $("appsQueue").innerHTML = `<p class="hint">The queue couldn't load. Check that the Firestore rules are published.</p>`; }
   }
 
-  // Free Agents tab: approved player applications as cards; click for the player card
+  // Free Agent Market tab: approved player applications as cards; click for the player card
   let faKey = store.get("wtl-fa") || "all", faShown = [];
   async function renderFreeAgents() {
     showFaSub();
