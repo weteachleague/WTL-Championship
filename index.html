@@ -120,6 +120,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .tx-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .tx-dl { display: flex; align-items: center; gap: 6px; }
 .tx-dl input { width: auto; padding: 6px 8px; font-size: 14px; color-scheme: dark; }
+.tx-danger:hover { border-color: var(--bad) !important; color: var(--bad) !important; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .linkbtn:hover { color: var(--bad); }
 .apps-roster { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -2478,7 +2479,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       [p.raw, p.name, ...(p.olds || []).flatMap(o => [o, o.split("#")[0]])].map(norm).forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
     }));
     // Players who left or were removed through a transaction keep their stats (listed under their old team, marked)
-    teams.filter(t => t.st === "ok").forEach((t, ti) => (t.former || []).forEach((p, pi) => {
+    [...teams, ...(teams.disbanded || [])].filter(t => t.st === "ok").forEach((t, ti) => (t.former || []).forEach((p, pi) => {
       if (byName.has(norm(p.raw))) return;
       const role = ROLES5.some(r => normRole(r) === normRole(p.role)) ? p.role : "";
       const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, left: p.left, order: 5e5 + ti * 20 + pi, games: [] };
@@ -3614,10 +3615,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         const h = raw.lastIndexOf("#"), p = { role: m.role || "Sub", raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f && f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx: 0, subFor: null, url: (f && f.opgg) || "", fa: m.fa };
         if (m.role) into(p, m.role); else t.subs.push(p);
       } else if (m.kind === "handover") t.captain = m.captain || t.captain;
+      else if (m.kind === "disband") {
+        t.former = [...(t.former || []), ...[...t.starters, ...t.subs].filter(p => !p.vacant).map(p => ({ ...p, left: "team disbanded" }))];
+        t.disbanded = true; return;
+      }
       else if (m.kind === "captain") { [...t.starters, ...t.subs].forEach(p => { if (p.captain && p.captainBy === m.id) delete p.captain; }); const p = find(m.player); if (p) { p.captain = true; p.captainBy = m.id; } }
       const real = t.starters.filter(p => !p.vacant);
       t.total = real.length && real.every(p => p.pts !== "" && Number.isFinite(+p.pts)) ? real.reduce((a, p) => a + +p.pts, 0) : null;
     });
+    // Disbanded teams leave the roster; kept aside so their players keep their stats
+    for (let i = teams.length - 1; i >= 0; i--) if (teams[i].disbanded) (teams.disbanded = teams.disbanded || []).push(...teams.splice(i, 1));
     return teams;
   }
   const moveText = (m, withDiv = true) => {
@@ -3625,7 +3632,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return { leave: `${who} left ${m.team}${m.next === "fa" ? " and joined the free agent market" : m.next === "retire" ? " and retired" : ""}`,
       remove: `${m.team} removed ${who} from the roster`, toSub: `${m.team} moved ${who} to the subs`, promote: `${m.team} promoted ${who} to starting ${m.role}`,
       add: `${who} signed with ${m.team}${m.role ? ` as starting ${m.role}` : " as a sub"}`, handover: `${m.team}: captain is now ${m.captain}`,
-      fa: `${who} joined the free agent market`, team: `${m.team} was accepted`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
+      fa: `${who} joined the free agent market`, team: `${m.team} was accepted`, disband: `${m.team} was disbanded`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
   };
   let txSub = store.get("wtl-tx-sub") === "captains" ? "captains" : "members";
   async function myLink() { if (!reqUser) return null; try { const f = await firebase(), s = await f.fs.getDoc(f.fs.doc(f.db, "links", reqUser.uid)); return s.exists() ? s.data() : null; } catch { return null; } }
@@ -3730,6 +3737,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h4 class="pdlg-h">Subs</h4><ul class="tx-list">${t.subs.filter(p => !p.vacant).map((p, i) => row(p, i, true)).join("") || `<li class="wl-sm">No subs.</li>`}</ul>
         <div class="tx-add"><select id="txAddSub">${faOpts}</select><button type="button" class="btn small" id="txAddSubBtn"${dis}>Sign as sub</button></div>
         <h4 class="pdlg-h">Captain handover</h4><div class="tx-add"><input type="text" id="txCap" maxlength="40" placeholder="New captain's Discord username"><button type="button" class="btn ghost small" id="txCapBtn"${dis}>Hand over</button></div>
+        <h4 class="pdlg-h">Disband the team</h4><div class="tx-add"><span class="wl-sm">Removes ${esc(t.name)} from the division. Players keep their stats and titles.</span><button type="button" class="btn ghost small tx-danger" id="txDisband"${dis}>Disband team</button></div>
         <p class="req-msg" id="txMsg" aria-live="polite"></p>${pool.length ? "" : `<p class="hint">No free agents in this division right now.</p>`}</div>${mineHtml}</div>`;
     const msg = $("txMsg"), base = { div: link.div, team: t.name };
     body.querySelectorAll("[data-tx]").forEach(b => b.addEventListener("click", async () => {
@@ -3741,6 +3749,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }));
     $("txAddSubBtn").addEventListener("click", () => { const fa = $("txAddSub").value; if (!fa) { msg.className = "req-msg bad"; msg.textContent = "Choose a free agent to sign."; return; }
       const x = pub.faById.get(fa); sendTx({ ...base, kind: "add", fa, riot: x ? x.riot : "", role: "", status: "awaiting", faConfirm: null }, msg); });
+    $("txDisband").addEventListener("click", () => { if (confirm(`Ask to disband ${t.name}? An admin reviews it before the team is removed.`)) sendTx({ ...base, kind: "disband", status: "pending" }, msg); });
     $("txCapBtn").addEventListener("click", () => { const c = $("txCap").value.trim(); if (!c) { msg.className = "req-msg bad"; msg.textContent = "Enter the new captain's Discord username."; return; }
       sendTx({ ...base, kind: "handover", captain: c, status: "pending" }, msg); });
   }
@@ -3753,6 +3762,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const check = async t => { // roster after this move: starters filled, TPE vs limit
         const teams = (await loadStatTeams(t.div)).map(x => ({ ...x, starters: [...x.starters], subs: [...x.subs] }));
         applyMoves(teams, t.div, [{ ...t }], pub.faById);
+        if (t.kind === "disband") return "after this: the team is removed from the division; its players keep their stats";
         const x = teams.find(y => norm(y.name) === norm(t.team)); if (!x) return "team not found on the roster";
         const real = x.starters.filter(p => !p.vacant), L = LEAGUES[t.div];
         return `after this: ${real.length}/5 starters${5 - real.length ? ` (${5 - real.length} vacant)` : ""} · TPE ${x.total == null ? "unknown" : `${x.total} (limit ${L.tpe.join("–")})`} · ${x.subs.length} sub${x.subs.length === 1 ? "" : "s"}`;
@@ -3775,6 +3785,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
                 cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], team: "", approvedAt: now }); }
             if (t.kind === "remove" || t.kind === "leave") { const p = (await loadStatTeams(t.div)).flatMap(x => [...x.starters, ...x.subs]).find(q => norm(q.raw) === norm(t.player));
               if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" }); }
+            if (t.kind === "disband") {
+              pub.fa.filter(a => norm(a.team) === norm(t.team)).forEach(a => batch.update(f.fs.doc(f.db, "freeAgents", a.id), { team: "" }));
+              pub.teams.filter(a => a.div === t.div && norm(a.name) === norm(t.team)).forEach(a => batch.delete(f.fs.doc(f.db, "teams", a.id)));
+              batch.delete(f.fs.doc(f.db, "moves", `cap-${t.uid}`)); batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false });
+            }
             if (t.kind === "handover") { batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false }); batch.delete(f.fs.doc(f.db, "moves", `cap-${t.uid}`)); }
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit();
