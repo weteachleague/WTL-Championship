@@ -939,7 +939,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="sub" id="r6-2">
             <h4><span class="num">6.2</span>Semi-Finals</h4>
             <div class="rule"><span class="rid">6.2.1</span><p>The 1st seed will get to choose their opponent and the other 2 teams will play against each other. (see <a href="#r5-4">[5.4.2]</a>)</p></div>
-            <div class="rule"><span class="rid">6.2.2</span><p>The 1st seed will have to let the other team know who their opponent choice is by Monday 8pm (EST/CET) of the semi-finals week at the latest and their first selection 24 hours in advance.</p></div>
+            <div class="rule"><span class="rid">6.2.2</span><p>The 1st seed will have to let the other team know who their opponent choice is by 11:59pm EST on the Sunday before the semi-finals week at the latest and their first selection 24 hours in advance.</p></div>
           </div>
           <div class="sub" id="r6-3">
             <h4><span class="num">6.3</span>Finals</h4>
@@ -2145,7 +2145,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // 6 = a cross match between record groups. Update when a division's team count changes.
   const DIV_TEAMS = { na1: 8, na2: 8, na3: 8, eu1: 6 };
   const PLAYOFFS = { id: "po", title: "Playoffs", note: "Top 4 seeds after Swiss", brackets: [
-    { label: "Semi-finals", slots: 4, note: "The 1st seed picks its opponent and has first selection (6.2, 5.4.1.1). Best of 3." },
+    { label: "Semi-finals", slots: 4, note: "The 1st seed picks its opponent (announced by 11:59pm EST on the Sunday before, 6.2.2) and has first selection (5.4.2). Best of 3." },
     { label: "Finals", slots: 2, note: "Best of 5, or best of 3 if both teams agree (6.3)." } ] };
   const BYE_NOTE = "Counts as a win, 0 game difference (6.1.5).";
   const LAYOUTS = {

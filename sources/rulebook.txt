@@ -301,7 +301,7 @@ Please note that captains are encouraged to enforce these punishments to incenti
 
 6.2 Semi-Finals
 [6.2.1] The 1st seed will get to choose their opponent and the other 2 teams will play against each other. (see [5.4.2])
-[6.2.2] The 1st seed will have to let the other team know who their opponent choice is by Monday 8pm (EST/CET) of the semi-finals week at the latest and their first selection 24 hours in advance.
+[6.2.2] The 1st seed will have to let the other team know who their opponent choice is by 11:59pm EST on the Sunday before the semi-finals week at the latest and their first selection 24 hours in advance.
 
 6.3 Finals
 [6.3.1] Finals will be played in a Best-of-5 format between the 2 winning teams of semi-finals
