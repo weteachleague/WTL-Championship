@@ -1944,9 +1944,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const same = pl => ks.has(key(pl.name));
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = t => `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t.team}`;
-      if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Champions · ${at(d.winner)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}`); });
-      if (d.runnerUp) (d.runnerUp.players || []).filter(same).forEach(() => silver.push(`Runner-up · ${at(d.runnerUp)}`));
-      if (d.third) (d.third.players || []).filter(same).forEach(() => bronze.push(`Third place · ${at(d.third)}`));
+      const r = pl => pl.role ? ` · ${pl.role}` : "";
+      if (d.winner) (d.winner.players || []).filter(same).forEach(pl => { cups.push(`Champions · ${at(d.winner)}${r(pl)}`); if (pl.mvp) stars.push(`MVP · ${at(d.winner)}${r(pl)}`); });
+      if (d.runnerUp) (d.runnerUp.players || []).filter(same).forEach(pl => silver.push(`Runner-up · ${at(d.runnerUp)}${r(pl)}`));
+      if (d.third) (d.third.players || []).filter(same).forEach(pl => bronze.push(`Third place · ${at(d.third)}${r(pl)}`));
     }));
     const badge = (cls, svg) => tip => `<span class="cup ${cls}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${svg}</span>`;
     return cups.length + silver.length + bronze.length + stars.length ? `<span class="cups stars">${cups.map(badge("gold pcup", CUP_SVG)).join("")}${silver.map(badge("silver pcup", CUP_SVG)).join("")}${bronze.map(badge("bronze pcup", CUP_SVG)).join("")}${stars.map(badge("star", STAR_SVG)).join("")}</span>` : "";
@@ -2635,13 +2636,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const ks = nameKeys(name), gold = [], silver = [], bronze = [], mvp = [], best = [];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
       const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
+      const r = pl => pl.role ? ` · ${pl.role}` : "";
       if (d.winner) (d.winner.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => {
-        gold.push(`Champions · ${at} · ${d.winner.team}`);
-        if (pl.mvp) mvp.push(`MVP · ${at} · ${d.winner.team}`);
+        gold.push(`Champions · ${at} · ${d.winner.team}${r(pl)}`);
+        if (pl.mvp) mvp.push(`MVP · ${at} · ${d.winner.team}${r(pl)}`);
         if (pl.champ) best.push([pl.champ, `Best champion for ${at}: ${pl.champ}`]);
       });
-      if (d.runnerUp) (d.runnerUp.players || []).filter(pl => ks.has(key(pl.name))).forEach(() => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}`));
-      if (d.third) (d.third.players || []).filter(pl => ks.has(key(pl.name))).forEach(() => bronze.push(`Third place · ${at} · ${d.third.team}`));
+      if (d.runnerUp) (d.runnerUp.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => silver.push(`Runner-up · ${at} · ${d.runnerUp.team}${r(pl)}`));
+      if (d.third) (d.third.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => bronze.push(`Third place · ${at} · ${d.third.team}${r(pl)}`));
     }));
     if (!gold.length && !silver.length && !bronze.length) return "";
     const ver = ddVer || "";
