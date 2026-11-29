@@ -384,6 +384,7 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .sd .pos { color: var(--ok); }
 .sd .neg { color: var(--bad); }
 .sd .tie { display: inline-block; margin-left: 6px; padding: 2px 5px; border-radius: 3px; background: var(--pend-soft); color: var(--pend); font: 600 10px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; vertical-align: 2px; }
+.st-meta:empty { display: none; }
 .sd-key { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 760px) { .sd .hide-sm { display: none; } .sd td.tm { min-width: 0; } table.data.sd th, table.data.sd td { padding: 8px 6px; } }
 
@@ -1136,7 +1137,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section D</div>
       <h2>Roster</h2>
-      <p>Teams and players for each division. Rosters are read live from each division's Google Sheet, so they update as soon as the sheet does.</p>
     </div>
     <div class="seg-row" id="rosterTabs" aria-label="Division"></div>
     <p class="hint" id="rosterMeta" aria-live="polite"></p>
@@ -1173,7 +1173,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section G</div>
       <h2>Stats</h2>
-      <p>Player leaderboard for each division and role, ranked by player rating within the role; KDA is the average of each game's (kills + assists) ÷ deaths. Stats are read from the post-game screenshots of reported games and updated weekly. Click a player for their averages and champions.</p>
     </div>
     <div class="seg-row" id="statsTabs" aria-label="Division"></div>
     <div class="seg-row roles" id="statsEvents" aria-label="Event"></div>
@@ -1188,7 +1187,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section H</div>
       <h2>Champions</h2>
-      <p>Picks, bans, priority and results for every champion played, per division or across all divisions. Picks and results come from the post-game screenshots; bans and first picks come from the drafter.lol drafts. Click a stat at the top of the table to rank by it, or a champion for its stats and the players who played it.</p>
     </div>
     <div class="seg-row" id="champTabs" aria-label="Division"></div>
     <div class="seg-row roles" id="champEvents" aria-label="Event"></div>
@@ -1232,7 +1230,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section J</div>
       <h2>Free Agent Market</h2>
-      <p>Players looking for a team. Applications are reviewed by league staff before a player is listed here; click a player for their card. Ranks are self-reported, SLOPE and points are set by staff.</p>
     </div>
     <div class="seg-row" id="faSubs" aria-label="Free agents"><button type="button" class="seg" data-fs="players" aria-pressed="true">Players</button><button type="button" class="seg" data-fs="log" aria-pressed="false">Log</button></div>
     <div id="faPlayers">
@@ -2119,7 +2116,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         ${t.staff.length ? `<p class="hint">Staff: ${t.staff.map(p => `${esc(p.role)} ${who(p)}`).join(" · ")}</p>` : ""}
         <h4 class="pdlg-h">History</h4>${teamHistory(t.name)}
         <ul class="checks">${checks.join("")}</ul>
-        <p class="hint">SLOPE and points are set by league staff when the team signs up, from the player's ranked solo/duo data on OP.GG: current rank, season peak (2025–26 peak with under 200 games), games played, games on their most played champion and role status. Players can climb afterwards without changing their points (1.2.1). Academy membership (2.3.3, and for every game played with subs, 2.3.3.1) is checked by staff.</p>
       </div>`;
   }
   const dlg = $("teamDlg");
@@ -2570,7 +2566,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         const on = statSort.key === k, arrow = on ? (statSort.dir < 0 ? "▼" : "▲") : "";
         return `<th class="n sortable${on ? " on" : ""}${cls ? " " + cls : ""}" aria-sort="${on ? (statSort.dir < 0 ? "descending" : "ascending") : "none"}"><button type="button" data-sort="${k}" title="Sort by ${esc(label)}">${esc(label)}<span class="sarr" aria-hidden="true">${arrow}</span></button></th>`;
       };
-      $("statsMeta").textContent = statPlayers.length ? `${LEAGUES[key].name} · ${STAT_ROLES.find(([k]) => k === statRole)[1]} · ${statPlayers.length} players · ${rows.length ? "# = rank among this role's players by player rating, from KDA, CS/min and KP, each compared with the other players of this role in the division and weighted by role (KDA/CS/KP): top 42.5/42.5/15, jungle 40/20/40, mid 34/33/33, ADC 42.5/42.5/15, support 60/0/40. CS not reported counts as 0. The rank follows the player when you sort by a stat; click # to sort by rank again. KDA = average of each game's (kills + assists) ÷ deaths (kills + assists when 0 deaths); KP% = (kills + assists) ÷ team kills." : "No games collected yet: everyone starts at 0."}` : LEAGUES[key].name;
+      $("statsMeta").textContent = statPlayers.length && !rows.length ? "No games collected yet: everyone starts at 0." : "";
       $("statsBox").innerHTML = !statPlayers.length
         ? `<div class="st-empty">${statAll.length ? `No ${esc(STAT_ROLES.find(([k]) => k === statRole)[1])} players in ${esc(LEAGUES[key].name)}.` : `No players yet for ${esc(LEAGUES[key].name)}. They appear here once teams are accepted.`}</div>`
         : `<div class="tablebox"><table class="data lb">
@@ -3038,8 +3034,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <td class="n">${t.gw}–${t.gl}</td>
           <td class="n">${sgn(t.gd)}</td>
           <td class="n hide-sm">${t.ow}</td>${n === 7 ? `<td class="n hide-sm">${t.byes}</td>` : ""}</tr>`;
-      }).join("")}</tbody></table></div>
-      <p class="sd-key">Series and games count finished Swiss series only (weeks 1–3): a series counts once a team reaches 2 wins.${n === 7 ? " A bye counts as a series win with 0 game difference (6.1.5)." : ""} The pink line marks the top 4 seeds. “Tie” marks teams in the top 4 that are still level after the first 4 tie breakers; if it stays that way after week 3, they play a Top Lane Death Match (5.6).</p>`;
+      }).join("")}</tbody></table></div>`;
     $("standBox").querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
       const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
     }, { once: true }));
