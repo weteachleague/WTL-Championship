@@ -413,6 +413,9 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .ptitles { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--soft); }
 .ptitles li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .ptitles .pt-ic { flex: none; width: 24px; display: flex; justify-content: center; }
+.phist-list .pt-ic { width: 52px; justify-content: flex-start; }
+.phist-pl { font: 600 13px/1 var(--font-display); letter-spacing: .03em; color: #fff; text-transform: uppercase; }
+.phist-pl.p1 { color: #F2C14E; } .phist-pl.p2 { color: #c9d1d9; } .phist-pl.p3 { color: #CD7F32; }
 .ptitles .cup { width: 18px; height: 18px; cursor: default; }
 .ch-ic.sm { width: 24px; height: 24px; }
 .ch-ic.sm::before { font-size: 10px; }
@@ -2651,6 +2654,23 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       return `<span class="cpool-ch${x.notes.length ? " best" : ""}" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/\n/g, " · "))}" data-i="${esc(x.c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(x.c))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
     }).join("")}</div>`;
   }
+  // Player card "History": the player's finishes at WTL events. HISTORY rosters (1st, 2nd, 3rd), plus, for events with
+  // final standings, the place of the team they play for in this event (once that place is final). Filled after the card opens.
+  const ordinal = l => l === "3–4" ? "3rd–4th" : (n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"))(+l);
+  async function fillPlayerHistory(root) {
+    const el = root.querySelector(".phist"); if (!el) return;
+    const name = el.dataset.n, team = el.dataset.t, dk = el.dataset.d, ks = nameKeys(name), rows = [], seen = new Set();
+    const push = (ev, k, place, t) => { const id = ev.name + "|" + k; if (seen.has(id)) return; seen.add(id);
+      rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
+    for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
+      [["1", d.winner], ["2", d.runnerUp], ["3", d.third]].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
+      if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
+        try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out), o = order.find(x => norm(x.t.name) === norm(team));
+          if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
+      }
+    }
+    el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]$/.test(r.place) ? ` p${r.place}` : ""}">${esc(ordinal(r.place))}</span></span><span>${esc(r.text)}</span></li>`).join("")}</ul>` : "";
+  }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
     if (!p.url) return "";
@@ -2672,11 +2692,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
-      <div class="tdlg-body">${playerBody(p)}
+      <div class="tdlg-body">${playerBody(p, true, divKey)}
       </div>`;
   }
   // Player card body (stats tiles, titles, rating breakdown, champions, games); FA cards reuse it without the OP.GG button
-  function playerBody(p, opgg = true) {
+  function playerBody(p, opgg = true, divKey = "") {
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2695,6 +2715,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="ptile"><div class="eyebrow">Games</div><b>${p.n}</b><small><span class="res-w">${p.wins}W</span> – <span class="res-l">${p.n - p.wins}L</span> · ${winPct}% wins</small></div>
         </div>
         ${opgg ? playerTitles(p.name) : ""}
+        ${opgg ? `<h4 class="pdlg-h">History</h4><div class="phist" data-n="${esc(p.name)}" data-t="${esc(p.team || "")}" data-d="${esc(divKey || "")}"></div>` : ""}
         ${p.rating != null && p._ranks ? `<h4 class="pdlg-h">Rating breakdown</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Criterion</th><th class="n">Weight</th><th class="n">Rank</th><th>Compared with</th></tr></thead>
@@ -2732,7 +2753,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
       rateStats(grp, role); p = grp.find(q => norm(q.raw) === raw) || p;
     }
-    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal();
+    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
@@ -2749,7 +2770,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     const b = e.target.closest("[data-p]"); if (!b) return;
     const p = statPlayers[+b.dataset.p]; if (!p) return;
-    pdlgFrom = b; pdlg.innerHTML = playerHtml(p); pdlg.showModal();
+    pdlgFrom = b; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg);
   });
   const closePlayer = () => { if (!pdlg.open) return; pdlg.close(); if (pdlgFrom) pdlgFrom.focus(); };
   pdlg.addEventListener("click", e => { if (e.target === pdlg || e.target.closest("[data-close]")) closePlayer(); });
@@ -3095,6 +3116,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // Final standings of a division: final winner and loser, then the two semi-final losers (by Swiss seed), then the Swiss seeds
   async function finalStandings(key, out) { // out: playoffs not over, only the bottom `out` places are final
+    const { order, fin } = await standingsOrder(key, out);
+    if (!order.length) return `<p class="hint">No results for this division.</p>`;
+    return standingsHtml(order, fin);
+  }
+  async function standingsOrder(key, out) {
     const [res, teams] = await Promise.all([loadResults(), loadStatTeams(key)]);
     const names = teams.filter(t => t.st === "ok").map(t => t.name), games = res.filter(x => x.div === key);
     const swiss = computeStandings(key, names, games), seedOf = new Map(swiss.map(t => [norm(t.name), t]));
@@ -3113,7 +3139,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       .forEach(x => add(x.l, `Lost in the semi-finals ${x.s.split("–").reverse().join("–")}`, semiOut.length > 1 ? `${order.length + 1 - (order.length >= 3 ? 1 : 0)}` : null));
     swiss.forEach(t => add(norm(t.name), `Swiss stage ${t.w}–${t.l}`));
     if (semiOut.length > 1 || !fin) order.forEach(o => { if (/semi-finals/.test(o.note)) o.label = "3–4"; });
-    if (!order.length) return `<p class="hint">No results for this division.</p>`;
+    return { order, fin };
+  }
+  function standingsHtml(order, fin) {
     const logo = (t, cls) => { const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       return `<img class="rteam-logo ${cls || ""}" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(ini)}">`; };
     const step = (place, list) => list.length ? `<div class="pod pod${place}">${list.map(o => `<div class="pod-team">${logo(o.t, "pod-logo")}<span class="pod-name">${esc(o.t.name)}</span></div>`).join("")}
