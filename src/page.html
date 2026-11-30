@@ -2238,7 +2238,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const SCHEDULE = {
     // na1 week 2 drawn 2026-11-13 (random within record groups); week 3 drawn 2026-11-21 (random 1W-1L; WTL Interviewees vs Air Force Gaming decides two slots)
     na1: { w1: [["Air Force Gaming", "Int for Head Pats", "Pengu and the Intermediate Bots", "End of Review", "Wire Dolves", "Cowboy Kitties", "shadowz", "WTL Interviewees"]], w2: [["End of Review", "Cowboy Kitties", "WTL Interviewees", "Air Force Gaming"], ["Wire Dolves", "Pengu and the Intermediate Bots", "Int for Head Pats", "shadowz"]],
-      w3: [["Cowboy Kitties", { winner: ["w2", "WTL Interviewees", "Air Force Gaming"] }], ["End of Review", { loser: ["w2", "WTL Interviewees", "Air Force Gaming"] }, "Wire Dolves", "Int for Head Pats"], ["Pengu and the Intermediate Bots", "shadowz"]] },
+      w3: [["Cowboy Kitties", { winner: ["w2", "WTL Interviewees", "Air Force Gaming"] }], ["End of Review", { loser: ["w2", "WTL Interviewees", "Air Force Gaming"] }, "Wire Dolves", "Int for Head Pats"], ["Pengu and the Intermediate Bots", "shadowz"]],
+      // na1 semi-finals published 2026-11-29: 1st seed Air Force Gaming (3-0) chose Wire Dolves
+      po: [["Air Force Gaming", "Wire Dolves", "Cowboy Kitties", "WTL Interviewees"],
+        [{ winner: ["semi", "Air Force Gaming", "Wire Dolves"] }, { winner: ["semi", "Cowboy Kitties", "WTL Interviewees"] }],
+        [{ loser: ["semi", "Air Force Gaming", "Wire Dolves"] }, { loser: ["semi", "Cowboy Kitties", "WTL Interviewees"] }]] },
     // na2 week 2 drawn 2026-11-13 (random within record groups); week 3 drawn 2026-11-20 (1W-1L: 0W-1L winners vs 1W-0L losers)
     na2: { w1: [["Tuff Puffs", "Tinky Winky Fanclub", "WTL Students of the Game", "Loser's Queue", "NoTPs", "Hanhwa Life Support", "Project Jasper", "Couch Enthusiasts"]], w2: [["Project Jasper", "Loser's Queue", "NoTPs", "Tuff Puffs"], ["Hanhwa Life Support", "WTL Students of the Game", "Couch Enthusiasts", "Tinky Winky Fanclub"]], w3: [["Tuff Puffs", "Loser's Queue"], ["WTL Students of the Game", "Project Jasper", "Tinky Winky Fanclub", "NoTPs"], ["Hanhwa Life Support", "Couch Enthusiasts"]],
       // na2 semi-finals published 2026-11-29: 1st seed Loser's Queue chose Tuff Puffs
