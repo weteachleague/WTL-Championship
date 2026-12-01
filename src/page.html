@@ -2747,10 +2747,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     rows.forEach(({ b, by }) => { const k = ckey(b); if (!agg.has(k)) agg.set(k, { b, n: 0, by: new Map() }); const a = agg.get(k); a.n++; a.by.set(by, (a.by.get(by) || 0) + 1); });
     const list = [...agg.values()].sort((a, b) => b.n - a.n || a.b.localeCompare(b.b));
     const ver = ddVer || "";
-    el.innerHTML = list.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th>Banned by</th></tr></thead><tbody>${list.map(a => `<tr>
+    el.innerHTML = list.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th></tr></thead><tbody>${list.map(a => `<tr>
       <td><span class="hch"><span class="ch-ic sm" data-i="${esc(a.b.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(a.b))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(a.b)}</span></td>
-      <td class="n"><b>${a.n}</b></td>
-      <td class="wl-sm">${[...a.by].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([t, n]) => `${esc(t)}${n > 1 ? ` ×${n}` : ""}`).join(" · ")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
+      <td class="n"><b>${a.n}</b></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
