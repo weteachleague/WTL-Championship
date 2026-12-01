@@ -2743,12 +2743,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const mine1 = norm(d.t1) === norm(x.team), bans = mine1 ? d.b2 : d.b1, by = mine1 ? d.t2 : d.t1;
       bans.filter(b => pool.has(ckey(b))).forEach(b => { const id = `${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
     });
-    rows.sort((a, b) => (ORD[a.x.stage] || 9) - (ORD[b.x.stage] || 9) || a.x.game - b.x.game || a.b.localeCompare(b.b));
+    const agg = new Map(); // champion -> { b, n, by: Map(team -> count) }
+    rows.forEach(({ b, by }) => { const k = ckey(b); if (!agg.has(k)) agg.set(k, { b, n: 0, by: new Map() }); const a = agg.get(k); a.n++; a.by.set(by, (a.by.get(by) || 0) + 1); });
+    const list = [...agg.values()].sort((a, b) => b.n - a.n || a.b.localeCompare(b.b));
     const ver = ddVer || "";
-    el.innerHTML = rows.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Game</th><th>Champion</th><th>Banned by</th></tr></thead><tbody>${rows.map(({ x, b, by }) => `<tr>
-      <td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}</td>
-      <td><span class="hch"><span class="ch-ic sm" data-i="${esc(b.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(b))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(b)}</span></td>
-      <td>${esc(by)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
+    el.innerHTML = list.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th>Banned by</th></tr></thead><tbody>${list.map(a => `<tr>
+      <td><span class="hch"><span class="ch-ic sm" data-i="${esc(a.b.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(a.b))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(a.b)}</span></td>
+      <td class="n"><b>${a.n}</b></td>
+      <td class="wl-sm">${[...a.by].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([t, n]) => `${esc(t)}${n > 1 ? ` ×${n}` : ""}`).join(" · ")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
