@@ -2736,20 +2736,26 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const pool = new Set(p.games.filter(x => x.champ && x.champ !== "Unknown").map(x => ckey(x.champ)));
     const ks = nameKeys(p.name);
     HISTORY.forEach(ev => Object.values(ev.divisions).forEach(d => (d.winner && d.winner.players || []).forEach(pl => { if (pl.champ && ks.has(nameKey(pl.name))) pool.add(ckey(pl.champ)); })));
-    const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 }, rows = [], seen = new Set();
+    const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 }, rows = [], seen = new Set(), played = [];
+    const pair = d => [norm(d.t1), norm(d.t2)].sort().join("|");
     p.games.forEach(x => {
       const d = (dr || []).find(d => d.div === x.div && d.stage === x.stage && d.game === x.game && [norm(d.t1), norm(d.t2)].includes(norm(x.team)));
       if (!d) return;
+      // Fearless (5.3.1): champions picked in earlier games of the same series are out
+      const out = new Set((dr || []).filter(e => e.div === d.div && e.stage === d.stage && pair(e) === pair(d) && e.game < d.game).flatMap(e => [...e.p1, ...e.p2]).map(ckey));
+      if (played.some(g => g.d === d)) return; played.push({ d, out });
       const mine1 = norm(d.t1) === norm(x.team), bans = mine1 ? d.b2 : d.b1, by = mine1 ? d.t2 : d.t1;
-      bans.filter(b => pool.has(ckey(b))).forEach(b => { const id = `${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
+      bans.filter(b => pool.has(ckey(b)) && !out.has(ckey(b))).forEach(b => { const id = `${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
     });
     const agg = new Map(); // champion -> { b, n, by: Map(team -> count) }
     rows.forEach(({ b, by }) => { const k = ckey(b); if (!agg.has(k)) agg.set(k, { b, n: 0, by: new Map() }); const a = agg.get(k); a.n++; a.by.set(by, (a.by.get(by) || 0) + 1); });
-    const list = [...agg.values()].sort((a, b) => b.n - a.n || a.b.localeCompare(b.b));
+    // Ban Prioscore: banned against the player ÷ games (with a draft) where the champion was still available
+    agg.forEach((a, k) => { a.avail = played.filter(g => !g.out.has(k)).length; a.prio = a.avail ? a.n / a.avail : 0; });
+    const list = [...agg.values()].sort((a, b) => b.n - a.n || b.prio - a.prio || a.b.localeCompare(b.b));
     const ver = ddVer || "";
-    el.innerHTML = list.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th></tr></thead><tbody>${list.map(a => `<tr>
+    el.innerHTML = list.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th class="n" title="Banned against this player ÷ games where the champion was available (not out from an earlier game of the series, fearless draft)">Ban Prioscore</th></tr></thead><tbody>${list.map(a => `<tr>
       <td><span class="hch"><span class="ch-ic sm" data-i="${esc(a.b.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(a.b))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(a.b)}</span></td>
-      <td class="n"><b>${a.n}</b></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
+      <td class="n"><b>${a.n}</b></td><td class="n" title="${a.n} of ${a.avail} games">${Math.round(a.prio * 100)}%</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
