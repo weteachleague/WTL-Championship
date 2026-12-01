@@ -1806,6 +1806,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const nameKey = v => norm(String(v || "").split("#")[0]).replace(/\s+/g, "");
   const NAME_ALIASES = new Map(); // nameKey(current name) -> Set of nameKeys it had before (so cups, stars and stats follow a rename)
+  // Same player under another account name at a past event (organizer-confirmed): current name -> names used before
+  const PLAYER_ALIASES = { "sufficient#777": ["Medduh", "meduh#001"] }; // Cowboy Kitties ADC = Medduh (Multi Role Superstars, Fall Cup 2026)
   // OP.GG link <-> accounts: { region, names: ["Name#Tag", …] }
   function opggAccounts(url) {
     const m = String(url || "").match(/op\.gg\/(?:[a-z]{2}\/)?(?:lol\/)?(summoners|multisearch)\/([a-z0-9]+)(?:\/([^?#]+))?/i);
@@ -1846,7 +1848,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     });
     return teams;
   }
-  const nameKeys = name => { const k = nameKey(name); return new Set([k, ...(NAME_ALIASES.get(k) || [])]); };
+  let aliasSeeded = false;
+  const nameKeys = name => {
+    if (!aliasSeeded) { aliasSeeded = true; Object.entries(PLAYER_ALIASES).forEach(([nu, olds]) => { const k = nameKey(nu); if (!NAME_ALIASES.has(k)) NAME_ALIASES.set(k, new Set()); olds.forEach(o => NAME_ALIASES.get(k).add(nameKey(o))); }); }
+    const k = nameKey(name); return new Set([k, ...(NAME_ALIASES.get(k) || [])]);
+  };
 
   // ---------- WTL History data (also used for the cups and stars next to team and player names) ----------
   // One card per division of each event (newest event first). When a division is finished, fill it in:
