@@ -2726,6 +2726,30 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]$/.test(r.place) ? ` p${r.place}` : ""}">${r.place ? esc(ordinal(r.place)) : "–"}</span></span><span>${r.place ? "" : "Participant · "}${esc(r.text)}</span></li>`).join("")}</ul>` : "";
   }
+  // Player card "Banned against": in each game the player played (Stats rows), the opponent's bans (drafter.lol drafts)
+  // that hit a champion of the player's pool (champions they played + their best-champion picks). Filled after the card opens.
+  const pbanStore = [];
+  async function fillPlayerBans(root) {
+    const el = root.querySelector(".pbans"); if (!el) return;
+    const p = pbanStore[+el.dataset.k]; if (!p) { el.innerHTML = ""; return; }
+    let dr = []; try { [dr] = await Promise.all([loadDrafts(), ddVersion()]); } catch {}
+    const pool = new Set(p.games.filter(x => x.champ && x.champ !== "Unknown").map(x => ckey(x.champ)));
+    const ks = nameKeys(p.name);
+    HISTORY.forEach(ev => Object.values(ev.divisions).forEach(d => (d.winner && d.winner.players || []).forEach(pl => { if (pl.champ && ks.has(nameKey(pl.name))) pool.add(ckey(pl.champ)); })));
+    const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 }, rows = [], seen = new Set();
+    p.games.forEach(x => {
+      const d = (dr || []).find(d => d.div === x.div && d.stage === x.stage && d.game === x.game && [norm(d.t1), norm(d.t2)].includes(norm(x.team)));
+      if (!d) return;
+      const mine1 = norm(d.t1) === norm(x.team), bans = mine1 ? d.b2 : d.b1, by = mine1 ? d.t2 : d.t1;
+      bans.filter(b => pool.has(ckey(b))).forEach(b => { const id = `${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
+    });
+    rows.sort((a, b) => (ORD[a.x.stage] || 9) - (ORD[b.x.stage] || 9) || a.x.game - b.x.game || a.b.localeCompare(b.b));
+    const ver = ddVer || "";
+    el.innerHTML = rows.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Game</th><th>Champion</th><th>Banned by</th></tr></thead><tbody>${rows.map(({ x, b, by }) => `<tr>
+      <td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}</td>
+      <td><span class="hch"><span class="ch-ic sm" data-i="${esc(b.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(b))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(b)}</span></td>
+      <td>${esc(by)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">None of this player's champions have been banned against them yet.</p>`;
+  }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
     if (!p.url) return "";
@@ -2786,6 +2810,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <thead><tr><th>Champion</th><th class="n">Games</th><th>Win rate</th><th class="n">KDA</th><th class="n">CS/min</th></tr></thead>
           <tbody>${champRows.length ? "" : `<tr><td colspan="5" class="wl-sm">No games yet</td></tr>`}${champRows.map(c => `<tr><td>${esc(c.c)}</td><td class="n">${c.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wr(c)}%"></span></span>${wr(c)}% <span class="wl-sm">(${c.w}–${c.n - c.w})</span></td><td class="n">${c.kda}</td><td class="n">${c.cs == null ? "0.0" : c.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
+        <h4 class="pdlg-h">Banned against</h4><div class="pbans" data-k="${pbanStore.push(p) - 1}"><p class="hint">Loading…</p></div>
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Game</th><th>Champion</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
@@ -2808,7 +2833,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
       rateStats(grp, role); p = grp.find(q => norm(q.raw) === raw) || p;
     }
-    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg);
+    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
@@ -2825,7 +2850,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     const b = e.target.closest("[data-p]"); if (!b) return;
     const p = statPlayers[+b.dataset.p]; if (!p) return;
-    pdlgFrom = b; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg);
+    pdlgFrom = b; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   });
   const closePlayer = () => { if (!pdlg.open) return; pdlg.close(); if (pdlgFrom) pdlgFrom.focus(); };
   pdlg.addEventListener("click", e => { if (e.target === pdlg || e.target.closest("[data-close]")) closePlayer(); });
@@ -3672,6 +3697,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     await ddVersion(); fadlgFrom = b; fadlg.innerHTML = faCardHtml(x); fadlg.showModal();
     const st = await faStats(x), box = fadlg.querySelector("#faStats"); if (!box) return;
     box.innerHTML = st ? `<h4 class="pdlg-h">Stats from past events</h4><p class="hint pdlg-note">${esc(LEAGUES[st.div] ? LEAGUES[st.div].name : st.div)}${st.p.team ? ` · ${esc(st.p.team)}` : ""} · rated among that division's ${esc({ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[x.main.toLowerCase()] || "players")}</p>${playerBody(st.p, false)}` : `<p class="hint">No games at past WTL events.</p>`;
+    fillPlayerBans(box);
   });
   const closeFa = () => { if (!fadlg.open) return; fadlg.close(); if (fadlgFrom) fadlgFrom.focus(); };
   fadlg.addEventListener("click", e => { if (e.target === fadlg || e.target.closest("[data-close]")) closeFa(); });
