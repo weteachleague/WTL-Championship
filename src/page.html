@@ -3506,6 +3506,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <label class="lab">Division<select id="paDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === m.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
       <fieldset><legend>Current rank</legend>${rankFields("paCur", m.curTier, m.curDiv, m.curLp)}</fieldset>
       <fieldset><legend>Peak rank</legend>${rankFields("paPeak", m.peakTier, m.peakDiv, m.peakLp)}</fieldset>
+      <fieldset><legend>Are you a WTL member?</legend><div class="seg-group"><input type="radio" name="paWtl" id="paWtlY" value="yes"${m.wtl === true ? " checked" : ""} required><label for="paWtlY">Yes</label><input type="radio" name="paWtl" id="paWtlN" value="no"${m.wtl === false ? " checked" : ""}><label for="paWtlN">No</label></div></fieldset>
       <label class="lab">Main role<select id="paMain">${ROLES5.map(r => `<option${r === m.main ? " selected" : ""}>${r}</option>`).join("")}</select></label>
       <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="paSec${i}" value="${r}"${(m.secondary || []).includes(r) ? " checked" : ""}><label for="paSec${i}">${r}</label>`).join("")}</div></fieldset>
       <button type="submit" class="btn" id="paSend">${mine ? "Save changes" : "Send application"}</button>${mine ? `<button type="button" class="btn ghost" id="paWithdraw">Withdraw</button>` : ""}<p class="req-msg" id="paMsg" aria-live="polite"></p></form>
@@ -3519,9 +3520,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const discord = $("paDiscord").value.trim(), opgg = $("paOpgg").value.trim(), acc = opggAccounts(opgg);
       if (!discord) return bad("Enter your Discord username.");
       if (!OPGG_URL.test(opgg) || !acc || !acc.names.length) return bad("Paste an OP.GG link (multi-search with all your accounts, or your account page).");
+      const wtlEl = document.querySelector('input[name="paWtl"]:checked'); if (!wtlEl) return bad("Tell us whether you're a WTL member.");
       const cur = readRank("paCur"), peak = readRank("paPeak");
       const data = { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", discord, opgg, div: $("paDiv").value,
-        curTier: cur.t, curDiv: cur.d, curLp: cur.lp, peakTier: peak.t, peakDiv: peak.d, peakLp: peak.lp, main: $("paMain").value,
+        curTier: cur.t, curDiv: cur.d, curLp: cur.lp, peakTier: peak.t, peakDiv: peak.d, peakLp: peak.lp, main: $("paMain").value, wtl: wtlEl.value === "yes",
         secondary: ROLES5.filter((r, i) => $("paSec" + i).checked && r !== $("paMain").value), status: "pending",
         createdAt: mine && mine.createdAt ? mine.createdAt : f.fs.serverTimestamp(), updatedAt: f.fs.serverTimestamp() };
       $("paSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
@@ -3538,6 +3540,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <label class="lab">Discord username<input type="text" id="feDiscord" maxlength="40" value="${esc(x.discord || "")}"></label>
       <label class="lab">OP.GG multi-search link with all your accounts<input type="text" id="feOpgg" maxlength="600" value="${esc(x.opgg || "")}"></label>
       <fieldset><legend>Current rank</legend>${rankFields("feCur", c.t, c.d, c.lp)}</fieldset><fieldset><legend>Peak rank</legend>${rankFields("fePeak", pk.t, pk.d, pk.lp)}</fieldset>
+      <fieldset><legend>Are you a WTL member?</legend><div class="seg-group"><input type="radio" name="feWtl" id="feWtlY" value="yes"${x.wtl === true ? " checked" : ""} required><label for="feWtlY">Yes</label><input type="radio" name="feWtl" id="feWtlN" value="no"${x.wtl === false ? " checked" : ""}><label for="feWtlN">No</label></div></fieldset>
       <label class="lab">Main role<select id="feMain">${ROLES5.map(r => `<option${r === x.main ? " selected" : ""}>${r}</option>`).join("")}</select></label>
       <fieldset><legend>Secondary role(s) · optional</legend><div class="seg-group">${ROLES5.map((r, i) => `<input type="checkbox" id="feSec${i}" value="${r}"${(x.secondary || []).includes(r) ? " checked" : ""}><label for="feSec${i}">${r}</label>`).join("")}</div></fieldset>
       <p class="hint">Changing your accounts can change your SLOPE: staff re-check it.</p>
@@ -3555,6 +3558,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       if (!discord || !OPGG_URL.test(opgg) || !acc || !acc.names.length) { msg.className = "req-msg bad"; msg.textContent = "Enter your Discord username and an OP.GG link."; return; }
       const cr = readRank("feCur"), pr = readRank("fePeak");
       try { await f.fs.updateDoc(ref, { discord, opgg, riot: acc.names[0], cur: rankLabel(cr.t, cr.d, cr.lp), peak: rankLabel(pr.t, pr.d, pr.lp), main: $("feMain").value,
+          ...(document.querySelector('input[name="feWtl"]:checked') ? { wtl: document.querySelector('input[name="feWtl"]:checked').value === "yes" } : {}),
           secondary: ROLES5.filter((r, i) => $("feSec" + i).checked && r !== $("feMain").value), updatedAt: new Date().toISOString() });
         msg.className = "req-msg ok"; msg.textContent = "Saved."; loadPublic(true); }
       catch { msg.className = "req-msg bad"; msg.textContent = "Couldn't save. Try again."; }
@@ -3562,7 +3566,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const appItem = (a, admin) => `<li class="req-item" data-id="${esc(a.uid || a.id || "")}">
       <div class="req-top"><span class="req-st ${esc(a.status)}">${esc(a.status)}</span><b>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || a.discord)}</b><span>${esc(a.discord)} · ${esc(LEAGUES[a.div] ? LEAGUES[a.div].name : a.div)}</span></div>
-      <div>Current ${esc(rankLabel(a.curTier, a.curDiv, a.curLp))} · Peak ${esc(rankLabel(a.peakTier, a.peakDiv, a.peakLp))} · Main <b>${esc(a.main)}</b>${(a.secondary || []).length ? ` · Secondary ${esc(a.secondary.join(", "))}` : ""}</div>
+      <div>Current ${esc(rankLabel(a.curTier, a.curDiv, a.curLp))} · Peak ${esc(rankLabel(a.peakTier, a.peakDiv, a.peakLp))} · Main <b>${esc(a.main)}</b>${(a.secondary || []).length ? ` · Secondary ${esc(a.secondary.join(", "))}` : ""} · WTL member: <b>${a.wtl === true ? "Yes" : a.wtl === false ? "No" : "not answered"}</b></div>
       <div class="req-meta"><a href="${esc(a.opgg)}" target="_blank" rel="noopener">OP.GG</a> · ${(opggAccounts(a.opgg) || { names: [] }).names.length} account(s)${admin ? ` · Google: ${esc(a.name ? `${a.name} (${a.email})` : a.email)}` : ""}${a.reason ? ` · Admin: ${esc(a.reason)}` : ""}</div>
       ${admin && a.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-pa="approve">Approve</button><button type="button" class="btn ghost small" data-pa="deny">Deny</button></div>` : ""}
     </li>`;
@@ -3652,7 +3656,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           if (b.dataset.pa === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "freeAgents", a.id), { discord: a.discord, opgg: a.opgg, riot: (opggAccounts(a.opgg) || { names: [""] }).names[0] || "", div: a.div,
-              cur: rankLabel(a.curTier, a.curDiv, a.curLp), peak: rankLabel(a.peakTier, a.peakDiv, a.peakLp), main: a.main, secondary: a.secondary || [], team: "", approvedAt: new Date().toISOString() });
+              cur: rankLabel(a.curTier, a.curDiv, a.curLp), peak: rankLabel(a.peakTier, a.peakDiv, a.peakLp), main: a.main, secondary: a.secondary || [], ...(typeof a.wtl === "boolean" ? { wtl: a.wtl } : {}), team: "", approvedAt: new Date().toISOString() });
             batch.set(f.fs.doc(f.db, "moves", `fa-${a.id}`), { kind: "fa", div: a.div, team: "", player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord, role: "", fa: a.id, riot: "", next: "", captain: "", at: new Date().toISOString() });
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit(); loadPublic(true); drawApps();
@@ -3723,6 +3727,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="tdlg-body">${playerOpgg({ url: x.opgg })}
         <div class="ptiles">
           <div class="ptile"><div class="eyebrow">Discord</div><b class="sm">${esc(x.discord)}</b><small>contact</small></div>
+          <div class="ptile"><div class="eyebrow">WTL member</div><b class="sm">${x.wtl === true ? "Yes" : x.wtl === false ? "No" : "—"}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">Main role</div><b class="sm">${esc(x.main || "—")}</b><small>${(x.secondary || []).length ? `secondary: ${esc(x.secondary.join(", "))}` : "no secondary role"}</small></div>
           <div class="ptile"><div class="eyebrow">Current rank</div><b class="sm">${esc(x.cur || "—")}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">Peak rank</div><b class="sm">${esc(x.peak || "—")}</b><small>self-reported</small></div>
@@ -4012,7 +4017,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             if (t.kind === "add") batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
             if (t.kind === "leave" && t.next === "fa" && t.profile) { const P = t.profile;
               batch.set(f.fs.doc(f.db, "freeAgents", t.uid), { discord: P.discord, opgg: P.opgg, riot: (opggAccounts(P.opgg) || { names: [t.player] }).names[0] || t.player, div: t.div,
-                cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], team: "", approvedAt: now }); }
+                cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], ...(typeof P.wtl === "boolean" ? { wtl: P.wtl } : {}), team: "", approvedAt: now }); }
             if (t.kind === "remove" || t.kind === "leave") { const p = (await loadStatTeams(t.div)).flatMap(x => [...x.starters, ...x.subs]).find(q => norm(q.raw) === norm(t.player));
               if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" }); }
             if (t.kind === "disband") {
