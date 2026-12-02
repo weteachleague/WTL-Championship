@@ -2820,8 +2820,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h4 class="pdlg-h">Banned against</h4><div class="pbans" data-k="${pbanStore.push(p) - 1}"><p class="hint">Loading…</p></div>
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
-          <thead><tr><th>Game</th><th>Champion</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
-          <tbody>${p.games.length ? "" : `<tr><td colspan="5" class="wl-sm">No games yet</td></tr>`}${p.games.map(x => `<tr><td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.champ)}</td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
+          <thead><tr><th>Event</th><th>Game</th><th>Champion</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
+          <tbody>${p.games.length ? "" : `<tr><td colspan="6" class="wl-sm">No games yet</td></tr>`}${p.games.map(x => `<tr><td class="wl-sm">${esc(x.event || DATA_EVENT)}</td><td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.champ)}</td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
       </div>`;
   }
