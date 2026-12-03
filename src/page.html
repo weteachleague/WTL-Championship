@@ -2453,7 +2453,46 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // so other events show "No data for this event" until their stats are collected.
   const DATA_EVENT = "WTL Championship 2026";
   const EVENT_TABS = () => [...HISTORY.map(ev => [ev.name, ev.name]), ["all", "Global"]];
-  const evHasData = ev => ev === "all" || ev === DATA_EVENT;
+  // Stats of past events, entered by hand (the Results sheet only holds DATA_EVENT). Same shape as a Stats row; cs = CS/min.
+  // WTL Fall Cup 2026 NA D1 final, Wire Dolves 2-0 Multi Role Superstars (G1 25:10, G2 30:34), from the post-game screens.
+  const PAST_STATS = [
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Wire Dolves", win: true, role: "Top", name: "WD Maverick#CHPYS", ign: "WD Maverick", champ: "K'Sante", k: 2, d: 1, a: 4, cs: 8.70, msg: "fc26-na1-final-g1", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Wire Dolves", win: true, role: "Jungle", name: "Vanguards#NA1", ign: "Vanguards", champ: "Graves", k: 8, d: 2, a: 5, cs: 8.58, msg: "fc26-na1-final-g1", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Wire Dolves", win: true, role: "Mid", name: "JacksonRoyC#MLA", ign: "JacksonRoyC", champ: "Orianna", k: 7, d: 0, a: 6, cs: 9.77, msg: "fc26-na1-final-g1", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Wire Dolves", win: true, role: "ADC", name: "Wârhâwk#NA1", ign: "Wârhâwk", champ: "Tristana", k: 3, d: 1, a: 8, cs: 7.19, msg: "fc26-na1-final-g1", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Wire Dolves", win: true, role: "Support", name: "Starlight Ilora#NA1", ign: "Starlight Ilora", champ: "Leona", k: 0, d: 3, a: 9, cs: 1.23, msg: "fc26-na1-final-g1", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Multi Role Superstars", win: false, role: "Top", name: "The Zodiarch#NA1", ign: "The Zodiarch", champ: "Sion", k: 0, d: 3, a: 1, cs: 6.08, msg: "fc26-na1-final-g1", teamK: 7 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Multi Role Superstars", win: false, role: "Jungle", name: "LoL Psychologist", ign: "LoL Psychologist", champ: "Shyvana", k: 5, d: 4, a: 2, cs: 5.84, msg: "fc26-na1-final-g1", teamK: 7 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Multi Role Superstars", win: false, role: "Mid", name: "Velkoz Mid#Bank", ign: "Velkoz Mid", champ: "Irelia", k: 2, d: 6, a: 2, cs: 8.42, msg: "fc26-na1-final-g1", teamK: 7 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Multi Role Superstars", win: false, role: "ADC", name: "sufficient#777", ign: "Medduh", champ: "Lucian", k: 0, d: 3, a: 3, cs: 8.74, msg: "fc26-na1-final-g1", teamK: 7 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, team: "Multi Role Superstars", win: false, role: "Support", name: "Twofistedkick#na1", ign: "TWOFISTEDKICK", champ: "Nami", k: 0, d: 4, a: 3, cs: 1.11, msg: "fc26-na1-final-g1", teamK: 7 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Wire Dolves", win: true, role: "Top", name: "WD Maverick#CHPYS", ign: "WD Maverick", champ: "Yone", k: 4, d: 0, a: 2, cs: 10.70, msg: "fc26-na1-final-g2", teamK: 26 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Wire Dolves", win: true, role: "Jungle", name: "Vanguards#NA1", ign: "Vanguards", champ: "Sylas", k: 4, d: 4, a: 9, cs: 7.36, msg: "fc26-na1-final-g2", teamK: 26 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Wire Dolves", win: true, role: "Mid", name: "JacksonRoyC#MLA", ign: "JacksonRoyC", champ: "Viktor", k: 8, d: 4, a: 7, cs: 9.13, msg: "fc26-na1-final-g2", teamK: 26 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Wire Dolves", win: true, role: "ADC", name: "Wârhâwk#NA1", ign: "Wârhâwk", champ: "Caitlyn", k: 9, d: 7, a: 3, cs: 9.36, msg: "fc26-na1-final-g2", teamK: 26 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Wire Dolves", win: true, role: "Support", name: "Starlight Ilora#NA1", ign: "Starlight Ilora", champ: "Karma", k: 1, d: 5, a: 15, cs: 0.56, msg: "fc26-na1-final-g2", teamK: 26 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Multi Role Superstars", win: false, role: "Top", name: "The Zodiarch#NA1", ign: "The Zodiarch", champ: "Lissandra", k: 1, d: 5, a: 5, cs: 7.43, msg: "fc26-na1-final-g2", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Multi Role Superstars", win: false, role: "Jungle", name: "LoL Psychologist", ign: "LoL Psychologist", champ: "Wukong", k: 3, d: 6, a: 2, cs: 5.10, msg: "fc26-na1-final-g2", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Multi Role Superstars", win: false, role: "Mid", name: "Velkoz Mid#Bank", ign: "Velkoz Mid", champ: "Kog'Maw", k: 3, d: 4, a: 7, cs: 8.15, msg: "fc26-na1-final-g2", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Multi Role Superstars", win: false, role: "ADC", name: "sufficient#777", ign: "Medduh", champ: "Ezreal", k: 12, d: 3, a: 1, cs: 10.11, msg: "fc26-na1-final-g2", teamK: 20 },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, team: "Multi Role Superstars", win: false, role: "Support", name: "Twofistedkick#na1", ign: "TWOFISTEDKICK", champ: "Nautilus", k: 1, d: 8, a: 13, cs: 0.88, msg: "fc26-na1-final-g2", teamK: 20 }
+  ].map(x => ({ result: x.win ? "Win" : "Loss", gold: null, shot: "", ...x }));
+  // Games of past events for the Champions tab (one per game, like a Results row; link = the stats rows' msg)
+  const PAST_RESULTS = [
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 1, winner: "Wire Dolves", loser: "Multi Role Superstars", link: "fc26-na1-final-g1" },
+    { event: "WTL Fall Cup 2026", div: "na1", stage: "final", game: 2, winner: "Wire Dolves", loser: "Multi Role Superstars", link: "fc26-na1-final-g2" },
+  ];
+  const evHasData = ev => ev === "all" || ev === DATA_EVENT || PAST_STATS.some(x => x.event === ev);
+  const evOf = x => x.event || DATA_EVENT;
+  // A player's numbers for one event (or "all"): games of that event only; for a past event, the team and role they had then
+  function subsetPlayer(p, ev) {
+    if (!ev || ev === "all") return p;
+    const g = p.games.filter(x => evOf(x) === ev), K = g.reduce((s, x) => s + x.k, 0), D = g.reduce((s, x) => s + x.d, 0), A = g.reduce((s, x) => s + x.a, 0);
+    const TK = g.reduce((s, x) => s + (x.tKills || 0), 0), past = ev !== DATA_EVENT && g.length;
+    return { ...p, games: g, n: g.length, wins: g.filter(x => x.win).length, K, D, A, kda: g.length ? g.reduce((s, x) => s + kdaOf(x.k, x.d, x.a), 0) / g.length : 0,
+      kp: TK ? Math.min(1, (K + A) / TK) : null, cs: avg(g, x => x.cs), gold: avg(g, x => x.gold),
+      ...(past ? { name: g[0].ign || p.name, team: g[0].team, role: g[0].role || p.role, left: "", captain: false } : {}) };
+  }
   const evLabel = ev => ev === "all" ? "All events" : ev;
   const pickEvent = v => EVENT_TABS().some(([k]) => k === v) ? v : DATA_EVENT;
   let statEvent = pickEvent(store.get("wtl-stats-ev")), champEvent = pickEvent(store.get("wtl-champ-ev"));
@@ -2527,9 +2566,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           ign: (c[5] || "").trim(), name: (c[6] || "").trim() || (c[5] || "").trim(),
           champ: !champ || champ.includes("?") ? "Unknown" : champ,
           k: numOr(c[8]), d: numOr(c[9]), a: numOr(c[10]), cs: numOr(c[11]), gold: numOr(c[12]), shot: (c[13] || "").trim(), msg: (c[14] || "").trim(), teamK: numOr(c[16]) };
-      }).filter(x => x.div && x.name && x.k != null && x.d != null && x.a != null);
+      }).filter(x => x.div && x.name && x.k != null && x.d != null && x.a != null).concat(PAST_STATS.map(x => ({ ...x })));
       statsAt = Date.now();
-    } catch { statRows = statRows || []; }
+    } catch { statRows = statRows || PAST_STATS.map(x => ({ ...x })); }
     return statRows;
   }
   // Every player of the division's accepted teams is listed, at 0 until their first collected game.
@@ -2598,7 +2637,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     rows.forEach(x => { x.tKills = teamKills.get(tk(x)) || 0; });
     rows.forEach(x => {
       let pl = byName.get(norm(x.name)) || byName.get(norm(x.ign));
-      if (!pl) { pl = { name: x.name, raw: x.name, team: x.team, role: "", order: 1e6, games: [] }; players.push(pl); byName.set(norm(x.name), pl); }
+      if (!pl) { pl = { name: x.name, raw: x.name, team: x.team, role: x.role || "", order: 1e6, games: [] }; players.push(pl); byName.set(norm(x.name), pl); }
       pl.games.push(x);
     });
     return players.map(pl => {
@@ -2616,7 +2655,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     let statAll = [], statHasGames = false;
     const draw = (rows, teams) => {
       if (key !== statsKey) return;
-      statAll = aggregate(rows, teams); statHasGames = rows.length > 0;
+      statAll = aggregate(rows, teams); statHasGames = rows.some(x => statEvent === "all" || evOf(x) === statEvent);
       drawStatsTable();
     };
     drawStatsTable = () => {
@@ -2628,7 +2667,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         $("statsBox").innerHTML = `<div class="st-empty">No data for this event</div>`;
         return;
       }
-      statPlayers = sortStats(rateStats(statAll.filter(roleMatch).map(p => ({ ...p })), statRole));
+      const view = statAll.map(p => Object.assign(subsetPlayer(p, statEvent), { _full: p })).filter(p => p.n > 0 || ((statEvent === "all" || statEvent === DATA_EVENT) && p.order < 1e6));
+      statPlayers = sortStats(rateStats(view.filter(roleMatch), statRole));
       renderStatRoles();
       const rows = { length: statHasGames ? 1 : 0 };
       const th = (k, label, cls = "") => {
@@ -2765,7 +2805,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
     return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">${multi ? "OP.GG multi-search" : "OP.GG"}<span class="ms-n">${n} account${n === 1 ? "" : "s"}</span></a></div>`;
   }
-  function playerHtml(p, divKey = statsKey, evSel = "all") {
+  function playerHtml(pFull, divKey = statsKey, evSel = "all") {
+    let p = subsetPlayer(pFull, evSel);
+    if (pFull._ratingEv !== evSel) p = { ...p, rating: null, rank: null, _ranks: null };
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2850,12 +2892,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const all = aggregate(rows.filter(x => x.div === key), rosterCache[key] || []);
     const p0 = all.find(q => norm(q.raw) === raw); if (!p0) return;
     const role = (roleOf(p0).match(/\b(top|jungle|mid|adc|support)\b/) || [])[1];
-    let p = { ...p0 };
+    let p = { ...p0, _ratingEv: DATA_EVENT };
     if (role) {
-      const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
-      rateStats(grp, role); p = grp.find(q => norm(q.raw) === raw) || p;
+      const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => subsetPlayer(q, DATA_EVENT));
+      rateStats(grp, role); const r = grp.find(q => norm(q.raw) === raw);
+      if (r) p = { ...p0, rating: r.rating, rank: r.rank, _ranks: r._ranks, _w: r._w, _role: r._role, _ratingEv: DATA_EVENT };
     }
-    pdlgFrom = btn; pdlgCur = { p, key }; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    pdlgFrom = btn; pdlgCur = { p, key }; pdlg.innerHTML = playerHtml(p, key, DATA_EVENT); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
@@ -2871,8 +2914,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       return;
     }
     const b = e.target.closest("[data-p]"); if (!b) return;
-    const p = statPlayers[+b.dataset.p]; if (!p) return;
-    pdlgFrom = b; pdlgCur = { p, key: statsKey }; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    const v = statPlayers[+b.dataset.p]; if (!v) return;
+    const p = { ...(v._full || v), rating: v.rating, rank: v.rank, _ranks: v._ranks, _w: v._w, _role: v._role, _ratingEv: statEvent };
+    pdlgFrom = b; pdlgCur = { p, key: statsKey }; pdlg.innerHTML = playerHtml(p, statsKey, statEvent); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   });
   const closePlayer = () => { if (!pdlg.open) return; pdlg.close(); if (pdlgFrom) pdlgFrom.focus(); };
   pdlg.addEventListener("click", e => { if (e.target === pdlg || e.target.closest("[data-close]")) closePlayer(); });
@@ -2986,6 +3030,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         $("champBox").innerHTML = `<div class="st-empty">No data for this event</div>`;
         return;
       }
+      forEvent();
       const list = champShown = sortChamps(champList), drafted = games.filter(g => g.drafted).length, pct = v => v == null ? "—" : `${Math.round(v * 100)}%`;
       $("champMeta").textContent = games.length
         ? `${label} · ${champList.length} champions · ${games.length} game${games.length === 1 ? "" : "s"}${drafted ? `, ${drafted === games.length ? "all" : drafted} with draft data` : ", no drafts recorded yet (bans and B1 need the drafter.lol link)"}. Prioscore = picks + bans ÷ games where the champion was available (in fearless, the games of a series after it was picked don't count). B1 = first pick of the draft ÷ picks.`
@@ -3009,7 +3054,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <td class="n">${pct(c.wr)}</td></tr>`).join("")}</tbody></table></div>`;
       $("champBox").querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     };
-    const build = (res, st, dr) => { games = champGames(key, res, st, dr); champList = champTable(games); champCtx = { key, label, res, st, dr, drafted: games.some(g => g.drafted) }; drawChampTable(); };
+    let raw = null;
+    const build = (res, st, dr) => { raw = { res, st, dr }; drawChampTable(); };
+    // This event's games only (or every event for Global): past events' games come from PAST_RESULTS / PAST_STATS
+    const forEvent = () => {
+      if (!raw) return;
+      const ev = champEvent, inEv = x => ev === "all" || evOf(x) === ev;
+      const res = [...raw.res.map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(inEv), st = raw.st.filter(inEv), dr = ev === "all" || ev === DATA_EVENT ? raw.dr : [];
+      games = champGames(key, res, st, dr); champList = champTable(games); champCtx = { key, label, res, st, dr, drafted: games.some(g => g.drafted) };
+    };
     if (results && statRows && drafts) build(results, statRows, drafts);
     else { $("champMeta").textContent = "Loading champions…"; $("champBox").innerHTML = ""; }
     const [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]);
