@@ -599,6 +599,7 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .cup-tip { position: fixed; z-index: 100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: #fff;
   font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; white-space: pre-line; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .cup-tip[hidden] { display: none; }
+.pcard-ev { margin: 0 0 14px; }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -2666,10 +2667,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // Player card "Titles": wins, runner-up finishes and MVP titles from HISTORY (cups first, then silver, then stars),
   // then the best champion the player chose for each event won
-  function playerTitles(name) {
+  function playerTitles(name, evSel) {
     const key = nameKey, n = key(name); if (!n) return "";
     const ks = nameKeys(name), gold = [], silver = [], bronze = [], mvp = [], best = [];
-    HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
+    HISTORY.filter(ev => (!evSel || evSel === "all" || ev.name === evSel)).forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => {
       const at = `${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`;
       const r = pl => pl.role ? ` · ${pl.role}` : "";
       if (d.winner) (d.winner.players || []).filter(pl => ks.has(key(pl.name))).forEach(pl => {
@@ -2692,9 +2693,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     ].join("")}</ul>`;
   }
   // Player card "Champion pool": square portraits by games played; best-champion picks (HISTORY) first with a gold border
-  function champPool(p, champRows) {
+  function champPool(p, champRows, evSel) {
     const ks = nameKeys(p.name), best = new Map();
-    HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => (d.winner && d.winner.players || []).forEach(pl => {
+    HISTORY.filter(ev => (!evSel || evSel === "all" || ev.name === evSel)).forEach(ev => Object.entries(ev.divisions).forEach(([dk, d]) => (d.winner && d.winner.players || []).forEach(pl => {
       if (!pl.champ || !ks.has(nameKey(pl.name))) return; const k = ckey(pl.champ);
       if (!best.has(k)) best.set(k, { c: pl.champ, notes: [] });
       best.get(k).notes.push(`Best champion for ${ev.name} · ${LEAGUES[dk] ? LEAGUES[dk].name : dk}`);
@@ -2714,10 +2715,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const ordinal = l => l === "3–4" ? "3rd–4th" : (n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"))(+l);
   async function fillPlayerHistory(root) {
     const el = root.querySelector(".phist"); if (!el) return;
-    const name = el.dataset.n, team = el.dataset.t, dk = el.dataset.d, ks = nameKeys(name), rows = [], seen = new Set();
+    const name = el.dataset.n, team = el.dataset.t, dk = el.dataset.d, evSel = el.dataset.ev || "all", ks = nameKeys(name), rows = [], seen = new Set();
     const push = (ev, k, place, t) => { const id = ev.name + "|" + k; if (seen.has(id)) return; seen.add(id);
       rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
-    for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
+    for (const ev of HISTORY.filter(ev => (!evSel || evSel === "all" || ev.name === evSel))) for (const [k, d] of Object.entries(ev.divisions)) {
       [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).map(t => [t.place || "", t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
         try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
@@ -2731,11 +2732,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const pbanStore = [];
   async function fillPlayerBans(root) {
     const el = root.querySelector(".pbans"); if (!el) return;
-    const p = pbanStore[+el.dataset.k]; if (!p) { el.innerHTML = ""; return; }
+    const p = pbanStore[+el.dataset.k], evSel = el.dataset.ev || "all"; if (!p) { el.innerHTML = ""; return; }
     let dr = []; try { [dr] = await Promise.all([loadDrafts(), ddVersion()]); } catch {}
     const pool = new Set(p.games.filter(x => x.champ && x.champ !== "Unknown").map(x => ckey(x.champ)));
     const ks = nameKeys(p.name);
-    HISTORY.forEach(ev => Object.values(ev.divisions).forEach(d => (d.winner && d.winner.players || []).forEach(pl => { if (pl.champ && ks.has(nameKey(pl.name))) pool.add(ckey(pl.champ)); })));
+    HISTORY.filter(ev => (!evSel || evSel === "all" || ev.name === evSel)).forEach(ev => Object.values(ev.divisions).forEach(d => (d.winner && d.winner.players || []).forEach(pl => { if (pl.champ && ks.has(nameKey(pl.name))) pool.add(ckey(pl.champ)); })));
     const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 }, rows = [], seen = new Set(), played = [];
     const pair = d => [norm(d.t1), norm(d.t2)].sort().join("|");
     p.games.forEach(x => {
@@ -2764,7 +2765,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
     return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">${multi ? "OP.GG multi-search" : "OP.GG"}<span class="ms-n">${n} account${n === 1 ? "" : "s"}</span></a></div>`;
   }
-  function playerHtml(p, divKey = statsKey) {
+  function playerHtml(p, divKey = statsKey, evSel = "all") {
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2778,11 +2779,18 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
-      <div class="tdlg-body">${playerBody(p, true, divKey)}
+      <div class="tdlg-body"><div class="seg-row roles pcard-ev" aria-label="Event">${eventSegs(evSel)}</div>${playerBody(p, true, divKey, evSel)}
       </div>`;
   }
   // Player card body (stats tiles, titles, rating breakdown, champions, games); FA cards reuse it without the OP.GG button
-  function playerBody(p, opgg = true, divKey = "") {
+  function playerBody(p, opgg = true, divKey = "", evSel = "all") {
+    const hasData = evHasData(evSel);
+    if (!hasData) return `
+        ${opgg ? playerOpgg(p) : ""}
+        ${champPool({ ...p, games: [] }, [], evSel)}
+        <p class="hint">No data for this event.</p>
+        ${opgg ? playerTitles(p.name, evSel) : ""}
+        ${opgg ? `<h4 class="pdlg-h">History</h4><div class="phist" data-n="${esc(p.name)}" data-t="${esc(p.team || "")}" data-d="${esc(divKey || "")}" data-ev="${esc(evSel)}"></div>` : ""}`;
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2793,15 +2801,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
         ${opgg ? playerOpgg(p) : ""}
-        ${champPool(p, champRows)}
+        ${champPool(p, champRows, evSel)}
         <div class="ptiles">
           ${p.rating != null ? `<div class="ptile"><div class="eyebrow">Player rating</div><b>${Math.round(p.rating)}</b><small>rank ${p.rank} among ${{ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[p._role]}</small></div>` : ""}<div class="ptile"><div class="eyebrow">KDA</div><b>${p.kda.toFixed(2)}</b><small>${p.K} / ${p.D} / ${p.A} total${p.kp != null ? ` · ${Math.round(p.kp * 100)}% kill participation` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Avg K / D / A</div><b class="sm">${f1(per(p.K, p.n))} / ${f1(per(p.D, p.n))} / ${f1(per(p.A, p.n))}</b><small>per game</small></div>
           <div class="ptile"><div class="eyebrow">CS / min</div><b>${csTxt(p)}</b><small>average${p.gold != null ? ` · ${Math.round(p.gold)} gold/min` : ""}</small></div>
           <div class="ptile"><div class="eyebrow">Games</div><b>${p.n}</b><small><span class="res-w">${p.wins}W</span> – <span class="res-l">${p.n - p.wins}L</span> · ${winPct}% wins</small></div>
         </div>
-        ${opgg ? playerTitles(p.name) : ""}
-        ${opgg ? `<h4 class="pdlg-h">History</h4><div class="phist" data-n="${esc(p.name)}" data-t="${esc(p.team || "")}" data-d="${esc(divKey || "")}"></div>` : ""}
+        ${opgg ? playerTitles(p.name, evSel) : ""}
+        ${opgg ? `<h4 class="pdlg-h">History</h4><div class="phist" data-n="${esc(p.name)}" data-t="${esc(p.team || "")}" data-d="${esc(divKey || "")}" data-ev="${esc(evSel)}"></div>` : ""}
         ${p.rating != null && p._ranks ? `<h4 class="pdlg-h">Rating breakdown</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Criterion</th><th class="n">Weight</th><th class="n">Rank</th><th>Compared with</th></tr></thead>
@@ -2817,7 +2825,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <thead><tr><th>Champion</th><th class="n">Games</th><th>Win rate</th><th class="n">KDA</th><th class="n">CS/min</th></tr></thead>
           <tbody>${champRows.length ? "" : `<tr><td colspan="5" class="wl-sm">No games yet</td></tr>`}${champRows.map(c => `<tr><td>${esc(c.c)}</td><td class="n">${c.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wr(c)}%"></span></span>${wr(c)}% <span class="wl-sm">(${c.w}–${c.n - c.w})</span></td><td class="n">${c.kda}</td><td class="n">${c.cs == null ? "0.0" : c.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
-        <h4 class="pdlg-h">Banned against</h4><div class="pbans" data-k="${pbanStore.push(p) - 1}"><p class="hint">Loading…</p></div>
+        <h4 class="pdlg-h">Banned against</h4><div class="pbans" data-k="${pbanStore.push(p) - 1}" data-ev="${esc(evSel)}"><p class="hint">Loading…</p></div>
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Event</th><th>Game</th><th>Champion</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
@@ -2827,7 +2835,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const pdlg = $("playerDlg");
   document.body.appendChild(pdlg); // opened from the Stats and Roster tabs, so it must not sit inside a hidden panel
-  let pdlgFrom = null;
+  let pdlgFrom = null, pdlgCur = null;
+  // Event filter at the top of the player card: Global (default) or one event; re-renders the card for that event
+  pdlg.addEventListener("click", e => {
+    const b = e.target.closest(".pcard-ev [data-ev]"); if (!b || !pdlgCur) return;
+    const top = pdlg.scrollTop; pdlg.innerHTML = playerHtml(pdlgCur.p, pdlgCur.key, b.dataset.ev);
+    fillPlayerHistory(pdlg); fillPlayerBans(pdlg); pdlg.scrollTop = top;
+    const nb = pdlg.querySelector(`.pcard-ev [data-ev="${CSS.escape(b.dataset.ev)}"]`); if (nb) nb.focus();
+  });
   // Roster tab: a player's name opens their player card (stats in this division, rated within their first listed role)
   async function openRosterPlayer(btn) {
     const key = rosterKey, raw = norm(btn.dataset.praw);
@@ -2840,7 +2855,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
       rateStats(grp, role); p = grp.find(q => norm(q.raw) === raw) || p;
     }
-    pdlgFrom = btn; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    pdlgFrom = btn; pdlgCur = { p, key }; pdlg.innerHTML = playerHtml(p, key); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
@@ -2857,7 +2872,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     const b = e.target.closest("[data-p]"); if (!b) return;
     const p = statPlayers[+b.dataset.p]; if (!p) return;
-    pdlgFrom = b; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    pdlgFrom = b; pdlgCur = { p, key: statsKey }; pdlg.innerHTML = playerHtml(p); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   });
   const closePlayer = () => { if (!pdlg.open) return; pdlg.close(); if (pdlgFrom) pdlgFrom.focus(); };
   pdlg.addEventListener("click", e => { if (e.target === pdlg || e.target.closest("[data-close]")) closePlayer(); });
