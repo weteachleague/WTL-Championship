@@ -2060,6 +2060,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
       { const pub = await loadPublic(); applyMoves(teams, key, pub.moves, pub.faById); }
+      applySheetFormer(teams, key);
       rosterCache[key] = teams;
       show(rosterCache[key]);
     } catch {
@@ -2613,6 +2614,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       teams.push(...await fsTeamsFor(key));
       applyChanges(teams, key, await loadChanges());
       { const pub = await loadPublic(); applyMoves(teams, key, pub.moves, pub.faById); }
+      applySheetFormer(teams, key);
       return (statTeams[key] = teams);
     } catch { return []; }
   }
@@ -3914,6 +3916,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // (links/{uid}); captain actions need a link marked as captain. Transfer window: settings/transfers { open, deadline }.
   const vacantP = (role, idx) => ({ role, raw: "", name: "Vacant", tag: "", pts: "", idx, subFor: null, vacant: true });
   const asSub = p => ({ ...p, role: "Sub", subFor: null });
+  // Players replaced directly in the roster sheet (not through a Player Portal transaction): they keep their stats and
+  // show as having left, like a transaction's departed player.
+  const SHEET_FORMER = [
+    { div: "na2", team: "WTL Students of the Game", raw: "girlsmell1738#top", role: "Top", left: "replaced 2026-12-03" },
+  ];
+  function applySheetFormer(teams, key) {
+    SHEET_FORMER.filter(f => f.div === key).forEach(f => {
+      const t = teams.find(t => norm(t.name) === norm(f.team)); if (!t) return;
+      if ([...t.starters, ...t.subs].some(p => norm(p.raw || "") === norm(f.raw))) return;
+      if ((t.former || []).some(p => norm(p.raw || "") === norm(f.raw))) return;
+      (t.former = t.former || []).push({ raw: f.raw, name: f.raw.split("#")[0], role: f.role, left: f.left, url: "" });
+    });
+  }
   function applyMoves(teams, key, moves, faById) {
     (moves || []).filter(m => m.div === key).forEach(m => {
       const t = teams.find(x => norm(x.name) === norm(m.team)); if (!t) return;
