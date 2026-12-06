@@ -3626,7 +3626,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return new Promise(resolve => {
       const d = document.createElement("dialog"); d.className = "tdlg ack-dlg";
       d.innerHTML = `<div class="tdlg-body"><h3 class="ack-h">Before you send</h3>
-        <label class="ack-row"><input type="checkbox" id="ackBox"> <span>I acknowledge that all my accounts have been reported in my application</span></label>
+        <label class="ack-row"><input type="checkbox" id="ackBox"> <span>I confirm that I have listed all my accounts in my application.</span></label>
         <div class="ack-btns"><button type="button" class="btn ghost" id="ackNo">Cancel</button><button type="button" class="btn" id="ackYes" disabled>Send application</button></div></div>`;
       document.body.appendChild(d);
       const done = ok => { d.close(); d.remove(); resolve(ok); };
