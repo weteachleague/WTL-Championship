@@ -608,6 +608,11 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
   font: 500 13px/1.35 var(--font-body); letter-spacing: 0; text-transform: none; text-align: center; pointer-events: none; white-space: pre-line; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .cup-tip[hidden] { display: none; }
 .pcard-ev { margin: 0 0 14px; }
+.ack-dlg { max-width: 460px; }
+.ack-h { margin: 0 0 14px; font: 600 18px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: #fff; }
+.ack-row { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; cursor: pointer; }
+.ack-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--blue, #2323F2); flex: none; }
+.ack-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -3585,7 +3590,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const m = mine || {};
     body.innerHTML = `<div class="req-grid"><form class="panel req-form" id="paForm" autocomplete="off"><h3>${mine ? "Edit your application" : "Player application"}</h3>
       <label class="lab">Discord username<input type="text" id="paDiscord" maxlength="40" value="${esc(m.discord || "")}" required></label>
-      <label class="lab">OP.GG multi-search link with all your accounts<input type="text" id="paOpgg" maxlength="600" placeholder="https://op.gg/lol/multisearch/na?summoners=…" value="${esc(m.opgg || "")}" required></label>
+      <label class="lab"><span>OP.GG multi-search link with <b><u>all owned accounts</u></b> including other regions or banned accounts (for other regions, it'll require two links, add a comma and a space between each)</span><input type="text" id="paOpgg" maxlength="600" placeholder="https://op.gg/lol/multisearch/na?summoners=…, https://op.gg/lol/multisearch/euw?summoners=…" value="${esc(m.opgg || "")}" required></label>
       <label class="lab">Division<select id="paDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === m.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
       <fieldset><legend>Current rank</legend>${rankFields("paCur", m.curTier, m.curDiv, m.curLp)}</fieldset>
       <fieldset><legend>Peak rank</legend>${rankFields("paPeak", m.peakTier, m.peakDiv, m.peakLp)}</fieldset>
@@ -3602,16 +3607,34 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const msg = $("paMsg"), bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
       const discord = $("paDiscord").value.trim(), opgg = $("paOpgg").value.trim(), acc = opggAccounts(opgg);
       if (!discord) return bad("Enter your Discord username.");
-      if (!OPGG_URL.test(opgg) || !acc || !acc.names.length) return bad("Paste an OP.GG link (multi-search with all your accounts, or your account page).");
+      const links = opgg.split(/\s*,\s*(?=https?:\/\/)/);
+      if (!links.every(l => OPGG_URL.test(l) && opggAccounts(l) && opggAccounts(l).names.length) || !acc) return bad("Paste OP.GG multi-search links with all your accounts (one per region, separated by a comma and a space).");
       const wtlEl = document.querySelector('input[name="paWtl"]:checked'); if (!wtlEl) return bad("Tell us whether you're a WTL member.");
       const cur = readRank("paCur"), peak = readRank("paPeak");
       const data = { uid: reqUser.uid, email: reqUser.email, name: reqUser.displayName || "", discord, opgg, div: $("paDiv").value,
         curTier: cur.t, curDiv: cur.d, curLp: cur.lp, peakTier: peak.t, peakDiv: peak.d, peakLp: peak.lp, main: $("paMain").value, wtl: wtlEl.value === "yes",
         secondary: ROLES5.filter((r, i) => $("paSec" + i).checked && r !== $("paMain").value), status: "pending",
         createdAt: mine && mine.createdAt ? mine.createdAt : f.fs.serverTimestamp(), updatedAt: f.fs.serverTimestamp() };
+      if (!(await ackAccounts())) return;
       $("paSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
       try { await f.fs.setDoc(ref, data); msg.className = "req-msg ok"; msg.textContent = mine ? "Saved." : "Application sent. An admin will review it."; setTimeout(drawApps, 600); }
       catch { bad("The application couldn't be sent. Try again in a moment."); $("paSend").disabled = false; }
+    });
+  }
+  // Before an application is sent: the player confirms every account is listed (checkbox must be ticked to continue)
+  function ackAccounts() {
+    return new Promise(resolve => {
+      const d = document.createElement("dialog"); d.className = "tdlg ack-dlg";
+      d.innerHTML = `<div class="tdlg-body"><h3 class="ack-h">Before you send</h3>
+        <label class="ack-row"><input type="checkbox" id="ackBox"> <span>I acknowledge that all my accounts have been reported in my application</span></label>
+        <div class="ack-btns"><button type="button" class="btn ghost" id="ackNo">Cancel</button><button type="button" class="btn" id="ackYes" disabled>Send application</button></div></div>`;
+      document.body.appendChild(d);
+      const done = ok => { d.close(); d.remove(); resolve(ok); };
+      d.querySelector("#ackBox").addEventListener("change", e => { d.querySelector("#ackYes").disabled = !e.target.checked; });
+      d.querySelector("#ackYes").addEventListener("click", () => done(true));
+      d.querySelector("#ackNo").addEventListener("click", () => done(false));
+      d.addEventListener("cancel", e => { e.preventDefault(); done(false); });
+      d.showModal(); d.querySelector("#ackBox").focus();
     });
   }
   // An approved free agent edits their own public profile (freeAgents/{uid}) or leaves the market
