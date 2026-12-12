@@ -3082,7 +3082,27 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
     return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">${multi ? "OP.GG multi-search" : "OP.GG"}<span class="ms-n">${n} account${n === 1 ? "" : "s"}</span></a></div>`;
   }
+  // A player's games from every division and from every account in their OP.GG link (multi-search, comma-separated links),
+  // not only the card's division and roster account. Other accounts match on the full Riot ID; a stats row without a tag,
+  // or a known alias (PLAYER_ALIASES, approved renames), matches on the game name.
+  function withAllGames(p) {
+    if (!statRows || !p || p._merged) return p;
+    const url = p.url || ARCHIVE_LINKS.get(norm(p.raw || p.name)) || "";
+    const accts = [p.raw, ...String(url).split(/,\s*(?=https?:)/).flatMap(u => (opggAccounts(u) || { names: [] }).names)].filter(Boolean);
+    const full = new Set(accts.filter(a => a.includes("#")).map(norm)), names = new Set(accts.flatMap(a => [...nameKeys(a)]));
+    const aliasOnly = new Set([...names].filter(k => !accts.some(a => nameKey(a) === k)));
+    const hit = r => [r.name, r.ign].filter(Boolean).some(n => full.has(norm(n)) || (!n.includes("#") && names.has(nameKey(n))) || aliasOnly.has(nameKey(n)));
+    const gid = x => `${evOf(x)}|${x.div}|${x.stage}|${x.game}|${x.msg || norm(x.team)}`, have = new Set(p.games.map(gid));
+    const extra = statRows.filter(r => !have.has(gid(r)) && hit(r));
+    if (!extra.length) return { ...p, _merged: true };
+    extra.forEach(r => { if (r.tKills == null) { const mates = statRows.filter(o => o.msg === r.msg && evOf(o) === evOf(r) && norm(o.team) === norm(r.team));
+      r.tKills = r.teamK != null ? r.teamK : mates.reduce((t, o) => t + (o.k || 0), 0); } have.add(gid(r)); });
+    const g = p.games.concat(extra), K = g.reduce((t, x) => t + x.k, 0), D = g.reduce((t, x) => t + x.d, 0), A = g.reduce((t, x) => t + x.a, 0), TK = g.reduce((t, x) => t + (x.tKills || 0), 0);
+    return { ...p, _merged: true, games: g, n: g.length, wins: g.filter(x => x.win).length, K, D, A, kda: g.reduce((t, x) => t + kdaOf(x.k, x.d, x.a), 0) / g.length,
+      kp: TK ? Math.min(1, (K + A) / TK) : null, cs: avg(g, x => x.cs), gold: avg(g, x => x.gold) };
+  }
   function playerHtml(pFull, divKey = statsKey, evSel = "all") {
+    pFull = withAllGames(pFull);
     let p = subsetPlayer(pFull, evSel);
     if (pFull._ratingEv !== evSel && !(evSel === "all" && pFull._ratingEv === DATA_EVENT)) p = { ...p, rating: null, rank: null, _ranks: null };
     const champs = new Map();
@@ -3148,7 +3168,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Event</th><th>Game</th><th>Champion</th><th>Result</th><th class="n">K / D / A</th><th class="n">CS/min</th></tr></thead>
-          <tbody>${p.games.length ? "" : `<tr><td colspan="6" class="wl-sm">No games yet</td></tr>`}${chronoGames(p.games).map(x => `<tr><td class="wl-sm">${esc(x.event || DATA_EVENT)}</td><td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.champ)}</td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
+          <tbody>${p.games.length ? "" : `<tr><td colspan="6" class="wl-sm">No games yet</td></tr>`}${chronoGames(p.games).map(x => `<tr><td class="wl-sm">${esc(x.event || DATA_EVENT)}${x.div !== divKey && LEAGUES[x.div] ? ` · ${esc(LEAGUES[x.div].name)}` : ""}</td><td>${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}${x.shot ? ` · <a href="${esc(x.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td><td>${esc(x.champ)}</td><td class="${x.win ? "res-w" : "res-l"}">${x.win ? "Win" : "Loss"}</td><td class="n">${x.k} / ${x.d} / ${x.a}</td><td class="n">${x.cs == null ? "0.0" : x.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
       </div>`;
   }
