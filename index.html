@@ -2257,7 +2257,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     // Champion Prioscore: a champion is unavailable in a game if it was banned (either team) or picked earlier in the series
     const availOf = k => G.filter(g => !g.out.has(k) && !g.banned.has(k)).length, availD = k => G.filter(g => g.drafted && !g.out.has(k)).length;
     const ver = ddVer || "", ic = c => `<span class="hch"><span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(c)}</span>`;
-    const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
+    const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.prio - a.prio || b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
     const bans = [...banMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availD(k)), av: availD(k) })).sort((a, b) => b.n - a.n || b.prio - a.prio || a.c.localeCompare(b.c));
     const pct = v => `${Math.round(v * 100)}%`;
     el.innerHTML = `<div class="ptiles">
