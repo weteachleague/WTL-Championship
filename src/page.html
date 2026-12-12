@@ -606,7 +606,7 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .ack-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--blue, #2323F2); flex: none; }
 .ack-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .lk-name-h { margin-top: 22px; }
-.pd-acct { font: 500 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.pd-acct { display: block; margin-top: 2px; font: 500 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -2862,7 +2862,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
       <header class="tdlg-head">
-        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(shownName(p.raw || p.name))}${dispName(p.raw || p.name) ? `<span class="wl-sm pd-acct"> ${esc(p.raw || p.name)}</span>` : ""}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
+        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(shownName(p.raw || p.name))}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3>${dispName(p.raw || p.name) ? `<div class="pd-acct">${esc(p.raw || p.name)}</div>` : ""}</div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body"><div class="seg-row roles pcard-ev" aria-label="Event">${eventSegs(evSel)}</div>${playerBody(p, true, divKey, evSel)}
