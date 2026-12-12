@@ -1203,6 +1203,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <p>Matchups for each division. Week 1 is drawn; from week 2, teams play teams on the same record (rule <a href="#r6-1">6.1</a>). The top 4 seeds go to the <a href="#r6-2">semi-finals</a> (ties broken by rule <a href="#r5-6">5.6</a>), and the two winners meet in the <a href="#r6-3">finals</a>.</p>
     </div>
     <div class="seg-row" id="schedTabs" aria-label="Division"></div>
+    <div class="seg-row roles" id="schedEvents" aria-label="Event"></div>
     <p class="hint sched-meta" id="schedMeta"></p>
     <div class="sched" id="schedBox"></div>
   </div>
@@ -2461,7 +2462,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       { id: "w3", title: "Week 3", note: "Paired by record", brackets: [{ label: "By record", slots: 6, note: "Same records play each other. If two record groups are uneven, one cross match between them (2W – 0L vs 1W – 1L, or 1W – 1L vs 0W – 2L)." }] },
     ],
   };
-  const stagesFor = key => [...(LAYOUTS[DIV_TEAMS[key]] || LAYOUTS[8]), PLAYOFFS];
+  const stagesFor = (key, n) => [...(LAYOUTS[n || DIV_TEAMS[key]] || LAYOUTS[8]), PLAYOFFS];
   // Week 1 random draw, published 2026-11-08.
   const SCHEDULE = {
     // na1 week 2 drawn 2026-11-13 (random within record groups); week 3 drawn 2026-11-21 (random 1W-1L; WTL Interviewees vs Air Force Gaming decides two slots)
@@ -2497,6 +2498,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   if (!PLAYING[schedKey]) schedKey = "na1";
   // Game results come live from the "WTL Championship - Results" sheet, written by the Discord bot (/result).
   const RESULTS_SHEET = { id: "1RV5pcTYnMHsYziRNztKgQEgWXNE9rqtsYt9XcXW0ZpM", sheet: "Results" };
+  // The event the Results sheet holds now (Stats, Champions, Standings and Schedule read it live)
+  const DATA_EVENT = "WTL Championship 2026";
+  // Finished events saved in data/*.json (see loadArchive): read only once the event isn't DATA_EVENT
+  const ARCHIVE_FILES = { "WTL Championship 2026": "data/wtl-championship-2026.json" };
   const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], semi: ["po", 0], final: ["po", 1], third: ["po", 2] };
   const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Lower Finals" };
   let results = null, resultsAt = 0;
@@ -2535,8 +2540,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       .formatToParts(new Date(guess)).map(x => [x.type, x.value]));
     return new Date(guess - (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess));
   }
-  function defaultTime(key, stage) {
-    const ws = WEEK_START[stage]; if (!ws) return null;
+  function defaultTime(key, stage, weeks) {
+    const ws = (weeks || WEEK_START)[stage]; if (!ws) return null;
     const [y, m, d] = ws.split("-").map(Number), fri = new Date(Date.UTC(y, m - 1, d + 4)).toISOString().slice(0, 10);
     return zonedToUtc(fri, DIV_TZ(key).hm, DIV_TZ(key).tz);
   }
@@ -2584,10 +2589,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!g1) return "";
     return `<div class="draft"><a href="${esc(g1.draft)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V13H3V4h3.5"/></svg>Game 1 draft</a></div>`;
   }
-  function matchTime(key, stage, a, b, list) {
+  function matchTime(key, stage, a, b, list, weeks) {
     let set = null;
     if (a && b) (list || []).forEach(x => { if (x.div === key && x.stage === stage && [norm(x.a), norm(x.b)].sort().join("|") === [norm(a), norm(b)].sort().join("|")) set = x.when; });
-    const when = set || defaultTime(key, stage); if (!when) return "";
+    const when = set || defaultTime(key, stage, weeks); if (!when) return "";
     const tz = DIV_TZ(key).tz;
     const f = (o, z) => new Intl.DateTimeFormat("en-US", { timeZone: z, ...o }).format(when).replace("GMT+1", "CET").replace("GMT+2", "CEST");
     const main = `${f({ weekday: "short", month: "short", day: "numeric" }, tz)} · ${f({ hour: "numeric", minute: "2-digit", timeZoneName: "short" }, tz)}`;
@@ -2613,19 +2618,31 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     return `<div class="slot${state ? " " + state : ""}"><img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(initials)}"><span class="t">${esc(name)}</span>${cupsHtml(name)}${score != null ? `<span class="sc" aria-label="${score} games won">${score}</span>` : ""}</div>`;
   }
+  // Event filter: the current event (live from the Results sheet) and every archived event (data/*.json). Events without
+  // a saved schedule (WTL Fall Cup 2026) aren't listed.
+  const schedEvents = () => [DATA_EVENT, ...Object.keys(ARCHIVE_FILES).filter(ev => ev !== DATA_EVENT)];
+  let schedEvent = DATA_EVENT;
   async function renderSchedule() {
-    $("schedTabs").innerHTML = Object.entries(PLAYING).map(([k, L]) =>
-      `<button type="button" class="seg" aria-pressed="${k === schedKey}" data-k="${k}">${esc(L.name)}</button>`).join("");
+    const ev = schedEvent, arch = ev !== DATA_EVENT;
+    $("schedEvents").innerHTML = schedEvents().map(e => `<button type="button" class="seg" aria-pressed="${e === ev}" data-ev="${esc(e)}">${esc(e)}</button>`).join("");
+    let A = null;
+    if (arch) { $("schedBox").innerHTML = `<p class="hint">Loading ${esc(ev)}…</p>`; await loadArchive(); A = ARCHIVE_SCHED[ev]; if (ev !== schedEvent) return;
+      if (!A) { $("schedTabs").innerHTML = ""; $("schedMeta").textContent = ""; $("schedBox").innerHTML = `<div class="st-empty">No schedule saved for this event</div>`; return; } }
+    const divs = arch ? Object.keys(A.slots).filter(k => LEAGUES[k]) : Object.keys(PLAYING);
+    if (!divs.includes(schedKey)) schedKey = divs[0];
+    $("schedTabs").innerHTML = divs.map(k =>
+      `<button type="button" class="seg" aria-pressed="${k === schedKey}" data-k="${k}">${esc(LEAGUES[k].name)}</button>`).join("");
     const eu = schedKey.startsWith("eu");
-    const n = DIV_TEAMS[schedKey] || 8, fmt = n === 7 ? " One team has a bye each week (rule 6.1.5)." : n === 6 ? " With 6 teams, week 2 has one cross match between the 1W – 0L and 0W – 1L groups." : "";
-    $("schedMeta").textContent = `${LEAGUES[schedKey].name} · ${n} teams · default match time Friday ${eu ? "7 pm CET" : "8 pm EST"}, or any day that week if both captains agree (rule 5.5): captains set it with /schedule in Discord.${fmt} Times are shown in the division’s time zone; hover a time to see yours. Results are reported in Discord and show here right away.`;
-    const key = schedKey, data = SCHEDULE[key] || {};
-    const all = (results || []).filter(x => x.div === key);
+    const n = (arch ? A.teams[schedKey] : DIV_TEAMS[schedKey]) || 8, fmt = n === 7 ? " One team has a bye each week (rule 6.1.5)." : n === 6 ? " With 6 teams, week 2 has one cross match between the 1W – 0L and 0W – 1L groups." : "";
+    $("schedMeta").textContent = arch ? `${LEAGUES[schedKey].name} · ${n} teams · ${ev}: final results. Times are shown in the division’s time zone; hover a time to see yours.`
+      : `${LEAGUES[schedKey].name} · ${n} teams · default match time Friday ${eu ? "7 pm CET" : "8 pm EST"}, or any day that week if both captains agree (rule 5.5): captains set it with /schedule in Discord.${fmt} Times are shown in the division’s time zone; hover a time to see yours. Results are reported in Discord and show here right away.`;
+    const key = schedKey, data = (arch ? A.slots : SCHEDULE)[key] || {}, weeks = arch ? A.weekStart : null;
+    const all = arch ? PAST_RESULTS.filter(x => x.event === ev && x.div === key) : (results || []).filter(x => x.div === key);
     const box = $("schedBox");
-    let tlist = times || [], plist = pens || [];
+    let tlist = arch ? A.times : times || [], plist = arch ? PAST_PENS.filter(x => x.event === ev) : pens || [];
     const draw = list => {
-      if (key !== schedKey) return;
-      box.innerHTML = stagesFor(key).map(st => {
+      if (key !== schedKey || ev !== schedEvent) return;
+      box.innerHTML = stagesFor(key, n).map(st => {
         const body = st.brackets.map((b, bi) => {
           const names = (((data[st.id] || [])[bi]) || []).map(v => resolveSlot(v, list));
           const stage = st.id === "po" ? ["semi", "final", "third"][bi] : st.id;
@@ -2641,23 +2658,28 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
               else if (sa >= need) { stA = "win"; stC = "lose"; }
               else if (sc >= need) { stC = "win"; stA = "lose"; }
             }
-            const whenHtml = stage === "final" ? `<div class="when"><span>Preset time (rule 5.5.5)</span></div>` : matchTime(key, stage, a, c, tlist);
+            const whenHtml = stage === "final" ? `<div class="when"><span>Preset time (rule 5.5.5)</span></div>` : matchTime(key, stage, a, c, tlist, weeks);
             rows += `<div class="mt">${whenHtml}${schedSlot(a0, sa, stA)}<div class="vs">vs</div>${schedSlot(c0, sc, stC)}${matchDraft(list, stage, a, c)}${matchPenalties(key, stage, a, c, plist)}</div>`;
           }
           return `<div class="bkt"><h4>${esc(b.label)}</h4>${b.note ? `<p class="bnote">${esc(b.note)}</p>` : ""}${rows}</div>`;
         }).join("");
         return `<section class="wk" aria-label="${esc(st.title)}"><header><h3>${esc(st.title)}</h3><span>${esc(st.note)}</span></header><div class="wk-body">${body}</div></section>`;
       }).join("") + (list.length ? `<div class="res-log" style="grid-column:1/-1"><h3>Reported games</h3><ol>${list.slice().reverse().map(x =>
-        `<li><span class="st">${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}</span><span><span class="w">${esc(x.winner)}</span> def. <span class="l">${esc(x.loser)}</span></span><span class="when">${esc(x.when)}${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">screenshot</a>` : ""}</span></li>`).join("")}</ol></div>` : "");
+        `<li><span class="st">${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}</span><span><span class="w">${esc(x.winner)}</span> def. <span class="l">${esc(x.loser)}</span></span><span class="when">${esc(x.when)}${/^https?:/i.test(x.link || "") ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">screenshot</a>` : ""}</span></li>`).join("")}</ol></div>` : "");
       box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
         const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
       }, { once: true }));
     };
     draw(all);
+    if (arch) return;
     const [fresh, tl, pl] = await Promise.all([loadResults(), loadTimes(), loadPenalties()]);
     tlist = tl; plist = pl;
     draw(fresh.filter(x => x.div === key));
   }
+  $("schedEvents").addEventListener("click", e => {
+    const b = e.target.closest("[data-ev]"); if (!b) return;
+    schedEvent = b.dataset.ev; renderSchedule();
+  });
   $("schedTabs").addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
     schedKey = b.dataset.k; store.set("wtl-sched", schedKey); renderSchedule();
@@ -2672,7 +2694,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let statRows = null, statsAt = 0, statPlayers = [];
   // Event filter (Stats and Champions): one button per WTL event + Global. The Results sheet only holds DATA_EVENT's games,
   // so other events show "No data for this event" until their stats are collected.
-  const DATA_EVENT = "WTL Championship 2026";
   const EVENT_TABS = () => [["all", "Global"], ...HISTORY.map(ev => [ev.name, ev.name])];
   // Stats of past events, entered by hand (the Results sheet only holds DATA_EVENT). Same shape as a Stats row; cs = CS/min.
   // WTL Fall Cup 2026 NA D1 final, Wire Dolves 2-0 Multi Role Superstars (G1 25:10, G2 30:34), from the post-game screens.
@@ -2707,8 +2728,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const evOf = x => x.event || DATA_EVENT;
   // Finished events whose Results sheet tabs were reset: their games, stats, drafts and penalties are saved in data/*.json
   // (no Discord, screenshot or drafter links; each game has a short id in link / msg). Read only once the event isn't DATA_EVENT.
-  const ARCHIVE_FILES = { "WTL Championship 2026": "data/wtl-championship-2026.json" };
-  const PAST_DRAFTS = [], PAST_PENS = [], ARCHIVE_STANDINGS = {};
+  const PAST_DRAFTS = [], PAST_PENS = [], ARCHIVE_STANDINGS = {}, ARCHIVE_SCHED = {};
   // Final standings of an event's division: saved in the archive once the event isn't DATA_EVENT, else computed live.
   // Returns { order: [{ t: { name, w, l }, label, note, players }], fin, teams } (teams: starters, like loadStatTeams).
   async function eventStandings(ev, key, out, hold) {
@@ -2731,6 +2751,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         (A.drafts || []).forEach(d => PAST_DRAFTS.push({ ...d, event, p1: splitChamps(d.p1), p2: splitChamps(d.p2), b1: splitChamps(d.b1), b2: splitChamps(d.b2), link: "" }));
         (A.penalties || []).forEach(x => PAST_PENS.push({ ...x, event }));
         if (A.standings) ARCHIVE_STANDINGS[event] = A.standings;
+        if (A.schedule) ARCHIVE_SCHED[event] = { ...A.schedule, times: (A.schedule.times || []).map(x => ({ ...x, when: new Date(x.when) })) };
       } catch {}
     }))));
   }
