@@ -2237,10 +2237,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function fillTeamHistory(root, team, key) {
     const el = root.querySelector(".thist"); if (!el || !team) return;
     const extra = [];
-    for (const ev of HISTORY.filter(ev => ev.standings && ev.name === DATA_EVENT)) {
+    for (const ev of HISTORY.filter(ev => ev.standings)) {
       const d = ev.divisions[key]; if (!d || !d.winner) continue;
       if ([d.winner, d.runnerUp, d.third].some(t => t && norm(t.team) === norm(team))) continue;
-      try { const { order } = await standingsOrder(key, 0), o = order.find(x => norm(x.t.name) === norm(team));
+      try { const { order } = await eventStandings(ev.name, key), o = order.find(x => norm(x.t.name) === norm(team));
         if (o && o.label !== "–") extra.push(`${o.label === "3–4" ? "Tied 3rd" : `${ordinal(o.label)} place`} · ${ev.name} · ${LEAGUES[key] ? LEAGUES[key].name : key}`); } catch {}
     }
     if (extra.length && el.isConnected) el.innerHTML = teamHistory(team, extra);
@@ -2260,7 +2260,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
         if (ev.standings) {
           if (!d.winner) continue;
-          try { const { order } = await standingsOrder(k, 0);
+          try { const { order } = await eventStandings(ev.name, k);
             order.forEach(o => { if (o.label === "–") return; const t = get(norm(o.t.name), o.t.name, k);
               t.finishes.push({ ev: ev.name, div: k, place: o.label === "3–4" ? 3.5 : +o.label, of: order.length }); }); } catch {}
         } else {
@@ -2352,7 +2352,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const seen = new Set(), G = [];
     games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
       const opp = norm(x.winner) === me ? x.loser : x.winner, win = norm(x.winner) === me;
-      const d = evOf(x) === DATA_EVENT ? (dr || []).find(d => d.div === x.div && d.stage === x.stage && d.game === x.game && pair(d.t1, d.t2) === pair(x.winner, x.loser)) : null;
+      const d = (dr || []).find(d => evOf(d) === evOf(x) && d.div === x.div && d.stage === x.stage && d.game === x.game && pair(d.t1, d.t2) === pair(x.winner, x.loser));
       const srow = (st || []).filter(r => r.div === x.div && r.stage === x.stage && r.game === x.game && evOf(r) === evOf(x));
       const mine1 = d && norm(d.t1) === me;
       const picks = d ? (mine1 ? d.p1 : d.p2) : srow.filter(r => norm(r.team) === me).map(r => r.champ).filter(c => c && c !== "Unknown");
@@ -2501,6 +2501,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Lower Finals" };
   let results = null, resultsAt = 0;
   async function loadResults() {
+    await loadArchive();
     if (results && Date.now() - resultsAt < 60000) return results;
     try {
       const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=${RESULTS_SHEET.sheet}`, { cache: "no-store" });
@@ -2704,6 +2705,35 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   ];
   const evHasData = ev => ev === "all" || ev === DATA_EVENT || PAST_STATS.some(x => x.event === ev);
   const evOf = x => x.event || DATA_EVENT;
+  // Finished events whose Results sheet tabs were reset: their games, stats, drafts and penalties are saved in data/*.json
+  // (no Discord, screenshot or drafter links; each game has a short id in link / msg). Read only once the event isn't DATA_EVENT.
+  const ARCHIVE_FILES = { "WTL Championship 2026": "data/wtl-championship-2026.json" };
+  const PAST_DRAFTS = [], PAST_PENS = [], ARCHIVE_STANDINGS = {};
+  // Final standings of an event's division: saved in the archive once the event isn't DATA_EVENT, else computed live.
+  // Returns { order: [{ t: { name, w, l }, label, note, players }], fin, teams } (teams: starters, like loadStatTeams).
+  async function eventStandings(ev, key, out, hold) {
+    if (ev !== DATA_EVENT) {
+      await loadArchive(); const S = (ARCHIVE_STANDINGS[ev] || {})[key];
+      if (!S) return { order: [], fin: null, teams: [] };
+      return { fin: S.fin, order: S.order.map(o => ({ t: { name: o.team, w: o.w, l: o.l }, label: o.label, note: o.note || "", players: o.players || [] })),
+        teams: S.order.map(o => ({ name: o.team, starters: (o.players || []).map(p => ({ role: p.role, raw: p.name, name: p.name })) })) };
+    }
+    const [r, teams] = await Promise.all([standingsOrder(key, out || 0, hold), loadStatTeams(key)]);
+    return { ...r, teams };
+  }
+  function loadArchive() { // may be called while the page script is still starting: wait a tick before reading the constants above
+    if (loadArchive.p) return loadArchive.p;
+    return (loadArchive.p = Promise.resolve().then(() => Promise.all(Object.entries(ARCHIVE_FILES).filter(([ev]) => ev !== DATA_EVENT).map(async ([ev, url]) => {
+      try {
+        const A = await (await fetch(url, { cache: "no-store" })).json(), event = A.event || ev;
+        (A.stats || []).forEach(x => PAST_STATS.push({ ...x, event, champ: !x.champ || x.champ.includes("?") ? "Unknown" : x.champ, win: /^(w|win|victory)/i.test(x.result || ""), shot: "" }));
+        (A.results || []).forEach(x => PAST_RESULTS.push({ ...x, event }));
+        (A.drafts || []).forEach(d => PAST_DRAFTS.push({ ...d, event, p1: splitChamps(d.p1), p2: splitChamps(d.p2), b1: splitChamps(d.b1), b2: splitChamps(d.b2), link: "" }));
+        (A.penalties || []).forEach(x => PAST_PENS.push({ ...x, event }));
+        if (A.standings) ARCHIVE_STANDINGS[event] = A.standings;
+      } catch {}
+    }))));
+  }
   // Games in the order they were played: older events first (HISTORY lists the newest first), then stage, then game number
   const STAGE_ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 };
   const evAge = x => { const i = HISTORY.findIndex(ev => ev.name === evOf(x)); return i < 0 ? -1 : i; };
@@ -2780,6 +2810,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const numOr = v => { const n = parseFloat(String(v || "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
   async function loadStats() {
+    await loadArchive();
     if (statRows && Date.now() - statsAt < 60000) return statRows;
     try {
       const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=Stats`, { cache: "no-store" });
@@ -2986,6 +3017,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       rows.push({ place, text: `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k} · ${t}` }); };
     for (const ev of HISTORY.filter(ev => (!evSel || evSel === "all" || ev.name === evSel))) for (const [k, d] of Object.entries(ev.divisions)) {
       [["1", d.winner], ["2", d.runnerUp], ["3", d.third], ...(d.others || []).map(t => [t.place || "", t])].forEach(([pl, t]) => { if (t && (t.players || []).some(x => ks.has(nameKey(x.name)))) push(ev, k, pl, t.team); });
+      if (ev.standings && ev.name !== DATA_EVENT && d.winner) {
+        try { const { order } = await eventStandings(ev.name, k), o = order.find(x => x.label !== "–" && x.players.some(p => ks.has(nameKey(p.name))));
+          if (o) push(ev, k, o.label, o.t.name); } catch {}
+      }
       if (ev.standings && ev.name === DATA_EVENT && k === dk && team && (d.winner || d.out)) {
         try { const { order } = await standingsOrder(k, d.winner ? 0 : d.out, d.hold), o = order.find(x => norm(x.t.name) === norm(team));
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
@@ -3006,13 +3041,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 }, rows = [], seen = new Set(), played = [];
     const pair = d => [norm(d.t1), norm(d.t2)].sort().join("|");
     p.games.forEach(x => {
-      const d = (dr || []).find(d => d.div === x.div && d.stage === x.stage && d.game === x.game && [norm(d.t1), norm(d.t2)].includes(norm(x.team)));
+      const d = (dr || []).find(d => evOf(d) === evOf(x) && d.div === x.div && d.stage === x.stage && d.game === x.game && [norm(d.t1), norm(d.t2)].includes(norm(x.team)));
       if (!d) return;
       // Fearless (5.3.1): champions picked in earlier games of the same series are out
-      const out = new Set((dr || []).filter(e => e.div === d.div && e.stage === d.stage && pair(e) === pair(d) && e.game < d.game).flatMap(e => [...e.p1, ...e.p2]).map(ckey));
+      const out = new Set((dr || []).filter(e => evOf(e) === evOf(d) && e.div === d.div && e.stage === d.stage && pair(e) === pair(d) && e.game < d.game).flatMap(e => [...e.p1, ...e.p2]).map(ckey));
       if (played.some(g => g.d === d)) return; played.push({ d, out });
       const mine1 = norm(d.t1) === norm(x.team), bans = mine1 ? d.b2 : d.b1, by = mine1 ? d.t2 : d.t1;
-      bans.filter(b => pool.has(ckey(b)) && !out.has(ckey(b))).forEach(b => { const id = `${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
+      bans.filter(b => pool.has(ckey(b)) && !out.has(ckey(b))).forEach(b => { const id = `${evOf(x)}|${x.div}|${x.stage}|${x.game}|${ckey(b)}`; if (seen.has(id)) return; seen.add(id); rows.push({ x, b, by }); });
     });
     const agg = new Map(); // champion -> { b, n, by: Map(team -> count) }
     rows.forEach(({ b, by }) => { const k = ckey(b); if (!agg.has(k)) agg.set(k, { b, n: 0, by: new Map() }); const a = agg.get(k); a.n++; a.by.set(by, (a.by.get(by) || 0) + 1); });
@@ -3170,6 +3205,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const ckey = n => String(n || "").toLowerCase().replace(/[^a-z]/g, "");
   const splitChamps = s => String(s || "").split(/[,;\n\/]/).map(x => x.trim()).filter(x => x && !x.includes("?"));
   async function loadDrafts() {
+    await loadArchive();
     if (drafts && Date.now() - draftsAt < 60000) return drafts;
     try {
       const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=Drafts`, { cache: "no-store" });
@@ -3178,8 +3214,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       drafts = /^\s*<|google\.visualization/i.test(t) ? [] : parseCsv(t).slice(1).map(c => ({ div: (c[0] || "").trim(), stage: (c[1] || "").trim(), game: +c[2] || 0,
         t1: (c[3] || "").trim(), t2: (c[4] || "").trim(), p1: splitChamps(c[5]), p2: splitChamps(c[6]), b1: splitChamps(c[7]), b2: splitChamps(c[8]), link: (c[9] || "").trim() }))
         .filter(d => d.div && d.t1 && d.t2 && d.game);
+      drafts = drafts.concat(PAST_DRAFTS);
       draftsAt = Date.now();
-    } catch { drafts = drafts || []; }
+    } catch { drafts = drafts || PAST_DRAFTS.slice(); }
     return drafts;
   }
   // Data Dragon champion ids for the square icons (names that don't map by just removing spaces and punctuation)
@@ -3195,11 +3232,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function champGames(key, results, stats, drafts) {
     const inScope = d => key === "all" ? !!PLAYING[d] : d === key;
     const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
-    const gid = (div, stage, a, b, g) => `${div}|${stage}|${pair(a, b)}|${g}`;
+    const gid = (ev, div, stage, a, b, g) => `${ev}|${div}|${stage}|${pair(a, b)}|${g}`;
     const games = new Map(), byMsg = new Map();
     results.filter(x => inScope(x.div)).forEach(x => {
-      const g = { div: x.div, stage: x.stage, n: x.game, series: `${x.div}|${x.stage}|${pair(x.winner, x.loser)}`, winner: norm(x.winner), picks: new Map(), bans: [], first: null, drafted: false };
-      games.set(gid(x.div, x.stage, x.winner, x.loser, x.game), g);
+      const g = { div: x.div, stage: x.stage, n: x.game, series: `${evOf(x)}|${x.div}|${x.stage}|${pair(x.winner, x.loser)}`, winner: norm(x.winner), picks: new Map(), bans: [], first: null, drafted: false };
+      games.set(gid(evOf(x), x.div, x.stage, x.winner, x.loser, x.game), g);
       if (x.link) byMsg.set(x.link, g);
     });
     stats.filter(x => inScope(x.div) && x.champ !== "Unknown").forEach(x => {
@@ -3207,7 +3244,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const k = ckey(x.champ); if (!g.picks.has(k)) g.picks.set(k, { name: x.champ, win: x.win });
     });
     drafts.filter(d => inScope(d.div)).forEach(d => {
-      const g = games.get(gid(d.div, d.stage, d.t1, d.t2, d.game)); if (!g) return;
+      const g = games.get(gid(evOf(d), d.div, d.stage, d.t1, d.t2, d.game)); if (!g) return;
       [[d.p1, d.t1], [d.p2, d.t2]].forEach(([list, team]) => list.forEach(c => { const k = ckey(c); if (!g.picks.has(k)) g.picks.set(k, { name: c, win: norm(team) === g.winner }); }));
       g.bans = [...d.b1, ...d.b2]; g.first = d.p1[0] ? ckey(d.p1[0]) : null; g.drafted = true;
     });
@@ -3286,7 +3323,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const forEvent = () => {
       if (!raw) return;
       const ev = champEvent, inEv = x => ev === "all" || evOf(x) === ev;
-      const res = [...raw.res.map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(inEv), st = raw.st.filter(inEv), dr = ev === "all" || ev === DATA_EVENT ? raw.dr : [];
+      const res = [...raw.res.map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(inEv), st = raw.st.filter(inEv), dr = raw.dr.filter(inEv);
       games = champGames(key, res, st, dr); champList = champTable(games); champCtx = { key, label, res, st, dr, drafted: games.some(g => g.drafted) };
     };
     if (results && statRows && drafts) build(results, statRows, drafts);
@@ -3550,9 +3587,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // A finished event with computed standings, laid out like the past events: podium at the top, then every team's
   // roster in final order (champion and runner-up from HISTORY, the rest from the roster sheets' starters)
-  async function histFinished(key, d) {
+  async function histFinished(key, d, ev) {
     try {
-      const [{ order, fin }, teams] = await Promise.all([standingsOrder(key, 0), loadStatTeams(key)]);
+      const { order, fin, teams } = await eventStandings(ev || DATA_EVENT, key);
       const pod = hdlg.querySelector("#histPod"), rest = hdlg.querySelector("#histRest"); if (!pod || !rest) return;
       pod.innerHTML = standingsHtml(order, fin, true);
       const shown = new Set([d.winner, d.runnerUp, d.third].filter(Boolean).map(t => norm(t.team)));
@@ -3579,7 +3616,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         ${ev.standings && d.winner ? `<div id="histRest"></div>` : ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
     if (ev.standings && d.winner) hdlg.querySelector(".tdlg-body").insertAdjacentHTML("afterbegin", `<div id="histPod"></div>`);
     histMono(hdlg);
-    if (ev.standings && d.winner) histFinished(b.dataset.d, d);
+    if (ev.standings && d.winner) histFinished(b.dataset.d, d, ev.name);
     else if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out, d.hold).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
     hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     hdlg.showModal();
