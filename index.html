@@ -617,6 +617,10 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .pd-acct { display: block; margin-top: 2px; font: 500 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .tstats .ptiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .tstats .ptiles + .pdlg-h, .tstats .pdlg-h { margin-top: 24px; }
+.pwr .fs-team .rteam-logo, .pwr .fs-team .rteam-mono { width: 26px; height: 26px; font-size: 10px; }
+.pwr .pwr-div { white-space: nowrap; }
+.pwr td .pwr-r { font: 700 18px var(--font-display); color: #fff; }
+.pwr tbody tr:nth-child(-n+3) .pwr-r { color: var(--magenta, #FF60FF); }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -703,12 +707,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1" data-tab="history"><span class="k">B</span>WTL History</button>
     <button type="button" role="tab" id="tab-slope" aria-controls="slope" aria-selected="false" tabindex="-1" data-tab="slope"><span class="k">C</span>SLOPE</button>
     <button type="button" role="tab" id="tab-roster" aria-controls="roster" aria-selected="false" tabindex="-1" data-tab="roster"><span class="k">D</span>Roster</button>
-    <button type="button" role="tab" id="tab-standings" aria-controls="standings" aria-selected="false" tabindex="-1" data-tab="standings"><span class="k">E</span>Standings</button>
-    <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">F</span>Schedule</button>
-    <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">G</span>Stats</button>
-    <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">H</span>Champions</button>
-    <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">I</span>Player Portal</button>
-    <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">J</span>Free Agent Market</button>
+    <button type="button" role="tab" id="tab-power" aria-controls="power" aria-selected="false" tabindex="-1" data-tab="power"><span class="k">E</span>Power Rankings</button>
+    <button type="button" role="tab" id="tab-standings" aria-controls="standings" aria-selected="false" tabindex="-1" data-tab="standings"><span class="k">F</span>Standings</button>
+    <button type="button" role="tab" id="tab-schedule" aria-controls="schedule" aria-selected="false" tabindex="-1" data-tab="schedule"><span class="k">G</span>Schedule</button>
+    <button type="button" role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1" data-tab="stats"><span class="k">H</span>Stats</button>
+    <button type="button" role="tab" id="tab-champions" aria-controls="champions" aria-selected="false" tabindex="-1" data-tab="champions"><span class="k">I</span>Champions</button>
+    <button type="button" role="tab" id="tab-requests" aria-controls="requests" aria-selected="false" tabindex="-1" data-tab="requests"><span class="k">J</span>Player Portal</button>
+    <button type="button" role="tab" id="tab-freeagents" aria-controls="freeagents" aria-selected="false" tabindex="-1" data-tab="freeagents"><span class="k">K</span>Free Agent Market</button>
   </div>
   </div>
 </nav>
@@ -1164,10 +1169,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <dialog id="teamDlg" class="tdlg" aria-labelledby="tdlgTitle"></dialog>
   </div>
 </section>
-<section class="band" id="standings" role="tabpanel" aria-labelledby="tab-standings" tabindex="-1" hidden>
+<section class="band" id="power" role="tabpanel" aria-labelledby="tab-power" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
       <div class="eyebrow">Section E</div>
+      <h2>Power Rankings</h2>
+    </div>
+    <p class="hint" id="powerMeta" aria-live="polite"></p>
+    <div id="powerBox"></div>
+  </div>
+</section>
+
+<section class="band" id="standings" role="tabpanel" aria-labelledby="tab-standings" tabindex="-1" hidden>
+  <div class="wrap">
+    <div class="band-head">
+      <div class="eyebrow">Section F</div>
       <h2>Standings</h2>
       <p>Swiss stage standings for each division, from the results reported in Discord. Teams are seeded by the tie breakers of rule <a href="#r5-6">5.6</a>: series wins, then game difference, head-to-head and opponents’ total wins. The top 4 seeds go to the <a href="#r6-2">semi-finals</a>.</p>
     </div>
@@ -1179,7 +1195,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section F</div>
+      <div class="eyebrow">Section G</div>
       <h2>Schedule</h2>
       <p>Matchups for each division. Week 1 is drawn; from week 2, teams play teams on the same record (rule <a href="#r6-1">6.1</a>). The top 4 seeds go to the <a href="#r6-2">semi-finals</a> (ties broken by rule <a href="#r5-6">5.6</a>), and the two winners meet in the <a href="#r6-3">finals</a>.</p>
     </div>
@@ -1191,7 +1207,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section G</div>
+      <div class="eyebrow">Section H</div>
       <h2>Stats</h2>
     </div>
     <div class="seg-row" id="statsTabs" aria-label="Division"></div>
@@ -1205,7 +1221,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="champions" role="tabpanel" aria-labelledby="tab-champions" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section H</div>
+      <div class="eyebrow">Section I</div>
       <h2>Champions</h2>
     </div>
     <div class="seg-row" id="champTabs" aria-label="Division"></div>
@@ -1218,7 +1234,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="requests" role="tabpanel" aria-labelledby="tab-requests" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section I</div>
+      <div class="eyebrow">Section J</div>
       <h2>Player Portal</h2>
       <p>Sign in with Google to manage your WTL profile: report a Riot ID change or a new account, apply for upcoming events, link your Google account to your roster spot and handle team transactions. A league admin reviews every request; once it's approved, the website updates on its own.</p>
     </div>
@@ -1248,7 +1264,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 <section class="band" id="freeagents" role="tabpanel" aria-labelledby="tab-freeagents" tabindex="-1" hidden>
   <div class="wrap">
     <div class="band-head">
-      <div class="eyebrow">Section J</div>
+      <div class="eyebrow">Section K</div>
       <h2>Free Agent Market</h2>
     </div>
     <div class="seg-row" id="faSubs" aria-label="Free agents"><button type="button" class="seg" data-fs="players" aria-pressed="true">Players</button><button type="button" class="seg" data-fs="log" aria-pressed="false">Log</button></div>
@@ -1887,6 +1903,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // While any team hasn't finished its 3 Swiss rounds (series + byes), no place in that division is final.
   // out: N (live event, no winner yet) = the bottom N teams are final; the card opens the standings with them filled in.
   // third: { team, now?, players } = third place (bronze cup), from the optional Lower Finals (third-place match); shown like the runner-up.
+  // sep: true = not the same team as today's team of that name (kept apart in team history and Power Rankings).
   // logo: "<file slug>" picks another logo file for a team (e.g. "none" = initials only when its old name now belongs to another team).
   // others: [{ place, tied?, team, players }] = 4th place and below (names only); with third, the dialog opens with a podium.
   //   Without place: a team that took part, not ranked ("Participant"; player History shows "– Participant · …").
@@ -1951,7 +1968,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "Top", name: "Skbonesin" }, { role: "Jungle", name: "FluffyPlays" }, { role: "Mid", name: "Captain Danger" }, { role: "ADC", name: "Hollywood" }, { role: "Support", name: "heavens" }] },
         // 4th, then the other teams (Participant, no ranking); sign-up form rosters, first account listed
         others: [
-        { place: "4", team: "Let it Ride", logo: "none", players: [
+        { place: "4", team: "Let it Ride", logo: "none", sep: true, players: [
           { role: "Top", name: "Sustorm" }, { role: "Jungle", name: "AAce133" }, { role: "Mid", name: "breadinfrench" }, { role: "ADC", name: "floral print" }, { role: "Support", name: "opsec demon" }] },
         { team: "I like BBC, but not the news!", players: [
           { role: "Top", name: "Broconut" }, { role: "Jungle", name: "theus" }, { role: "Mid", name: "QnV" }, { role: "ADC", name: "noodledaddy" }, { role: "Support", name: "Angel Star Child" }] },
@@ -2150,7 +2167,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Team details "History": the team's finishes at past WTL events (HISTORY, matched on the name then or now), champions first
   function teamHistory(name, extra = []) { // extra: finishes computed from results (events with standings), e.g. "Tied 3rd · …"
     const n = norm(name); if (!n) return "";
-    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [...extra];
+    const is = t => t && !t.sep && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [...extra];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`;
       if (is(d.winner)) gold.push(`Champions · ${at}`);
@@ -2227,32 +2244,72 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // Team rating (0-100): the team's historical performance. 50% average finish (1st = 100, last = 0 in each event it was
   // ranked in) + 30% games won across every event + 20% experience (events played ÷ events held so far). Roster strength: average player rating of the starters this event.
-  async function teamRating(team, key, games) {
-    const me = norm(team), finishes = [];
-    for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
-      const isT = t => t && (norm(t.team) === me || norm(t.now) === me);
-      if (ev.standings) {
-        if (!d.winner || k !== key || ev.name !== DATA_EVENT) continue;
-        try { const { order } = await standingsOrder(k, 0), o = order.find(x => norm(x.t.name) === me);
-          if (o && o.label !== "–") finishes.push({ ev: ev.name, place: o.label === "3–4" ? 3.5 : +o.label, of: order.length }); } catch {}
-      } else {
-        const list = [[1, d.winner], [2, d.runnerUp], [3, d.third], ...(d.others || []).map(t => [t.place ? +t.place : null, t])].filter(([, t]) => t);
-        const hit = list.find(([, t]) => isT(t)); if (!hit || !hit[0]) continue;
-        const tied = list.filter(([pl]) => pl === hit[0]).length;
-        finishes.push({ ev: ev.name, place: hit[0] + (tied - 1) / 2, of: list.length });
+  // Team rating for every team that has played a WTL event (past names follow "now"), shared by the team card and the
+  // Power Rankings tab. Teams marked sep in HISTORY stay apart from today's team of the same name.
+  let powerP = null;
+  function powerData() {
+    if (powerP) return powerP;
+    powerP = (async () => {
+      const held = Math.max(1, HISTORY.filter(ev => !ev.live).length), T = new Map();
+      const get = (id, name, div, logo) => { if (!T.has(id)) T.set(id, { id, name, logo: logo || name, divs: new Map(), finishes: [], titles: [], g: new Map() }); const t = T.get(id); if (div) t.divs.set(div, true); return t; };
+      const idOf = t => t.sep ? `${norm(t.team)}|${t.team}|sep` : norm(t.now || t.team);
+      const nameIdx = new Map(); // past name -> id (for past results)
+      for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
+        if (ev.standings) {
+          if (!d.winner) continue;
+          try { const { order } = await standingsOrder(k, 0);
+            order.forEach(o => { if (o.label === "–") return; const t = get(norm(o.t.name), o.t.name, k);
+              t.finishes.push({ ev: ev.name, div: k, place: o.label === "3–4" ? 3.5 : +o.label, of: order.length }); }); } catch {}
+        } else {
+          const list = [[1, d.winner], [2, d.runnerUp], [3, d.third], ...(d.others || []).map(t => [t.place ? +t.place : null, t])].filter(([, t]) => t);
+          list.forEach(([pl, e]) => { const id = idOf(e), t = get(id, e.sep ? e.team : (e.now || e.team), k, e.logo === "none" ? "none" : (e.now || e.team)); nameIdx.set(norm(e.team), id);
+            if (!pl) return; const tied = list.filter(([x]) => x === pl).length; t.finishes.push({ ev: ev.name, div: k, place: pl + (tied - 1) / 2, of: list.length }); });
+        }
       }
-    }
-    const seen = new Set(), g = games.filter(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${[norm(x.winner), norm(x.loser)].sort().join("|")}`; return !seen.has(id) && seen.add(id); });
-    const wr = g.length ? g.filter(x => norm(x.winner) === me).length / g.length : null;
-    const fin = finishes.length ? finishes.reduce((s, f) => s + (f.of > 1 ? (f.of - f.place) / (f.of - 1) : 1), 0) / finishes.length : null;
-    // Experience: events played ÷ events held so far, an edge for teams that have played more events
-    const held = Math.max(1, HISTORY.filter(ev => !ev.live).length), exp = Math.min(1, finishes.length / held);
-    const parts = [[0.5, fin], [0.3, wr], [0.2, finishes.length || wr != null ? exp : null]].filter(([, v]) => v != null);
-    const wsum = parts.reduce((a, [w]) => a + w, 0);
-    const rating = parts.length ? Math.round(100 * parts.reduce((a, [w, v]) => a + w * v, 0) / wsum) : null;
-    const sub = [finishes.length ? `${finishes.length} of ${held} event${held === 1 ? "" : "s"}` : "", wr == null ? "" : `${Math.round(wr * 100)}% won`].filter(Boolean).join(" · ") || "no record yet";
-    const tip = `Historical performance: 50% average finish (1st = 100, last = 0 in each event played), 30% games won in every event, 20% experience (events played ÷ ${held} events held so far).${finishes.length ? " Finishes: " + finishes.map(f => `${f.ev} ${f.place === 3.5 ? "tied 3rd" : ordinal(String(f.place))} of ${f.of}`).join(", ") + "." : ""}`;
-    return { rating, sub, tip };
+      const res = await loadResults().catch(() => []), seen = new Set();
+      [...res.map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].forEach(x => {
+        const id = `${evOf(x)}|${x.div}|${x.stage}|${x.game}|${[norm(x.winner), norm(x.loser)].sort().join("|")}`; if (seen.has(id)) return; seen.add(id);
+        const tid = n => evOf(x) === DATA_EVENT ? norm(n) : (nameIdx.get(norm(n)) || norm(n));
+        [[x.winner, 1], [x.loser, 0]].forEach(([n, w]) => { const t = get(tid(n), n, x.div); const r = t.g.get(evOf(x)) || [0, 0]; r[w ? 0 : 1]++; t.g.set(evOf(x), r); });
+      });
+      T.forEach(t => {
+        let w = 0, l = 0; t.g.forEach(([a, b]) => { w += a; l += b; });
+        const wr = w + l ? w / (w + l) : null, f = t.finishes;
+        const fin = f.length ? f.reduce((s, x) => s + (x.of > 1 ? (x.of - x.place) / (x.of - 1) : 1), 0) / f.length : null;
+        const evs = new Set([...f.map(x => x.ev), ...t.g.keys()]).size, exp = Math.min(1, evs / held);
+        const parts = [[0.5, fin], [0.3, wr], [0.2, evs ? exp : null]].filter(([, v]) => v != null), ws = parts.reduce((a, [x]) => a + x, 0);
+        Object.assign(t, { w, l, wr, fin, evs, held, rating: parts.length && (fin != null || wr != null) ? Math.round(100 * parts.reduce((a, [x, v]) => a + x * v, 0) / ws) : null,
+          best: f.length ? Math.min(...f.map(x => x.place)) : null });
+        t.sub = [evs ? `${evs} of ${held} event${held === 1 ? "" : "s"}` : "", wr == null ? "" : `${Math.round(wr * 100)}% won`].filter(Boolean).join(" · ") || "no record yet";
+        t.tip = `Historical performance: 50% average finish (1st = 100, last = 0 in each event played), 30% games won in every event, 20% experience (events played ÷ ${held} events held so far).${f.length ? " Finishes: " + f.map(x => `${x.ev} ${x.place === 3.5 ? "tied 3rd" : ordinal(String(Math.round(x.place)))} of ${x.of}`).join(", ") + "." : ""}`;
+      });
+      return T;
+    })();
+    return powerP;
+  }
+  async function teamRating(team) {
+    try { const t = (await powerData()).get(norm(team)); if (t) return { rating: t.rating, sub: t.sub, tip: t.tip }; } catch {}
+    return { rating: null, sub: "no record yet", tip: "" };
+  }
+  async function renderPower() {
+    const box = $("powerBox"), meta = $("powerMeta");
+    if (!box.innerHTML) meta.textContent = "Loading Power Rankings…";
+    const T = await powerData(), rows = [...T.values()].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
+    meta.textContent = `${rows.length} teams from ${HISTORY.filter(ev => !ev.live).length} WTL events. Team rating: 50% average finish, 30% games won, 20% events played.`;
+    let rank = 0, prev = null;
+    box.innerHTML = `<div class="tablebox"><table class="data pwr"><thead><tr><th class="n">#</th><th>Team</th><th>Division</th><th class="n" title="50% average finish, 30% games won, 20% events played ÷ events held">Rating</th><th class="n">Events</th><th class="n">Avg finish</th><th class="n">Games</th><th class="n">Win rate</th><th>Best finish</th></tr></thead><tbody>${rows.map((t, i) => {
+      if (t.rating !== prev) { rank = i + 1; prev = t.rating; }
+      const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      const last = [...t.divs.keys()].pop(), bestF = t.finishes.slice().sort((a, b) => a.place - b.place)[0];
+      return `<tr title="${esc(t.tip)}"><td class="n"><b>${t.rating == null ? "–" : rank}</b></td>
+        <td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}">${esc(t.name)}${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></td>
+        <td class="wl-sm pwr-div">${esc(last && LEAGUES[last] ? LEAGUES[last].name.replace(/\s*·\s*Division\s*/, " D") : "")}</td>
+        <td class="n"><b class="pwr-r">${t.rating == null ? "—" : t.rating}</b></td>
+        <td class="n">${t.evs}</td><td class="n">${t.fin == null ? "—" : Math.round(t.fin * 100)}</td>
+        <td class="n">${t.w + t.l ? `${t.w}–${t.l}` : "—"}</td><td class="n">${t.wr == null ? "—" : `${Math.round(t.wr * 100)}%`}</td>
+        <td class="wl-sm">${bestF ? `${bestF.place === 3.5 ? "Tied 3rd" : ordinal(String(Math.round(bestF.place)))} · ${esc(bestF.ev)}` : "—"}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+    box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => { const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d); }, { once: true }));
   }
   const strengthCache = {};
   async function rosterStrength(team, key) {
@@ -2280,7 +2337,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const allGames = everyRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
     const allRes = everyRes.filter(inEv);
     const games = allRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
-    const [tr, rs] = await Promise.all([teamRating(team, key, allGames), rosterStrength(team, key)]);
+    const [tr, rs] = await Promise.all([teamRating(team), rosterStrength(team, key)]);
     const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
     const seen = new Set(), G = [];
     games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
@@ -4356,7 +4413,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
 
   // ---------- Tabs ----------
-  const TABS = ["rules", "history", "slope", "roster", "standings", "schedule", "stats", "champions", "requests", "freeagents"];
+  const TABS = ["rules", "history", "slope", "roster", "power", "standings", "schedule", "stats", "champions", "requests", "freeagents"];
   // Sub-tabs inside a tab (SLOPE: How it works | Calculator; Requests: IGN change / New account | Applications)
   function showSub(id) {
     const el = $(id), sec = el && el.closest('[role="tabpanel"]'); if (!sec) return;
@@ -4378,6 +4435,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     store.set("wtl-tab", id);
     if (id === "roster") loadRoster();
     if (id === "standings") renderStandings();
+    if (id === "power") renderPower();
     if (id === "schedule") renderSchedule();
     if (id === "stats") renderStats();
     if (id === "champions") renderChampions();
