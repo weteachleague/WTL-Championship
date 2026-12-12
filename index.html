@@ -105,6 +105,8 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .req-st.denied { background: var(--bad-soft); color: var(--bad); }
 .req-flag { color: var(--warn); font-size: 13px; }
 #reqAdmin, #appsAdmin, #linkAdmin { margin-top: 32px; }
+.bl-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 12px; }
+.bl-add .lab { flex: 1 1 180px; margin: 0; }
 .apps-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--soft); font-size: 14px; }
 .apps-admin-bar b { color: #fff; }
 .apps-inv { margin-bottom: 24px; }
@@ -2299,10 +2301,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const box = $("powerBox"), meta = $("powerMeta");
     if (!box.innerHTML) meta.textContent = "Loading Power Rankings…";
     const T = await powerData(), divOf = t => [...t.divs.keys()][0]; // HISTORY lists the newest event first
-    const order = Object.keys(LEAGUES).filter(k => [...T.values()].some(t => divOf(t) === k));
+    const ranked = [...T.values()].filter(t => t.rating != null); // teams with no finish and no games aren't ranked
+    const order = Object.keys(LEAGUES).filter(k => ranked.some(t => divOf(t) === k));
     if (!powerKey || !order.includes(powerKey)) powerKey = order[0];
     $("powerTabs").innerHTML = order.map(k => `<button type="button" class="seg" aria-pressed="${k === powerKey}" data-k="${k}">${esc(LEAGUES[k].name)}</button>`).join("");
-    const rows = [...T.values()].filter(t => divOf(t) === powerKey).sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
+    const rows = ranked.filter(t => divOf(t) === powerKey).sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
     meta.textContent = `${rows.length} teams whose latest WTL event was in ${LEAGUES[powerKey].name}. Team rating: 50% average finish, 30% games won, 20% events played.`;
     let rank = 0, prev = null;
     box.innerHTML = `<div class="tablebox"><table class="data pwr"><thead><tr><th class="n">#</th><th>Team</th><th class="n" title="50% average finish, 30% games won, 20% events played ÷ events held">Rating</th><th class="n">Events</th><th class="n">Avg finish</th><th class="n">Games</th><th class="n">Win rate</th><th>Best finish</th></tr></thead><tbody>${rows.map((t, i) => {
@@ -2716,7 +2719,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const evLabel = ev => ev === "all" ? "All events" : ev;
   const pickEvent = v => EVENT_TABS().some(([k]) => k === v) ? v : DATA_EVENT;
-  const statEvent = DATA_EVENT; // the Stats tab shows the current event only (past events: player cards and Champions)
+  let statEvent = "all"; // Global every time the page opens
   let champEvent = "all"; // Global every time the page opens
   const eventSegs = cur => EVENT_TABS().map(([k, label]) => `<button type="button" class="seg" aria-pressed="${k === cur}" data-ev="${esc(k)}">${esc(label)}</button>`).join("");
   // Leaderboard sort: click a stat header to rank by it (most to least); click it again for least to most.
@@ -2883,7 +2886,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     };
     drawStatsTable = () => {
       if (key !== statsKey) return;
-      $("statsEvents").innerHTML = "";
+      $("statsEvents").innerHTML = eventSegs(statEvent);
       if (!evHasData(statEvent)) {
         statPlayers = []; renderStatRoles();
         $("statsMeta").textContent = `${LEAGUES[key].name} · ${evLabel(statEvent)}`;
@@ -3150,7 +3153,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
   $("statsEvents").addEventListener("click", e => {
     const b = e.target.closest("[data-ev]"); if (!b) return;
-    drawStatsTable();
+    statEvent = b.dataset.ev; $("statsEvents").innerHTML = eventSegs(statEvent); drawStatsTable();
   });
   $("statsTabs").addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
@@ -3598,6 +3601,35 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   const isReqAdmin = u => !!(u && u.email && u.emailVerified && REQ_ADMINS.includes(u.email.toLowerCase()));
   const reqType = t => t === "rename" ? "Name change" : "New account";
+  // Blacklist: blocked/{id} in Firestore, private (admins read it; a signed-in user can only check blocked/uid-<their own uid>).
+  // Ids: uid-<Google account uid>, riot-<Riot ID, lower case, no spaces>, discord-<Discord username, lower case>.
+  // The rules refuse requests, applications, links, transactions and names from a blocked Google account or Discord username;
+  // the admin queues flag (and can't approve) applications that list a blocked Riot ID.
+  const blockKey = (kind, v) => `${kind}-${kind === "uid" ? String(v || "").trim() : norm(v).replace(kind === "riot" ? /\s+/g : /^$/, "")}`;
+  const BLOCK_KINDS = [["riot", "Riot ID"], ["discord", "Discord username"], ["uid", "Google account ID"]];
+  const BLOCK_MSG = `<div class="panel"><h3>Not available</h3><p class="hint" style="margin:0">This account can't take part in WTL events. If you think this is a mistake, contact WTL staff.</p></div>`;
+  const blockedMe = new Map(); // uid -> Promise<bool>
+  function amBlocked() {
+    if (!reqUser || isReqAdmin(reqUser)) return Promise.resolve(false);
+    const uid = reqUser.uid;
+    if (!blockedMe.has(uid)) blockedMe.set(uid, (async () => { try { const f = await firebase(); return (await f.fs.getDoc(f.fs.doc(f.db, "blocked", blockKey("uid", uid)))).exists(); } catch { return false; } })());
+    return blockedMe.get(uid);
+  }
+  let blockP = null;
+  function loadBlocks(fresh) { // admins only: Map id -> { kind, value, player }
+    if (blockP && !fresh) return blockP;
+    blockP = (async () => { try { const f = await firebase(); return new Map((await f.fs.getDocs(f.fs.collection(f.db, "blocked"))).docs.map(d => [d.id, d.data()])); } catch { return new Map(); } })();
+    return blockP;
+  }
+  const opggNames = url => String(url || "").split(/,\s*/).flatMap(u => (opggAccounts(u) || { names: [] }).names);
+  // The blacklist entry a player matches (Google account, Discord or any listed Riot ID), or null
+  function blockHit(B, { uid, discord, riots }) {
+    if (!B || !B.size) return null;
+    const ids = [uid && blockKey("uid", uid), discord && blockKey("discord", discord), ...(riots || []).filter(Boolean).map(r => blockKey("riot", r))].filter(Boolean);
+    for (const id of ids) if (B.has(id)) return B.get(id);
+    return null;
+  }
+  const blockBadge = hit => hit ? `<span class="req-st denied" title="On the WTL blacklist (private)">Blacklisted${hit.player ? `: ${esc(hit.player)}` : ""}</span>` : "";
   const reqWhen = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : ""; };
   async function renderRequests() {
     const auth = $("reqAuth"), box = $("reqBox");
@@ -3632,6 +3664,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function drawReqForm() {
     const box = $("reqBox");
     if (!reqUser) { box.innerHTML = ""; return; }
+    if (await amBlocked()) { box.innerHTML = BLOCK_MSG; return; }
     if (!box.querySelector(".req-grid")) box.innerHTML = `<div class="req-grid"><form class="panel req-form" id="reqForm" autocomplete="off"></form><div class="panel"><h3>Your requests</h3><div id="reqMine"><p class="hint">Loading…</p></div></div></div>`;
     const F = reqForm; if (!F.div || !PLAYING[F.div]) F.div = Object.keys(PLAYING)[0];
     const form = $("reqForm");
@@ -3800,6 +3833,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     });
     const body = $("appsBody");
     if (!reqUser) { body.innerHTML = `<p class="hint">Sign in with Google (above) to apply.</p>`; }
+    else if (await amBlocked()) body.innerHTML = BLOCK_MSG;
     else if (appsSub === "player") await drawPlayerApp(body, pub);
     else await drawTeamApp(body, pub);
     if (admin) drawAppsAdmin(pub);
@@ -3897,12 +3931,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       catch { msg.className = "req-msg bad"; msg.textContent = "Couldn't save. Try again."; }
     });
   }
-  const appItem = (a, admin) => `<li class="req-item" data-id="${esc(a.uid || a.id || "")}">
-      <div class="req-top"><span class="req-st ${esc(a.status)}">${esc(a.status)}</span><b>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || a.discord)}</b><span>${esc(a.discord)} · ${esc(LEAGUES[a.div] ? LEAGUES[a.div].name : a.div)}</span></div>
+  const appItem = (a, admin, B) => { const hit = admin ? blockHit(B, { uid: a.uid || a.id, discord: a.discord, riots: opggNames(a.opgg) }) : null; return `<li class="req-item" data-id="${esc(a.uid || a.id || "")}">
+      <div class="req-top"><span class="req-st ${esc(a.status)}">${esc(a.status)}</span>${blockBadge(hit)}<b>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || a.discord)}</b><span>${esc(a.discord)} · ${esc(LEAGUES[a.div] ? LEAGUES[a.div].name : a.div)}</span></div>
       <div>Current ${esc(rankLabel(a.curTier, a.curDiv, a.curLp))} · Peak ${esc(rankLabel(a.peakTier, a.peakDiv, a.peakLp))} · Main <b>${esc(a.main)}</b>${(a.secondary || []).length ? ` · Secondary ${esc(a.secondary.join(", "))}` : ""} · WTL member: <b>${a.wtl === true ? "Yes" : a.wtl === false ? "No" : "not answered"}</b></div>
       <div class="req-meta"><a href="${esc(a.opgg)}" target="_blank" rel="noopener">OP.GG</a> · ${(opggAccounts(a.opgg) || { names: [] }).names.length} account(s)${admin ? ` · Google: ${esc(a.name ? `${a.name} (${a.email})` : a.email)}` : ""}${a.reason ? ` · Admin: ${esc(a.reason)}` : ""}</div>
-      ${admin && a.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-pa="approve">Approve</button><button type="button" class="btn ghost small" data-pa="deny">Deny</button></div>` : ""}
-    </li>`;
+      ${admin && a.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-pa="approve"${hit ? ' disabled title="Blacklisted players can\'t be approved"' : ""}>Approve</button><button type="button" class="btn ghost small" data-pa="deny">Deny</button>${hit ? `<span class="wl-sm">On the blacklist: deny this application.</span>` : ""}</div>` : ""}
+    </li>`; };
   async function drawTeamApp(body, pub) {
     const f = await firebase(), col = f.fs.collection(f.db, "teamApps");
     let mineT = [], invites = [];
@@ -3953,7 +3987,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       } catch { bad("The application couldn't be sent. Try again in a moment."); $("taSend").disabled = false; }
     });
   }
-  function teamItem(t, pub, mode) {
+  function teamItem(t, pub, mode, B) {
+    const hits = mode === "admin" ? [blockHit(B, { uid: t.uid, discord: t.captain }), ...(t.members || []).map(id => { const x = pub.faById.get(id); return blockHit(B, { uid: id, discord: x && x.discord, riots: x ? [x.riot, ...opggNames(x.opgg)] : [] }); })].filter(Boolean) : [];
     const nm = id => { const x = pub.faById.get(id); return x ? (x.riot || x.discord) : "(not a free agent any more)"; };
     const conf = id => t.confirms && t.confirms[id] === true ? `<span class="res-w">confirmed</span>` : t.confirms && t.confirms[id] === false ? `<span class="res-l">declined</span>` : `<span class="wl-sm">waiting</span>`;
     const all = (t.members || []).every(id => t.confirms && t.confirms[id] === true);
@@ -3966,7 +4001,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? L.tpe.join("–") : "?"})`} · from ${esc(t.email)}</div>` : ""}
       ${mode === "invite" && t.status === "pending" && mine !== true ? `<div class="req-act"><span>You've been added to this team.</span><button type="button" class="btn small" data-inv="yes">Accept</button><button type="button" class="btn ghost small" data-inv="no">Decline</button></div>` : ""}
       ${mode === "mine" && t.status === "pending" ? `<div class="req-act"><span class="wl-sm">${all ? "Everyone confirmed: waiting for an admin." : "Waiting for players to confirm."}</span><button type="button" class="btn ghost small" data-tw="1">Withdraw</button></div>` : ""}
-      ${mode === "admin" && t.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-ta="approve"${all ? "" : ' disabled title="Every player must confirm first"'}>Approve</button><button type="button" class="btn ghost small" data-ta="deny">Deny</button>${all ? "" : `<span class="wl-sm">Waiting for every player to confirm.</span>`}</div>` : ""}
+      ${hits.length ? `<div class="req-meta">${hits.map(blockBadge).join(" ")} This team includes a blacklisted player or captain: deny it.</div>` : ""}
+      ${mode === "admin" && t.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-ta="approve"${hits.length ? ' disabled title="Blacklisted players can\'t be approved"' : all ? "" : ' disabled title="Every player must confirm first"'}>Approve</button><button type="button" class="btn ghost small" data-ta="deny">Deny</button>${all ? "" : `<span class="wl-sm">Waiting for every player to confirm.</span>`}</div>` : ""}
     </li>`;
   }
   async function drawAppsAdmin(pub) {
@@ -3975,11 +4011,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     try {
       const f = await firebase();
       const [pa, ta] = await Promise.all([f.fs.getDocs(f.fs.collection(f.db, "playerApps")), f.fs.getDocs(f.fs.query(f.fs.collection(f.db, "teamApps"), f.fs.where("status", "==", "pending")))]);
-      const P = pa.docs.map(d => ({ id: d.id, ...d.data() })), T = ta.docs.map(d => ({ id: d.id, ...d.data() }));
+      const P = pa.docs.map(d => ({ id: d.id, ...d.data() })), T = ta.docs.map(d => ({ id: d.id, ...d.data() })), B = await loadBlocks(true);
       const pend = P.filter(a => a.status === "pending");
-      $("appsQueue").innerHTML = `<h4 class="pdlg-h">Player applications</h4>${pend.length ? `<ul class="req-list">${pend.map(a => appItem(a, true)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
-        <h4 class="pdlg-h" style="margin-top:22px">Team applications</h4>${T.length ? `<ul class="req-list">${T.map(t => teamItem(t, pub, "admin")).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+      $("appsQueue").innerHTML = `<h4 class="pdlg-h">Player applications</h4>${pend.length ? `<ul class="req-list">${pend.map(a => appItem(a, true, B)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+        <h4 class="pdlg-h" style="margin-top:22px">Team applications</h4>${T.length ? `<ul class="req-list">${T.map(t => teamItem(t, pub, "admin", B)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
+        <h4 class="pdlg-h" style="margin-top:22px">Blacklist (private: only admins see this)</h4>
+        ${B.size ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Player</th><th>Blocks</th><th>Value</th><th></th></tr></thead><tbody>${[...B].sort((x, y) => String(x[1].player).localeCompare(String(y[1].player))).map(([id, b]) => `<tr data-bid="${esc(id)}"><td>${esc(b.player || "")}</td><td>${esc((BLOCK_KINDS.find(([k]) => k === b.kind) || [, b.kind])[1])}</td><td>${esc(b.value || id)}</td><td><button type="button" class="linkbtn" data-bdel="1">Remove</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody is blacklisted.</p>`}
+        <form class="bl-add" id="blAdd" autocomplete="off"><label class="lab">Player<input type="text" id="blPlayer" maxlength="60" placeholder="Who this is" required></label>
+          <label class="lab">Blocks<select id="blKind">${BLOCK_KINDS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select></label>
+          <label class="lab">Value<input type="text" id="blValue" maxlength="80" placeholder="Name#Tag, Discord username or account ID" required></label>
+          <button type="submit" class="btn small">Add to blacklist</button></form>
+        <p class="hint">Add every account of a player: each Riot ID, their Discord username and, if known, their Google account ID (the ID column below). A blocked Google account or Discord username can't send anything; a blocked Riot ID is flagged here and can't be approved.</p>
         <h4 class="pdlg-h" style="margin-top:22px">Linked Google accounts</h4>${P.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Player</th><th>Discord</th><th>Google account</th><th>Status</th><th>ID</th></tr></thead><tbody>${P.map(a => `<tr><td>${esc((opggAccounts(a.opgg) || { names: [] }).names[0] || "")}</td><td>${esc(a.discord)}</td><td>${esc(a.email)}</td><td>${esc(a.status)}</td><td class="wl-sm">${esc(a.id)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No player applications yet.</p>`}`;
+      $("blAdd").addEventListener("submit", async e => {
+        e.preventDefault(); const kind = $("blKind").value, value = $("blValue").value.trim(), player = $("blPlayer").value.trim();
+        if (!value || !player) return; const id = blockKey(kind, value);
+        if (id.includes("/") || id.length < 6) { alert("That value can't be used."); return; }
+        try { await f.fs.setDoc(f.fs.doc(f.db, "blocked", id), { kind, value, player, addedAt: new Date().toISOString() }); drawAppsAdmin(pub); }
+        catch { alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+      });
+      $("appsQueue").querySelectorAll("[data-bdel]").forEach(b => b.addEventListener("click", async () => {
+        const id = b.closest("[data-bid]").dataset.bid; if (!confirm("Remove this entry from the blacklist?")) return;
+        try { await f.fs.deleteDoc(f.fs.doc(f.db, "blocked", id)); drawAppsAdmin(pub); } catch { alert("That didn't save. Try again."); }
+      }));
       $("appsQueue").querySelectorAll("[data-pa]").forEach(b => b.addEventListener("click", async () => {
         const a = P.find(x => x.id === b.closest("[data-id]").dataset.id); if (!a) return;
         const reason = b.dataset.pa === "deny" ? (prompt("Reason for denying (optional, shown to the player):") || "").slice(0, 300) : "";
@@ -4096,6 +4150,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function drawLink() {
     const box = $("linkBox"); if (!box) return;
     if (!reqUser) { box.innerHTML = `<p class="hint">Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
+    if (await amBlocked()) { box.innerHTML = BLOCK_MSG; return; }
     const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
     await loadPublic().catch(() => {});
@@ -4254,6 +4309,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     const body = $("txBody");
     if (!reqUser) { body.innerHTML = `<p class="hint">Sign in with Google (above) to make a transaction.</p>`; if (admin) drawTxAdmin(pub); return; }
+    if (await amBlocked()) { body.innerHTML = BLOCK_MSG; return; }
     const link = await myLink(), f = await firebase(), col = f.fs.collection(f.db, "transactions");
     let mine = [], offers = [];
     try { const [a, b] = await Promise.all([f.fs.getDocs(f.fs.query(col, f.fs.where("uid", "==", reqUser.uid))), f.fs.getDocs(f.fs.query(col, f.fs.where("fa", "==", reqUser.uid)))]);
