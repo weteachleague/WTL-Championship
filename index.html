@@ -3795,7 +3795,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       fa.forEach(f => { f.ev = ev.get(f.id) || null; });
       PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
       const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
-      return { fa, teams, moves: moves.sort((a, b) => String(a.at).localeCompare(String(b.at))), transfers, open: apps.open === true, faById: new Map(fa.map(f => [f.id, f])) };
+      return { fa, teams, moves: moves.sort((a, b) => String(a.at).localeCompare(String(b.at))), transfers, open: apps.open === true, teamOpen: apps.teams === true, faById: new Map(fa.map(f => [f.id, f])) };
     })();
     return pubP;
   }
@@ -3822,13 +3822,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function drawApps() {
     const box = $("appsBox"); if (!box) return;
     const pub = await loadPublic(), admin = isReqAdmin(reqUser);
-    if (!pub.open && !admin) { box.innerHTML = `<div class="st-empty">Closed</div>`; return; }
-    box.innerHTML = `${admin ? `<div class="apps-admin-bar"><span>Applications are <b>${pub.open ? "open" : "closed"}</b> to players${pub.open ? "" : " (you see the forms because you're the admin)"}.</span><button type="button" class="btn ghost small" id="appsToggle">${pub.open ? "Close applications" : "Open applications"}</button></div>` : ""}
-      <div class="seg-row roles" id="appsSubs" aria-label="Application type"><button type="button" class="seg" data-as="team" aria-pressed="${appsSub === "team"}">Team</button><button type="button" class="seg" data-as="player" aria-pressed="${appsSub === "player"}">Player</button></div>
+    // settings/apps: open = player applications, teams = team applications (each opened separately)
+    if (!pub.open && !pub.teamOpen && !admin) { box.innerHTML = `<div class="st-empty">Closed</div>`; return; }
+    if (!admin && !(appsSub === "team" ? pub.teamOpen : pub.open)) appsSub = pub.open ? "player" : "team";
+    box.innerHTML = `${admin ? `<div class="apps-admin-bar"><span>Player applications are <b>${pub.open ? "open" : "closed"}</b> · team applications are <b>${pub.teamOpen ? "open" : "closed"}</b>${pub.open && pub.teamOpen ? "" : " (you see every form because you're the admin)"}.</span><button type="button" class="btn ghost small" id="appsToggle">${pub.open ? "Close player applications" : "Open player applications"}</button><button type="button" class="btn ghost small" id="appsToggleT">${pub.teamOpen ? "Close team applications" : "Open team applications"}</button></div>` : ""}
+      <div class="seg-row roles" id="appsSubs" aria-label="Application type">${admin || pub.teamOpen ? `<button type="button" class="seg" data-as="team" aria-pressed="${appsSub === "team"}">Team</button>` : ""}${admin || pub.open ? `<button type="button" class="seg" data-as="player" aria-pressed="${appsSub === "player"}">Player</button>` : ""}</div>
       <div id="appsBody"></div>${admin ? `<div id="appsAdmin"></div>` : ""}`;
     $("appsSubs").addEventListener("click", e => { const b = e.target.closest("[data-as]"); if (!b) return; appsSub = b.dataset.as; store.set("wtl-apps-sub", appsSub); drawApps(); });
     if (admin) $("appsToggle").addEventListener("click", async () => {
-      const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "apps"), { open: !pub.open, updatedAt: new Date().toISOString() });
+      const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "apps"), { open: !pub.open, updatedAt: new Date().toISOString() }, { merge: true });
+      loadPublic(true); drawApps();
+    });
+    if (admin) $("appsToggleT").addEventListener("click", async () => {
+      const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "apps"), { teams: !pub.teamOpen, updatedAt: new Date().toISOString() }, { merge: true });
       loadPublic(true); drawApps();
     });
     const body = $("appsBody");
