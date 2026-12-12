@@ -615,6 +615,8 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .ack-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .lk-name-h { margin-top: 22px; }
 .pd-acct { display: block; margin-top: 2px; font: 500 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.tstats .ptiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.tstats .ptiles + .pdlg-h, .tstats .pdlg-h { margin-top: 24px; }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -2223,14 +2225,58 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     if (extra.length && el.isConnected) el.innerHTML = teamHistory(team, extra);
   }
+  // Team rating (0-100): the team's historical performance. 60% average finish (1st = 100, last = 0 in each event it was
+  // ranked in) + 40% games won across every event. Roster strength: average player rating of the starters this event.
+  async function teamRating(team, key, games) {
+    const me = norm(team), finishes = [];
+    for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
+      const isT = t => t && (norm(t.team) === me || norm(t.now) === me);
+      if (ev.standings) {
+        if (!d.winner || k !== key || ev.name !== DATA_EVENT) continue;
+        try { const { order } = await standingsOrder(k, 0), o = order.find(x => norm(x.t.name) === me);
+          if (o && o.label !== "–") finishes.push({ ev: ev.name, place: o.label === "3–4" ? 3.5 : +o.label, of: order.length }); } catch {}
+      } else {
+        const list = [[1, d.winner], [2, d.runnerUp], [3, d.third], ...(d.others || []).map(t => [t.place ? +t.place : null, t])].filter(([, t]) => t);
+        const hit = list.find(([, t]) => isT(t)); if (!hit || !hit[0]) continue;
+        const tied = list.filter(([pl]) => pl === hit[0]).length;
+        finishes.push({ ev: ev.name, place: hit[0] + (tied - 1) / 2, of: list.length });
+      }
+    }
+    const seen = new Set(), g = games.filter(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${[norm(x.winner), norm(x.loser)].sort().join("|")}`; return !seen.has(id) && seen.add(id); });
+    const wr = g.length ? g.filter(x => norm(x.winner) === me).length / g.length : null;
+    const fin = finishes.length ? finishes.reduce((s, f) => s + (f.of > 1 ? (f.of - f.place) / (f.of - 1) : 1), 0) / finishes.length : null;
+    const rating = fin == null && wr == null ? null : Math.round(100 * (fin == null ? wr : wr == null ? fin : 0.6 * fin + 0.4 * wr));
+    const sub = [finishes.length ? `${finishes.length} event${finishes.length === 1 ? "" : "s"}` : "", wr == null ? "" : `${Math.round(wr * 100)}% won`].filter(Boolean).join(" · ") || "no record yet";
+    const tip = `Historical performance: 60% average finish (1st = 100, last = 0 in each event), 40% games won in every event.${finishes.length ? " Finishes: " + finishes.map(f => `${f.ev} ${f.place === 3.5 ? "tied 3rd" : ordinal(String(f.place))} of ${f.of}`).join(", ") + "." : ""}`;
+    return { rating, sub, tip };
+  }
+  const strengthCache = {};
+  async function rosterStrength(team, key) {
+    if (!strengthCache[key]) strengthCache[key] = (async () => {
+      const [rows, teams] = await Promise.all([loadStats(), loadStatTeams(key)]);
+      const all = aggregate(rows.filter(x => x.div === key && evOf(x) === DATA_EVENT), teams).map(q => subsetPlayer(q, DATA_EVENT)), byRaw = new Map();
+      ["top", "jungle", "mid", "adc", "support"].forEach(role => {
+        const grp = all.filter(q => new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
+        rateStats(grp, role); grp.forEach(q => { if (q.rating != null && !String(q.role).toLowerCase().includes("sub")) byRaw.set(norm(q.raw || q.name), q.rating); });
+      });
+      const out = teams.filter(t => t.name).map(t => { const r = t.starters.filter(p => !p.vacant).map(p => byRaw.get(norm(p.raw || p.name))).filter(v => v != null);
+        return { name: t.name, avg: r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length) : null }; });
+      const ranked = out.filter(o => o.avg != null).sort((a, b) => b.avg - a.avg);
+      return new Map(out.map(o => [norm(o.name), { avg: o.avg, rank: ranked.indexOf(o) + 1, of: ranked.length }]));
+    })();
+    try { return (await strengthCache[key]).get(norm(team)) || { avg: null }; } catch { return { avg: null }; }
+  }
   async function fillTeamStats(root, team, key, ev) {
     const el = root.querySelector(".tstats"); if (!el || !team) return;
     root.querySelectorAll(".tst-ev [data-ev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ev === ev));
     let res = [], st = [], dr = [];
     try { [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]); } catch {}
     const inEv = x => ev === "all" || evOf(x) === ev, me = norm(team);
-    const allRes = [...(res || []).map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(x => x.div === key && inEv(x));
+    const everyRes = [...(res || []).map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(x => x.div === key);
+    const allGames = everyRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
+    const allRes = everyRes.filter(inEv);
     const games = allRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
+    const [tr, rs] = await Promise.all([teamRating(team, key, allGames), rosterStrength(team, key)]);
     const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
     const seen = new Set(), G = [];
     games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
@@ -2243,7 +2289,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const bansAgainst = d ? (mine1 ? d.b2 : d.b1) : [];
       const banned = new Set(d ? [...d.b1, ...d.b2].map(ckey) : []);
       G.push({ ev: evOf(x), stage: x.stage, game: x.game, pairId: pair(x.winner, x.loser), win, opp, picks, oppPicks, bansAgainst, banned, drafted: !!d }); });
-    if (!G.length) { el.innerHTML = `<p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
+    const topTiles = `
+        <div class="ptile" title="${esc(tr.tip)}"><div class="eyebrow">Team rating</div><b>${tr.rating == null ? "—" : tr.rating}</b><small>${esc(tr.sub)}</small></div>
+        <div class="ptile" title="Average player rating of the starters (this event), ranked against the other teams of the division"><div class="eyebrow">Roster strength</div><b>${rs.avg == null ? "—" : rs.avg}</b><small>${rs.avg == null ? "no rated starters yet" : `${ordinal(String(rs.rank))} of ${rs.of} in division`}</small></div>`;
+    if (!G.length) { el.innerHTML = `<div class="ptiles">${topTiles}</div><p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
     // fearless: champions out for a game = everything picked in earlier games of the same series
     G.forEach(g => { g.out = new Set(G.filter(h => h.ev === g.ev && h.stage === g.stage && h.pairId === g.pairId && h.game < g.game).flatMap(h => [...h.picks, ...h.oppPicks]).map(ckey)); });
     const wins = G.filter(g => g.win).length, losses = G.length - wins;
@@ -2261,7 +2310,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.prio - a.prio || b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
     const bans = [...banMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availD(k)), av: availD(k) })).sort((a, b) => b.n - a.n || b.prio - a.prio || a.c.localeCompare(b.c));
     const pct = v => `${Math.round(v * 100)}%`;
-    el.innerHTML = `<div class="ptiles">
+    el.innerHTML = `<div class="ptiles">${topTiles}
         <div class="ptile"><div class="eyebrow">Games</div><b>${wins}–${losses}</b><small>wins–losses</small></div>
         <div class="ptile"><div class="eyebrow">Win rate</div><b>${pct(wins / G.length)}</b><small>${G.length} game${G.length === 1 ? "" : "s"}</small></div>
         <div class="ptile"><div class="eyebrow">Series</div><b>${sw}–${sl}</b><small>won–lost</small></div>
