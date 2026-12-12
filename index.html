@@ -1971,7 +1971,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "Top", name: "Skbonesin" }, { role: "Jungle", name: "FluffyPlays" }, { role: "Mid", name: "Captain Danger" }, { role: "ADC", name: "Hollywood" }, { role: "Support", name: "heavens" }] },
         // 4th, then the other teams (Participant, no ranking); sign-up form rosters, first account listed
         others: [
-        { place: "4", team: "Let it Ride", logo: "none", sep: true, players: [
+        { place: "4", team: "Let it Ride", logo: "Let it Ride Fall Cup 2026", sep: true, players: [
           { role: "Top", name: "Sustorm" }, { role: "Jungle", name: "AAce133" }, { role: "Mid", name: "breadinfrench" }, { role: "ADC", name: "floral print" }, { role: "Support", name: "opsec demon" }] },
         { team: "I like BBC, but not the news!", players: [
           { role: "Top", name: "Broconut" }, { role: "Jungle", name: "theus" }, { role: "Mid", name: "QnV" }, { role: "ADC", name: "noodledaddy" }, { role: "Support", name: "Angel Star Child" }] },
@@ -2265,7 +2265,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
               t.finishes.push({ ev: ev.name, div: k, place: o.label === "3–4" ? 3.5 : +o.label, of: order.length }); }); } catch {}
         } else {
           const list = [[1, d.winner], [2, d.runnerUp], [3, d.third], ...(d.others || []).map(t => [t.place ? +t.place : null, t])].filter(([, t]) => t);
-          list.forEach(([pl, e]) => { const id = idOf(e), t = get(id, e.sep ? e.team : (e.now || e.team), k, e.logo === "none" ? "none" : (e.now || e.team)); nameIdx.set(norm(e.team), id);
+          list.forEach(([pl, e]) => { const id = idOf(e), t = get(id, e.sep ? e.team : (e.now || e.team), k, e.logo || (e.now || e.team)); nameIdx.set(norm(e.team), id);
             if (!pl) return; const tied = list.filter(([x]) => x === pl).length; t.finishes.push({ ev: ev.name, div: k, place: pl + (tied - 1) / 2, of: list.length }); });
         }
       }
