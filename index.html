@@ -2225,8 +2225,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     if (extra.length && el.isConnected) el.innerHTML = teamHistory(team, extra);
   }
-  // Team rating (0-100): the team's historical performance. 60% finishes (1st = 100, last = 0 in each event it was ranked
-  // in, averaged over its events + 1 so experience counts) + 40% games won across every event. Roster strength: average player rating of the starters this event.
+  // Team rating (0-100): the team's historical performance. 50% average finish (1st = 100, last = 0 in each event it was
+  // ranked in) + 30% games won across every event + 20% experience (events played ÷ events held so far). Roster strength: average player rating of the starters this event.
   async function teamRating(team, key, games) {
     const me = norm(team), finishes = [];
     for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
@@ -2244,12 +2244,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     const seen = new Set(), g = games.filter(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${[norm(x.winner), norm(x.loser)].sort().join("|")}`; return !seen.has(id) && seen.add(id); });
     const wr = g.length ? g.filter(x => norm(x.winner) === me).length / g.length : null;
-    // Experience counts: the finishes are averaged as if the team had one more event scored 0, so the same results over
-    // more events rate higher (1 event: half its finish; 2 events: two thirds; 3 events: three quarters…)
-    const fin = finishes.length ? finishes.reduce((s, f) => s + (f.of > 1 ? (f.of - f.place) / (f.of - 1) : 1), 0) / (finishes.length + 1) : null;
-    const rating = fin == null && wr == null ? null : Math.round(100 * (fin == null ? wr : wr == null ? fin : 0.6 * fin + 0.4 * wr));
-    const sub = [finishes.length ? `${finishes.length} event${finishes.length === 1 ? "" : "s"}` : "", wr == null ? "" : `${Math.round(wr * 100)}% won`].filter(Boolean).join(" · ") || "no record yet";
-    const tip = `Historical performance: 60% finishes (1st = 100, last = 0 in each event, averaged with one extra event at 0 so more events weigh more), 40% games won in every event.${finishes.length ? " Finishes: " + finishes.map(f => `${f.ev} ${f.place === 3.5 ? "tied 3rd" : ordinal(String(f.place))} of ${f.of}`).join(", ") + "." : ""}`;
+    const fin = finishes.length ? finishes.reduce((s, f) => s + (f.of > 1 ? (f.of - f.place) / (f.of - 1) : 1), 0) / finishes.length : null;
+    // Experience: events played ÷ events held so far, an edge for teams that have played more events
+    const held = Math.max(1, HISTORY.filter(ev => !ev.live).length), exp = Math.min(1, finishes.length / held);
+    const parts = [[0.5, fin], [0.3, wr], [0.2, finishes.length || wr != null ? exp : null]].filter(([, v]) => v != null);
+    const wsum = parts.reduce((a, [w]) => a + w, 0);
+    const rating = parts.length ? Math.round(100 * parts.reduce((a, [w, v]) => a + w * v, 0) / wsum) : null;
+    const sub = [finishes.length ? `${finishes.length} of ${held} event${held === 1 ? "" : "s"}` : "", wr == null ? "" : `${Math.round(wr * 100)}% won`].filter(Boolean).join(" · ") || "no record yet";
+    const tip = `Historical performance: 50% average finish (1st = 100, last = 0 in each event played), 30% games won in every event, 20% experience (events played ÷ ${held} events held so far).${finishes.length ? " Finishes: " + finishes.map(f => `${f.ev} ${f.place === 3.5 ? "tied 3rd" : ordinal(String(f.place))} of ${f.of}`).join(", ") + "." : ""}`;
     return { rating, sub, tip };
   }
   const strengthCache = {};
