@@ -3336,16 +3336,34 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (hold > 0) order.slice(-hold).forEach(o => { o.label = "–"; o.note = "Swiss match still to be played"; });
     return { order, fin };
   }
-  function standingsHtml(order, fin) {
+  function standingsHtml(order, fin, podiumOnly) {
     const logo = (t, cls) => { const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       return `<img class="rteam-logo ${cls || ""}" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(ini)}">`; };
     const step = (place, list) => list.length ? `<div class="pod pod${place}">${list.map(o => `<div class="pod-team">${logo(o.t, "pod-logo")}<span class="pod-name">${esc(o.t.name)}</span></div>`).join("")}
       <div class="pod-step"><span>${place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}</span></div></div>` : "";
     const podium = fin ? `<div class="podium">${step(2, order.filter(o => o.label === "2"))}${step(1, order.filter(o => o.label === "1"))}${step(3, order.filter(o => /^3/.test(o.label)))}</div>` : "";
+    if (podiumOnly) return podium;
     return `${podium}<div class="tablebox"><table class="data ptbl"><thead><tr><th class="n">Place</th><th>Team</th><th class="n">Swiss</th><th>Result</th></tr></thead><tbody>${order.map(({ t, note, label }) => {
       const initials = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       return `<tr><td class="n"><b>${label}</b></td><td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">${esc(t.name)}</span></td><td class="n">${t.w}–${t.l}</td><td class="wl-sm">${esc(note)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
+  }
+  // A finished event with computed standings, laid out like the past events: podium at the top, then every team's
+  // roster in final order (champion and runner-up from HISTORY, the rest from the roster sheets' starters)
+  async function histFinished(key, d) {
+    try {
+      const [{ order, fin }, teams] = await Promise.all([standingsOrder(key, 0), loadStatTeams(key)]);
+      const pod = hdlg.querySelector("#histPod"), rest = hdlg.querySelector("#histRest"); if (!pod || !rest) return;
+      pod.innerHTML = standingsHtml(order, fin, true);
+      const shown = new Set([d.winner, d.runnerUp, d.third].filter(Boolean).map(t => norm(t.team)));
+      rest.innerHTML = order.filter(o => !shown.has(norm(o.t.name)) && o.label !== "–").map(o => {
+        const t = teams.find(x => norm(x.name) === norm(o.t.name)), tied = o.label.includes("–");
+        const players = (t ? t.starters : []).filter(p => !p.vacant && (p.name || p.raw)).map(p => ({ role: p.role, name: (p.name || p.raw || "").split("#")[0] }));
+        return histTeam({ team: o.t.name, players, tied }, o.label.split("–")[0]);
+      }).join("");
+      const note = hdlg.querySelector(".pdlg-note"); if (note) rest.after(note);
+      histMono(hdlg);
+    } catch (err) { console.error(err); }
   }
   const hdlg = $("histDlg");
   let hdlgFrom = null;
@@ -3358,9 +3376,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
       <div class="tdlg-body">${!ev.standings && d.winner && d.third ? histPodium(d) : ""}${d.winner ? `${histTeam(d.winner, "win")}${d.runnerUp ? histTeam(d.runnerUp, "ru") : ""}${d.third ? histTeam(d.third, "third") : ""}${(d.others || []).map(t => histTeam(t, t.place)).join("")}
         <p class="hint pdlg-note">Best champion: chosen by each player. MVP: the winning team's best player.</p>` : ""}
-        ${ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
+        ${ev.standings && d.winner ? `<div id="histRest"></div>` : ev.standings ? `<h4 class="pdlg-h">Final standings</h4><div id="histFinal"><p class="hint">Loading…</p></div>` : ""}</div>`;
+    if (ev.standings && d.winner) hdlg.querySelector(".tdlg-body").insertAdjacentHTML("afterbegin", `<div id="histPod"></div>`);
     histMono(hdlg);
-    if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out, d.hold).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
+    if (ev.standings && d.winner) histFinished(b.dataset.d, d);
+    else if (ev.standings) finalStandings(b.dataset.d, d.winner ? 0 : d.out, d.hold).then(html => { const el = hdlg.querySelector("#histFinal"); if (el) { el.innerHTML = html; histMono(el); } });
     hdlg.querySelectorAll(".ch-ic img").forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
     hdlg.showModal();
   });
