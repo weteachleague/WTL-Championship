@@ -2720,7 +2720,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const evOf = x => x.event || DATA_EVENT;
   // Finished events whose Results sheet tabs were reset: their games, stats, drafts and penalties are saved in data/*.json
   // (no Discord, screenshot or drafter links; each game has a short id in link / msg). Read only once the event isn't DATA_EVENT.
-  const PAST_DRAFTS = [], PAST_PENS = [], ARCHIVE_STANDINGS = {}, ARCHIVE_SCHED = {};
+  const PAST_DRAFTS = [], PAST_PENS = [], ARCHIVE_STANDINGS = {}, ARCHIVE_SCHED = {}, ARCHIVE_ROSTERS = {}, ARCHIVE_LINKS = new Map();
   // Final standings of an event's division: saved in the archive once the event isn't DATA_EVENT, else computed live.
   // Returns { order: [{ t: { name, w, l }, label, note, players }], fin, teams } (teams: starters, like loadStatTeams).
   async function eventStandings(ev, key, out, hold) {
@@ -2743,6 +2743,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         (A.drafts || []).forEach(d => PAST_DRAFTS.push({ ...d, event, p1: splitChamps(d.p1), p2: splitChamps(d.p2), b1: splitChamps(d.b1), b2: splitChamps(d.b2), link: "" }));
         (A.penalties || []).forEach(x => PAST_PENS.push({ ...x, event }));
         if (A.standings) ARCHIVE_STANDINGS[event] = A.standings;
+        if (A.rosters) ARCHIVE_ROSTERS[event] = A.rosters;
+        Object.values(A.links || {}).forEach(m => Object.entries(m).forEach(([n, u]) => { if (!ARCHIVE_LINKS.has(norm(n))) ARCHIVE_LINKS.set(norm(n), u); }));
         if (A.schedule) ARCHIVE_SCHED[event] = { ...A.schedule, times: (A.schedule.times || []).map(x => ({ ...x, when: new Date(x.when) })) };
       } catch {}
     }))));
@@ -3074,6 +3076,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // OP.GG button for the player card, same style as the team card's multi-search link
   function playerOpgg(p) {
+    if (!p.url) p = { ...p, url: ARCHIVE_LINKS.get(norm(p.raw || p.name)) || ARCHIVE_LINKS.get(norm(p.name)) || "" };
     if (!p.url) return "";
     const m = p.url.match(/[?&]summoners=([^&]+)/), multi = /multisearch/i.test(p.url);
     const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
