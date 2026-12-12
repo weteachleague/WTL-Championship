@@ -2138,9 +2138,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       `<a class="ms-link" href="https://op.gg/lol/multisearch/${reg}?summoners=${encodeURIComponent(names.join(","))}" target="_blank" rel="noopener">OP.GG multi-search${many ? ` · ${reg.toUpperCase()}` : ""}<span class="ms-n">${names.length === 5 ? "5 starters" : `${names.length} starter${names.length === 1 ? "" : "s"}`}</span></a>`).join("")}</div>`;
   }
   // Team details "History": the team's finishes at past WTL events (HISTORY, matched on the name then or now), champions first
-  function teamHistory(name) {
+  function teamHistory(name, extra = []) { // extra: finishes computed from results (events with standings), e.g. "Tied 3rd · …"
     const n = norm(name); if (!n) return "";
-    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [];
+    const is = t => t && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [...extra];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`;
       if (is(d.winner)) gold.push(`Champions · ${at}`);
@@ -2195,13 +2195,26 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         </table></div>
         ${t.staff.length ? `<p class="hint">Staff: ${t.staff.map(p => `${esc(p.role)} ${who(p)}`).join(" · ")}</p>` : ""}
         <h4 class="pdlg-h">Stats</h4><div class="seg-row roles tst-ev" aria-label="Event">${eventSegs("all")}</div><div class="tstats" data-team="${esc(t.name || "")}"><p class="hint">Loading…</p></div>
-        <h4 class="pdlg-h">History</h4>${teamHistory(t.name)}
+        <h4 class="pdlg-h">History</h4><div class="thist" data-team="${esc(t.name || "")}">${teamHistory(t.name)}</div>
         <ul class="checks">${checks.join("")}</ul>
       </div>`;
   }
   // Team details "Stats": games, series and win rate, champions picked (with Prioscore = picked ÷ games where the champion
   // was still available) and champions banned against the team (Ban Prioscore), for one event or Global. Fearless (5.3.1):
   // champions picked earlier in a series are out for its later games. Picks and bans come from the drafts, else the Stats tab.
+  // Team details "History": adds this team's finish at events whose places are computed from results (standings: true),
+  // once that division is finished, unless HISTORY already lists it (champion, runner-up, third)
+  async function fillTeamHistory(root, team, key) {
+    const el = root.querySelector(".thist"); if (!el || !team) return;
+    const extra = [];
+    for (const ev of HISTORY.filter(ev => ev.standings && ev.name === DATA_EVENT)) {
+      const d = ev.divisions[key]; if (!d || !d.winner) continue;
+      if ([d.winner, d.runnerUp, d.third].some(t => t && norm(t.team) === norm(team))) continue;
+      try { const { order } = await standingsOrder(key, 0), o = order.find(x => norm(x.t.name) === norm(team));
+        if (o && o.label !== "–") extra.push(`${o.label === "3–4" ? "Tied 3rd" : `${ordinal(o.label)} place`} · ${ev.name} · ${LEAGUES[key] ? LEAGUES[key].name : key}`); } catch {}
+    }
+    if (extra.length && el.isConnected) el.innerHTML = teamHistory(team, extra);
+  }
   async function fillTeamStats(root, team, key, ev) {
     const el = root.querySelector(".tstats"); if (!el || !team) return;
     root.querySelectorAll(".tst-ev [data-ev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ev === ev));
@@ -2258,7 +2271,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
     }, { once: true }));
     dlg.showModal();
-    fillTeamStats(dlg, t.name, rosterKey, "all");
+    fillTeamStats(dlg, t.name, rosterKey, "all"); fillTeamHistory(dlg, t.name, rosterKey);
     if (reduceMotion() || !dlg.animate) return;
     const a = btn.closest(".rteam-card").getBoundingClientRect(), b = dlg.getBoundingClientRect();
     const dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
