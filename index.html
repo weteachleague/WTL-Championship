@@ -1175,6 +1175,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="eyebrow">Section E</div>
       <h2>Power Rankings</h2>
     </div>
+    <div class="seg-row" id="powerTabs" aria-label="Division"></div>
     <p class="hint" id="powerMeta" aria-live="polite"></p>
     <div id="powerBox"></div>
   </div>
@@ -2287,23 +2288,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     })();
     return powerP;
   }
+  $("powerTabs").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; powerKey = b.dataset.k; renderPower(); });
   async function teamRating(team) {
     try { const t = (await powerData()).get(norm(team)); if (t) return { rating: t.rating, sub: t.sub, tip: t.tip }; } catch {}
     return { rating: null, sub: "no record yet", tip: "" };
   }
+  // One ranking per division: a team is listed in the division it played in most recently
+  let powerKey = null;
   async function renderPower() {
     const box = $("powerBox"), meta = $("powerMeta");
     if (!box.innerHTML) meta.textContent = "Loading Power Rankings…";
-    const T = await powerData(), rows = [...T.values()].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
-    meta.textContent = `${rows.length} teams from ${HISTORY.filter(ev => !ev.live).length} WTL events. Team rating: 50% average finish, 30% games won, 20% events played.`;
+    const T = await powerData(), divOf = t => [...t.divs.keys()][0]; // HISTORY lists the newest event first
+    const order = Object.keys(LEAGUES).filter(k => [...T.values()].some(t => divOf(t) === k));
+    if (!powerKey || !order.includes(powerKey)) powerKey = order[0];
+    $("powerTabs").innerHTML = order.map(k => `<button type="button" class="seg" aria-pressed="${k === powerKey}" data-k="${k}">${esc(LEAGUES[k].name)}</button>`).join("");
+    const rows = [...T.values()].filter(t => divOf(t) === powerKey).sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
+    meta.textContent = `${rows.length} teams whose latest WTL event was in ${LEAGUES[powerKey].name}. Team rating: 50% average finish, 30% games won, 20% events played.`;
     let rank = 0, prev = null;
-    box.innerHTML = `<div class="tablebox"><table class="data pwr"><thead><tr><th class="n">#</th><th>Team</th><th>Division</th><th class="n" title="50% average finish, 30% games won, 20% events played ÷ events held">Rating</th><th class="n">Events</th><th class="n">Avg finish</th><th class="n">Games</th><th class="n">Win rate</th><th>Best finish</th></tr></thead><tbody>${rows.map((t, i) => {
+    box.innerHTML = `<div class="tablebox"><table class="data pwr"><thead><tr><th class="n">#</th><th>Team</th><th class="n" title="50% average finish, 30% games won, 20% events played ÷ events held">Rating</th><th class="n">Events</th><th class="n">Avg finish</th><th class="n">Games</th><th class="n">Win rate</th><th>Best finish</th></tr></thead><tbody>${rows.map((t, i) => {
       if (t.rating !== prev) { rank = i + 1; prev = t.rating; }
       const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-      const last = [...t.divs.keys()].pop(), bestF = t.finishes.slice().sort((a, b) => a.place - b.place)[0];
+      const bestF = t.finishes.slice().sort((a, b) => a.place - b.place)[0];
       return `<tr title="${esc(t.tip)}"><td class="n"><b>${t.rating == null ? "–" : rank}</b></td>
         <td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}">${esc(t.name)}${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></td>
-        <td class="wl-sm pwr-div">${esc(last && LEAGUES[last] ? LEAGUES[last].name.replace(/\s*·\s*Division\s*/, " D") : "")}</td>
         <td class="n"><b class="pwr-r">${t.rating == null ? "—" : t.rating}</b></td>
         <td class="n">${t.evs}</td><td class="n">${t.fin == null ? "—" : Math.round(t.fin * 100)}</td>
         <td class="n">${t.w + t.l ? `${t.w}–${t.l}` : "—"}</td><td class="n">${t.wr == null ? "—" : `${Math.round(t.wr * 100)}%`}</td>
