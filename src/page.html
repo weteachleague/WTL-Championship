@@ -1875,7 +1875,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
-    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: { na1: { out: 4 }, na2: {}, na3: { out: 4 }, eu1: { out: 2 } } },
+    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: {
+      // na1 final 2026-12-11: WTL Interviewees 3-2 Air Force Gaming (no Lower Finals played)
+      na1: { winner: { team: "WTL Interviewees", players: [
+          { role: "Top", name: "pieapple121", champ: "K'Sante" }, { role: "Jungle", name: "mallangmallang", champ: "Cho'Gath" },
+          { role: "Mid", name: "Velkoz Mid", champ: "Mel" }, { role: "ADC", name: "Danman96", champ: "Corki", mvp: true },
+          { role: "Support", name: "The Zodiarch", champ: "Rakan" }] },
+        runnerUp: { team: "Air Force Gaming", players: [
+          { role: "Top", name: "AdamThePancake" }, { role: "Jungle", name: "imp" }, { role: "Mid", name: "Was Doh" },
+          { role: "ADC", name: "kemcykemca" }, { role: "Support", name: "Shawtydonpla" }] } },
+      na2: {}, na3: { out: 4 }, eu1: { out: 2 } } },
     { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
       na1: { winner: { team: "Wire Dolves", players: [
           { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
