@@ -2241,7 +2241,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const picks = d ? (mine1 ? d.p1 : d.p2) : srow.filter(r => norm(r.team) === me).map(r => r.champ).filter(c => c && c !== "Unknown");
       const oppPicks = d ? (mine1 ? d.p2 : d.p1) : srow.filter(r => norm(r.team) === norm(opp)).map(r => r.champ).filter(c => c && c !== "Unknown");
       const bansAgainst = d ? (mine1 ? d.b2 : d.b1) : [];
-      G.push({ ev: evOf(x), stage: x.stage, game: x.game, pairId: pair(x.winner, x.loser), win, opp, picks, oppPicks, bansAgainst, drafted: !!d }); });
+      const banned = new Set(d ? [...d.b1, ...d.b2].map(ckey) : []);
+      G.push({ ev: evOf(x), stage: x.stage, game: x.game, pairId: pair(x.winner, x.loser), win, opp, picks, oppPicks, bansAgainst, banned, drafted: !!d }); });
     if (!G.length) { el.innerHTML = `<p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
     // fearless: champions out for a game = everything picked in earlier games of the same series
     G.forEach(g => { g.out = new Set(G.filter(h => h.ev === g.ev && h.stage === g.stage && h.pairId === g.pairId && h.game < g.game).flatMap(h => [...h.picks, ...h.oppPicks]).map(ckey)); });
@@ -2253,7 +2254,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       g.picks.forEach(c => { const k = ckey(c); const o = pickMap.get(k) || { c, n: 0, w: 0 }; o.n++; if (g.win) o.w++; pickMap.set(k, o); });
       g.bansAgainst.forEach(c => { const k = ckey(c); if (g.out.has(k)) return; const o = banMap.get(k) || { c, n: 0 }; o.n++; banMap.set(k, o); });
     });
-    const availOf = k => G.filter(g => !g.out.has(k)).length, availD = k => G.filter(g => g.drafted && !g.out.has(k)).length;
+    // Champion Prioscore: a champion is unavailable in a game if it was banned (either team) or picked earlier in the series
+    const availOf = k => G.filter(g => !g.out.has(k) && !g.banned.has(k)).length, availD = k => G.filter(g => g.drafted && !g.out.has(k)).length;
     const ver = ddVer || "", ic = c => `<span class="hch"><span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(c)}</span>`;
     const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
     const bans = [...banMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availD(k)), av: availD(k) })).sort((a, b) => b.n - a.n || b.prio - a.prio || a.c.localeCompare(b.c));
@@ -2263,7 +2265,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <div class="ptile"><div class="eyebrow">Win rate</div><b>${pct(wins / G.length)}</b><small>${G.length} game${G.length === 1 ? "" : "s"}</small></div>
         <div class="ptile"><div class="eyebrow">Series</div><b>${sw}–${sl}</b><small>won–lost</small></div>
       </div>
-      <h4 class="pdlg-h">Champions played</h4>${picks.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Games</th><th class="n">W–L</th><th class="n">Win rate</th><th class="n" title="Games picked ÷ games where the champion was available (not picked earlier in the series, fearless draft)">Champion Prioscore</th></tr></thead><tbody>${picks.map(o => `<tr><td>${ic(o.c)}</td><td class="n">${o.n}</td><td class="n">${o.w}–${o.n - o.w}</td><td class="n">${pct(o.w / o.n)}</td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No champions recorded yet.</p>`}
+      <h4 class="pdlg-h">Champions played</h4>${picks.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Games</th><th class="n">W–L</th><th class="n">Win rate</th><th class="n" title="Games picked ÷ games where the champion was available (not banned, and not picked earlier in the series: fearless draft)">Champion Prioscore</th></tr></thead><tbody>${picks.map(o => `<tr><td>${ic(o.c)}</td><td class="n">${o.n}</td><td class="n">${o.w}–${o.n - o.w}</td><td class="n">${pct(o.w / o.n)}</td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No champions recorded yet.</p>`}
       <h4 class="pdlg-h">Banned against</h4>${bans.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th class="n" title="Banned against this team ÷ drafted games where the champion was available">Ban Prioscore</th></tr></thead><tbody>${bans.map(o => `<tr><td>${ic(o.c)}</td><td class="n"><b>${o.n}</b></td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No drafts recorded${ev === "all" || ev === DATA_EVENT ? "" : " for this event"}.</p>`}`;
   }
   const dlg = $("teamDlg");
