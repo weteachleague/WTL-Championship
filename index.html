@@ -2169,18 +2169,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const who = p => { const inner = whoHtml(p);
       return (p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${inner}</button>` : inner) + (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name); };
-    const ROLE_STATUS = { on: "On-role", secondary: "Secondary role", off: "Off-role" };
-    const vars = e => {
-      if (!e) return "";
-      const u = e.a / e.z, q = qOfA(u), few = e.z < 200, bits = [
-        `Current <b>${esc(lpToRank(e.x))}</b>`,
-        `${few ? "Peak 2025–26" : "Peak 2026"} <b>${esc(lpToRank(e.y))}</b>`,
-        `<b>${e.z.toLocaleString("en-US")}</b> games${few ? " (under 200: peak used)" : ` (peak weight ${Math.round((150 / e.z + 0.25) * 100)}%)`}`,
-        `${esc(e.champ || "Main champion")} <b>${e.a.toLocaleString("en-US")}</b> (${Math.round(u * 100)}%${q > 0 ? `, one-trick q ${q.toFixed(2)}` : ""})`,
-        `<b>${ROLE_STATUS[e.b] || esc(e.b)}</b>`];
-      return `<div class="tdlg-vars">${bits.join('<span aria-hidden="true"> · </span>')}${e.date ? `<span class="tdlg-date"> · evaluated ${esc(e.date)}</span>` : ""}</div>`;
-    };
-    const row = (p, slot) => `<tr><td class="role">${esc(p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role)}</td><td class="who">${who(p)}${vars(p.ev)}</td><td class="slot">${slot}</td><td class="n sl">${p.ev ? `<span>${esc(lpToRank(p.ev.slope)).replace(" · ", '</span><i class="dot"> · </i><span>')}</span>` : "—"}</td><td class="n pt">${num(p) ?? (p.pts ? esc(p.pts) : "—")}<span class="pt-unit"> pts</span></td></tr>`;
+    const row = (p, slot) => `<tr><td class="role">${esc(p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role)}</td><td class="who">${who(p)}</td><td class="slot">${slot}</td><td class="n sl">${p.ev ? `<span>${esc(lpToRank(p.ev.slope)).replace(" · ", '</span><i class="dot"> · </i><span>')}</span>` : "—"}</td><td class="n pt">${num(p) ?? (p.pts ? esc(p.pts) : "—")}<span class="pt-unit"> pts</span></td></tr>`;
     const checks = [];
     const add = (ok, text) => checks.push(`<li><span class="tag ${ok ? "ok" : "warn"}">${ok ? "OK" : "Check"}</span><span>${text}</span></li>`);
     add(starters.length === 5, `Exactly 5 starters (${starters.length} listed)`);
@@ -2213,12 +2202,60 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <tbody>${starters.map(p => row(p, "Starter")).join("")}${mergeSubs(subs).map(p => row(p, "Sub")).join("")}</tbody>
         </table></div>
         ${t.staff.length ? `<p class="hint">Staff: ${t.staff.map(p => `${esc(p.role)} ${who(p)}`).join(" · ")}</p>` : ""}
+        <h4 class="pdlg-h">Stats</h4><div class="seg-row roles tst-ev" aria-label="Event">${eventSegs("all")}</div><div class="tstats" data-team="${esc(t.name || "")}"><p class="hint">Loading…</p></div>
         <h4 class="pdlg-h">History</h4>${teamHistory(t.name)}
         <ul class="checks">${checks.join("")}</ul>
       </div>`;
   }
+  // Team details "Stats": games, series and win rate, champions picked (with Prioscore = picked ÷ games where the champion
+  // was still available) and champions banned against the team (Ban Prioscore), for one event or Global. Fearless (5.3.1):
+  // champions picked earlier in a series are out for its later games. Picks and bans come from the drafts, else the Stats tab.
+  async function fillTeamStats(root, team, key, ev) {
+    const el = root.querySelector(".tstats"); if (!el || !team) return;
+    root.querySelectorAll(".tst-ev [data-ev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ev === ev));
+    let res = [], st = [], dr = [];
+    try { [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]); } catch {}
+    const inEv = x => ev === "all" || evOf(x) === ev, me = norm(team);
+    const allRes = [...(res || []).map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(x => x.div === key && inEv(x));
+    const games = allRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
+    const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
+    const seen = new Set(), G = [];
+    games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
+      const opp = norm(x.winner) === me ? x.loser : x.winner, win = norm(x.winner) === me;
+      const d = evOf(x) === DATA_EVENT ? (dr || []).find(d => d.div === x.div && d.stage === x.stage && d.game === x.game && pair(d.t1, d.t2) === pair(x.winner, x.loser)) : null;
+      const srow = (st || []).filter(r => r.div === x.div && r.stage === x.stage && r.game === x.game && evOf(r) === evOf(x));
+      const mine1 = d && norm(d.t1) === me;
+      const picks = d ? (mine1 ? d.p1 : d.p2) : srow.filter(r => norm(r.team) === me).map(r => r.champ).filter(c => c && c !== "Unknown");
+      const oppPicks = d ? (mine1 ? d.p2 : d.p1) : srow.filter(r => norm(r.team) === norm(opp)).map(r => r.champ).filter(c => c && c !== "Unknown");
+      const bansAgainst = d ? (mine1 ? d.b2 : d.b1) : [];
+      G.push({ ev: evOf(x), stage: x.stage, game: x.game, pairId: pair(x.winner, x.loser), win, opp, picks, oppPicks, bansAgainst, drafted: !!d }); });
+    if (!G.length) { el.innerHTML = `<p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
+    // fearless: champions out for a game = everything picked in earlier games of the same series
+    G.forEach(g => { g.out = new Set(G.filter(h => h.ev === g.ev && h.stage === g.stage && h.pairId === g.pairId && h.game < g.game).flatMap(h => [...h.picks, ...h.oppPicks]).map(ckey)); });
+    const wins = G.filter(g => g.win).length, losses = G.length - wins;
+    const series = new Map(); G.forEach(g => { const k = `${g.ev}|${g.stage}|${g.pairId}`; const s = series.get(k) || { w: 0, l: 0 }; g.win ? s.w++ : s.l++; series.set(k, s); });
+    const sw = [...series.values()].filter(s => s.w > s.l).length, sl = [...series.values()].filter(s => s.l > s.w).length;
+    const pickMap = new Map(), banMap = new Map();
+    G.forEach(g => {
+      g.picks.forEach(c => { const k = ckey(c); const o = pickMap.get(k) || { c, n: 0, w: 0 }; o.n++; if (g.win) o.w++; pickMap.set(k, o); });
+      g.bansAgainst.forEach(c => { const k = ckey(c); if (g.out.has(k)) return; const o = banMap.get(k) || { c, n: 0 }; o.n++; banMap.set(k, o); });
+    });
+    const availOf = k => G.filter(g => !g.out.has(k)).length, availD = k => G.filter(g => g.drafted && !g.out.has(k)).length;
+    const ver = ddVer || "", ic = c => `<span class="hch"><span class="ch-ic sm" data-i="${esc(c.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(c))}.png" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(c)}</span>`;
+    const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
+    const bans = [...banMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availD(k)), av: availD(k) })).sort((a, b) => b.n - a.n || b.prio - a.prio || a.c.localeCompare(b.c));
+    const pct = v => `${Math.round(v * 100)}%`;
+    el.innerHTML = `<div class="ptiles">
+        <div class="ptile"><div class="eyebrow">Games</div><b>${wins}–${losses}</b><small>wins–losses</small></div>
+        <div class="ptile"><div class="eyebrow">Win rate</div><b>${pct(wins / G.length)}</b><small>${G.length} game${G.length === 1 ? "" : "s"}</small></div>
+        <div class="ptile"><div class="eyebrow">Series</div><b>${sw}–${sl}</b><small>won–lost</small></div>
+      </div>
+      <h4 class="pdlg-h">Champions played</h4>${picks.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Games</th><th class="n">W–L</th><th class="n">Win rate</th><th class="n" title="Games picked ÷ games where the champion was available (not picked earlier in the series, fearless draft)">Champion Prioscore</th></tr></thead><tbody>${picks.map(o => `<tr><td>${ic(o.c)}</td><td class="n">${o.n}</td><td class="n">${o.w}–${o.n - o.w}</td><td class="n">${pct(o.w / o.n)}</td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No champions recorded yet.</p>`}
+      <h4 class="pdlg-h">Banned against</h4>${bans.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th class="n" title="Banned against this team ÷ drafted games where the champion was available">Ban Prioscore</th></tr></thead><tbody>${bans.map(o => `<tr><td>${ic(o.c)}</td><td class="n"><b>${o.n}</b></td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No drafts recorded${ev === "all" || ev === DATA_EVENT ? "" : " for this event"}.</p>`}`;
+  }
   const dlg = $("teamDlg");
   let dlgFrom = null;
+  dlg.addEventListener("click", e => { const b = e.target.closest(".tst-ev [data-ev]"); if (!b) return; const el = dlg.querySelector(".tstats"); if (el) fillTeamStats(dlg, el.dataset.team, rosterKey, b.dataset.ev); });
   const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function openTeam(btn) {
     const t = (rosterCache[rosterKey] || [])[+btn.dataset.team]; if (!t) return;
@@ -2229,6 +2266,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
     }, { once: true }));
     dlg.showModal();
+    fillTeamStats(dlg, t.name, rosterKey, "all");
     if (reduceMotion() || !dlg.animate) return;
     const a = btn.closest(".rteam-card").getBoundingClientRect(), b = dlg.getBoundingClientRect();
     const dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
