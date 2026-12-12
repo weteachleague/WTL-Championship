@@ -1875,7 +1875,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
-    { name: "WTL Championship 2026", when: "November – December 2026", live: true, standings: true, divisions: {
+    { name: "WTL Championship 2026", when: "November – December 2026", standings: true, divisions: {
       // na1 final 2026-12-11: WTL Interviewees 3-2 Air Force Gaming (no Lower Finals played)
       na1: { winner: { team: "WTL Interviewees", players: [
           { role: "Top", name: "pieapple121", champ: "K'Sante" }, { role: "Jungle", name: "mallangmallang", champ: "Cho'Gath" },
@@ -1894,7 +1894,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           { role: "Top", name: "CinderShel" }, { role: "Jungle", name: "sittingduck1080" }, { role: "Mid", name: "uzibunny" }, { role: "ADC", name: "ValorousFlame" }, { role: "Support", name: "QnV" }] },
         runnerUp: { team: "Whiskey Warriors", players: [
           { role: "Top", name: "WartedToaster" }, { role: "Jungle", name: "llamajoe" }, { role: "Mid", name: "Blum Dawg" }, { role: "ADC", name: "Gnome Reaper" }, { role: "Support", name: "MvE Muscle Mami" }] } },
-      eu1: { out: 2 } } },
+      // eu1 final: Frozen Syndicate forfeited; Grey Screen Scholars first. No runner-up title (organizer, 2026-12-12)
+      eu1: { winner: { team: "Grey Screen Scholars", players: [
+          { role: "Top", name: "BUNWIFE" }, { role: "Jungle", name: "Recall" }, { role: "Mid", name: "BountyKing" },
+          { role: "ADC", name: "LOLPlaza" }, { role: "Support", name: "JegErAnton" }] },
+        final: { w: "Grey Screen Scholars", l: "Frozen Syndicate" } } } },
     { name: "WTL Fall Cup 2026", when: "Fall 2026", divisions: {
       na1: { winner: { team: "Wire Dolves", players: [
           { role: "Top", name: "WD Maverick", champ: "Yone" }, { role: "Jungle", name: "Vanguards", champ: "Sylas" },
@@ -3320,11 +3324,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       games.filter(x => x.stage === stage).forEach(x => { const id = [norm(x.winner), norm(x.loser)].sort().join("|"); if (!S.has(id)) S.set(id, new Map()); const m = S.get(id);
         m.set(norm(x.winner), (m.get(norm(x.winner)) || 0) + 1); if (!m.has(norm(x.loser))) m.set(norm(x.loser), 0); });
       return [...S.values()].map(m => { const [[a, ga], [b, gb] = ["", 0]] = [...m.entries()]; return ga >= need || gb >= need ? (ga > gb ? { w: a, l: b, s: `${ga}–${gb}` } : { w: b, l: a, s: `${gb}–${ga}` }) : null; }).filter(Boolean); };
-    const fin = winnersOf("final", 3)[0], semis = winnersOf("semi", 2), third = winnersOf("third", 2)[0];
+    // A final decided without games (forfeit) is set in HISTORY: final: { w, l } on that division of DATA_EVENT
+    const ff = ((HISTORY.find(ev => ev.name === DATA_EVENT) || { divisions: {} }).divisions[key] || {}).final;
+    const fin = winnersOf("final", 3)[0] || (ff ? { w: norm(ff.w), l: norm(ff.l), ff: true } : null), semis = winnersOf("semi", 2), third = winnersOf("third", 2)[0];
     const order = [], seen = new Set(), add = (k, note, label) => { if (!k || seen.has(k) || !seedOf.has(k)) return; seen.add(k); order.push({ t: seedOf.get(k), note, label: label || String(order.length + 1) }); };
     if (!fin && out) { const semiL = new Set(semis.map(x => x.l));
       swiss.filter(t => t.seed <= swiss.length - out && !semiL.has(norm(t.name))).forEach(t => add(norm(t.name), semis.some(x => x.w === norm(t.name)) ? "In the final" : "In the playoffs", "–")); }
-    if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
+    if (fin && fin.ff) { add(fin.w, "Won the final (forfeit)", "1"); add(fin.l, "Forfeited the final", "2"); }
+    else if (fin) { add(fin.w, `Won the final ${fin.s}`, "1"); add(fin.l, `Lost the final ${fin.s.split("–").reverse().join("–")}`, "2"); }
     if (third) { add(third.w, `Won the Lower Finals ${third.s}`, "3"); add(third.l, `Lost the Lower Finals ${third.s.split("–").reverse().join("–")}`, "4"); }
     const semiOut = semis.filter(x => !seen.has(x.l));
     semiOut.map(x => ({ ...x, seed: (seedOf.get(x.l) || {}).seed || 99 })).sort((a, b) => a.seed - b.seed)
