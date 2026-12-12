@@ -613,6 +613,8 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .ack-row { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; cursor: pointer; }
 .ack-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--blue, #2323F2); flex: none; }
 .ack-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.lk-name-h { margin-top: 22px; }
+.pd-acct { font: 500 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
 .cpool-ch { position: relative; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); cursor: default; }
 .cpool-ch::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--font-display); color: var(--muted); text-transform: uppercase; }
@@ -1862,6 +1864,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     });
     return teams;
   }
+  // Player names chosen in Player Portal → Link Google account (public names/{uid} = { player, display }), keyed by the
+  // roster name. Shown in place of the account name wherever a player appears; matching still uses the account name.
+  const PLAYER_NAMES = new Map();
+  const dispName = name => { if (!name || !PLAYER_NAMES.size) return null; for (const k of nameKeys(name)) if (PLAYER_NAMES.has(k)) return PLAYER_NAMES.get(k); return null; };
+  const shownName = name => dispName(name) || name;
+  // Roster style: chosen name (account in the hover text), or account name + tag
+  const whoHtml = p => { const d = dispName(p.raw || p.name); return d ? `<span title="${esc(p.raw || p.name)}">${esc(d)}</span>` : `${esc(p.name)}<span class="tag">${esc(p.tag || "")}</span>`; };
   let aliasSeeded = false;
   const nameKeys = name => {
     if (!aliasSeeded) { aliasSeeded = true; Object.entries(PLAYER_ALIASES).forEach(([nu, olds]) => { const k = nameKey(nu); if (!NAME_ALIASES.has(k)) NAME_ALIASES.set(k, new Set()); olds.forEach(o => NAME_ALIASES.get(k).add(nameKey(o))); }); }
@@ -2014,7 +2023,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   function teamCard(t, ti) {
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    const who = p => `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
+    const who = p => whoHtml(p);
     const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : p.vacant ? `<span class="tag">Vacant</span>` : who(p)}${p.vacant ? "" : (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
     return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}">
@@ -2158,7 +2167,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const [lo, hi] = L.tpe, scaleMax = Math.max(hi + 10, tpe + 2), pct = v => Math.min(100, (v / scaleMax) * 100);
     const inRange = tpe >= lo && tpe <= hi;
     const initials = (t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    const who = p => { const inner = `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`;
+    const who = p => { const inner = whoHtml(p);
       return (p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${inner}</button>` : inner) + (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name); };
     const ROLE_STATUS = { on: "On-role", secondary: "Secondary role", off: "Off-role" };
     const vars = e => {
@@ -2725,7 +2734,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             <thead><tr>${th("rank", "#")}<th>Player</th>${th("n", "Games")}${th("wins", "W–L", "hide-sm")}<th class="n hide-sm kda-h"><span class="kda-hl">Avg</span>${["k", "d", "a"].map(k => { const on = statSort.key === k; return `<button type="button" data-sort="${k}" class="${on ? "on" : ""}" aria-pressed="${on}" title="Sort by average ${{ k: "kills", d: "deaths", a: "assists" }[k]}">${k.toUpperCase()}${on ? `<span class="sarr" aria-hidden="true">${statSort.dir < 0 ? "▼" : "▲"}</span>` : ""}</button>`; }).join("<i>/</i>")}</th>${th("kda", "KDA")}${th("kp", "KP%")}${th("cs", "CS/min")}</tr></thead>
             <tbody>${statPlayers.map((p, i) => `<tr>
               <td class="n rk${p.rank && p.rank <= 3 ? " top" : ""}" title="${p.rating == null ? "No games yet" : `Rank ${p.rank} among ${STAT_ROLES.find(([k]) => k === statRole)[1]} players · rating ${Math.round(p.rating)}`}">${p.rank ?? "—"}</td>
-              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(p.name)}</button>${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${p.role ? ` · ${esc(p.role)}` : ""}${p.left ? ` · <i>${esc(p.left)}</i>` : ""}</span>` : ""}</td>
+              <td class="pl"><button type="button" class="pbtn" data-p="${i}" aria-haspopup="dialog">${esc(shownName(p.raw || p.name))}</button>${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}${p.team ? `<span class="team">${esc(p.team)}${p.role ? ` · ${esc(p.role)}` : ""}${p.left ? ` · <i>${esc(p.left)}</i>` : ""}</span>` : ""}</td>
               <td class="n">${p.n}</td>
               <td class="n wl hide-sm"><span class="w">${p.wins}</span>–<span class="l">${p.n - p.wins}</span></td>
               <td class="n kda-line hide-sm">${f1(per(p.K, p.n))}<i>/</i>${f1(per(p.D, p.n))}<i>/</i>${f1(per(p.A, p.n))}</td>
@@ -2861,7 +2870,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const winPct = p.n ? Math.round((p.wins / p.n) * 100) : 0;
     return `
       <header class="tdlg-head">
-        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(p.name)}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
+        <div><div class="eyebrow">${esc(LEAGUES[divKey].name)}${p.team ? ` · ${esc(p.team)}${p.left ? ` (${esc(p.left)})` : ""}` : ""}${p.role ? ` · ${esc(p.role)}` : ""}</div><h3 id="pdlgTitle">${esc(shownName(p.raw || p.name))}${dispName(p.raw || p.name) ? `<span class="wl-sm pd-acct"> ${esc(p.raw || p.name)}</span>` : ""}${p.captain ? `<span class="cups stars">${capBadge(p)}</span>` : ""}${starsHtml(p.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
       <div class="tdlg-body"><div class="seg-row roles pcard-ev" aria-label="Event">${eventSegs(evSel)}</div>${playerBody(p, true, divKey, evSel)}
@@ -3156,7 +3165,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         ${bestChampNotes(c.name)}<h4 class="pdlg-h">Played by</h4>
         <div class="tablebox"><table class="data ptbl">
           <thead><tr><th>Player</th><th class="n">Games</th><th>Win rate</th><th class="n">KDA</th><th class="n">CS/min</th></tr></thead>
-          <tbody>${players.length ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${players.map(p => `<tr><td>${esc(p.name)}${starsHtml(p.name)}<span class="wl-sm"> · ${divTag(p.div)}${esc(p.team)}</span></td><td class="n">${p.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wrP(p)}%"></span></span>${wrP(p)}% <span class="wl-sm">(${p.w}–${p.n - p.w})</span></td><td class="n">${p.kda.toFixed(2)}</td><td class="n">${p.cs == null ? "0.0" : p.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
+          <tbody>${players.length ? "" : `<tr><td colspan="5" class="wl-sm">No player stats yet</td></tr>`}${players.map(p => `<tr><td>${esc(shownName(p.name))}${starsHtml(p.name)}<span class="wl-sm"> · ${divTag(p.div)}${esc(p.team)}</span></td><td class="n">${p.n}</td><td class="wrc"><span class="wr-bar" aria-hidden="true"><span style="width:${wrP(p)}%"></span></span>${wrP(p)}% <span class="wl-sm">(${p.w}–${p.n - p.w})</span></td><td class="n">${p.kda.toFixed(2)}</td><td class="n">${p.cs == null ? "0.0" : p.cs.toFixed(1)}</td></tr>`).join("")}</tbody>
         </table></div>
         <h4 class="pdlg-h">Games</h4>
         <div class="tablebox"><table class="data ptbl">
@@ -3309,12 +3318,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const ver = ddVer || "";
     const rows = (t.players || []).map(p => `<tr${p.mvp && place === "win" ? ' class="is-mvp"' : ""}>
       <td>${esc(p.role || "")}</td>
-      <td><span class="hpl">${esc(p.name)}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
+      <td><span class="hpl">${esc(shownName(p.name))}${starsHtml(p.name)}${p.mvp && place === "win" ? `<span class="mvp" title="MVP of ${esc(t.team)}">${MVP_SVG}MVP</span>` : ""}</span></td>
       <td>${p.champ ? `<span class="hch"><span class="ch-ic" data-i="${esc(p.champ.slice(0, 2))}">${ver ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${encodeURIComponent(ddId(p.champ))}.png" alt="" loading="lazy">` : ""}</span>${esc(p.champ)}</span>` : `<span class="hch"><span class="none">Not chosen yet</span></span>`}</td></tr>`).join("");
     return `<section class="hteam ${place === "win" ? "win" : "ru"}">
       <div class="hteam-h">${histLogo(t.team, t.logo)}<div><span class="hc-lab">${place === "win" ? "Champion" : place === "third" ? "Third place" : place === "ru" ? "Runner-up" : place ? `${ordinal(place)} place${t.tied ? " · tied" : ""}` : "Participant"}</span><h4>${histName(t)}${cupsHtml(t.now || t.team)}</h4></div></div>
       ${place !== "win" ? ((t.players || []).length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th></tr></thead>
-        <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td>${p.name ? `<span class="hpl">${esc(p.name)}${starsHtml(p.name)}</span>` : `<span class="wl-sm">—</span>`}</td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
+        <tbody>${t.players.map(p => `<tr><td>${esc(p.role || "")}</td><td>${p.name ? `<span class="hpl">${esc(shownName(p.name))}${starsHtml(p.name)}</span>` : `<span class="wl-sm">—</span>`}</td></tr>`).join("")}</tbody></table></div>` : "") : `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Role</th><th>Player</th><th>Best champion</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="3" class="wl-sm">Players to be added</td></tr>`}</tbody></table></div>`}
     </section>`;
   }
@@ -3387,7 +3396,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   $("histBox").addEventListener("click", async e => {
     const b = e.target.closest("[data-e]"); if (!b) return;
     const ev = HISTORY[+b.dataset.e], d = ev && ev.divisions[b.dataset.d]; if (!d || !(d.winner || (d.out && ev.standings))) return;
-    await ddVersion();
+    await Promise.all([ddVersion(), loadPublic().catch(() => {})]);
     hdlgFrom = b;
     hdlg.innerHTML = `<header class="tdlg-head"><div><div class="eyebrow">${esc(ev.name)}</div><h3 id="hdlgTitle">${esc(LEAGUES[b.dataset.d] ? LEAGUES[b.dataset.d].name : b.dataset.d)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button></header>
@@ -3574,12 +3583,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function loadPublic(fresh) {
     if (pubP && !fresh) return pubP;
     pubP = (async () => {
-      const [fa, teams, settings, moves, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), fsPublic("moves"), (async () => {
+      const [fa, teams, settings, moves, names, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), fsPublic("moves"), fsPublic("names"), (async () => {
         try { const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=FreeAgents`, { cache: "no-store" });
           const t = r.ok ? await r.text() : ""; if (/^\s*</.test(t)) return new Map();
           return new Map(parseCsv(t).filter(([id]) => id && id.trim().toLowerCase() !== "id").map(([id, riot, sl, pts, date, notes]) => [id.trim(), { slope: sl === "" || sl == null ? null : +sl, pts: pts === "" || pts == null ? null : +pts, date: (date || "").trim(), notes: (notes || "").trim() }]));
         } catch { return new Map(); } })()]);
       fa.forEach(f => { f.ev = ev.get(f.id) || null; });
+      PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
       const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
       return { fa, teams, moves: moves.sort((a, b) => String(a.at).localeCompare(String(b.at))), transfers, open: apps.open === true, faById: new Map(fa.map(f => [f.id, f])) };
     })();
@@ -3917,6 +3927,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!reqUser) { box.innerHTML = `<p class="hint">Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
     const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
+    await loadPublic().catch(() => {});
     const F = linkForm; if (!F.div || !PLAYING[F.div]) F.div = (mine && mine.div) || Object.keys(PLAYING)[0];
     const st = mine ? `<ul class="req-list"><li class="req-item"><div class="req-top"><span class="req-st ${esc(mine.status)}">${esc(mine.status)}</span><b>${esc(mine.player)}</b><span>${esc(mine.team)} · ${esc(LEAGUES[mine.div] ? LEAGUES[mine.div].name : mine.div)}${mine.captain ? " · captain" : ""}</span></div><div class="req-meta">Google account: ${esc(mine.email)}${mine.reason ? ` · Admin: ${esc(mine.reason)}` : ""}</div></li></ul>` : "";
     box.innerHTML = `<div class="req-grid"><form class="panel req-form" id="lkForm" autocomplete="off"><h3>Link your Google account</h3>
@@ -3927,7 +3938,25 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="seg-group"><input type="checkbox" id="lkCap"${mine && mine.captain ? " checked" : ""}><label for="lkCap">I'm this team's captain</label></div>
       <p class="hint">The Google account you're signed in with is the one that gets linked. To link another account, sign out and sign in with it.</p>
       <button type="submit" class="btn" id="lkSend">${mine ? "Update link request" : "Send link request"}</button><p class="req-msg" id="lkMsg" aria-live="polite"></p></form>
-      <div class="panel"><h3>Your linked player</h3>${st || `<p class="hint">Not linked yet.</p>`}</div></div>`;
+      <div class="panel"><h3>Your linked player</h3>${st || `<p class="hint">Not linked yet.</p>`}
+        <h3 class="lk-name-h">Player name</h3>
+        ${mine && mine.status === "approved" ? `<form id="lkNameForm" autocomplete="off"><label class="lab">How you want to be called on the website<input type="text" id="lkName" maxlength="24" placeholder="${esc(String(mine.player).split("#")[0])}" value="${esc(PLAYER_NAMES.get(nameKey(mine.player)) || "")}"></label>
+          <p class="hint">Shown in place of your account name in the roster, stats, champions and history. Leave it empty to use your account name.</p>
+          <button type="submit" class="btn small" id="lkNameSave">Save name</button><p class="req-msg" id="lkNameMsg" aria-live="polite"></p></form>`
+          : `<p class="hint">You can choose the name shown on the website once your link is approved.</p>`}</div></div>`;
+    const nameForm = $("lkNameForm");
+    if (nameForm) nameForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const v = $("lkName").value.replace(/\s+/g, " ").trim().slice(0, 24), msg = $("lkNameMsg"), nref = f.fs.doc(f.db, "names", reqUser.uid);
+      $("lkNameSave").disabled = true; msg.className = "req-msg"; msg.textContent = "Saving…";
+      try {
+        if (v) await f.fs.setDoc(nref, { player: mine.player, display: v, updatedAt: f.fs.serverTimestamp() });
+        else await f.fs.deleteDoc(nref);
+        await loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]);
+        msg.className = "req-msg ok"; msg.textContent = v ? `Saved. You show as “${v}” on the website.` : "Removed. Your account name is shown again.";
+      } catch { msg.className = "req-msg bad"; msg.textContent = "That didn't save. Try again in a moment."; }
+      $("lkNameSave").disabled = false;
+    });
     const teamSel = $("lkTeam"), plSel = $("lkPlayer");
     const teams = (await loadStatTeams(F.div)).filter(t => t.name);
     if (!teamSel.isConnected) return;
