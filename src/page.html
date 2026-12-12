@@ -2490,7 +2490,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Event filter (Stats and Champions): one button per WTL event + Global. The Results sheet only holds DATA_EVENT's games,
   // so other events show "No data for this event" until their stats are collected.
   const DATA_EVENT = "WTL Championship 2026";
-  const EVENT_TABS = () => [...HISTORY.map(ev => [ev.name, ev.name]), ["all", "Global"]];
+  const EVENT_TABS = () => [["all", "Global"], ...HISTORY.map(ev => [ev.name, ev.name])];
   // Stats of past events, entered by hand (the Results sheet only holds DATA_EVENT). Same shape as a Stats row; cs = CS/min.
   // WTL Fall Cup 2026 NA D1 final, Wire Dolves 2-0 Multi Role Superstars (G1 25:10, G2 30:34), from the post-game screens.
   const PAST_STATS = [
@@ -2538,7 +2538,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const evLabel = ev => ev === "all" ? "All events" : ev;
   const pickEvent = v => EVENT_TABS().some(([k]) => k === v) ? v : DATA_EVENT;
   const statEvent = DATA_EVENT; // the Stats tab shows the current event only (past events: player cards and Champions)
-  let champEvent = pickEvent(store.get("wtl-champ-ev"));
+  let champEvent = "all"; // Global every time the page opens
   const eventSegs = cur => EVENT_TABS().map(([k, label]) => `<button type="button" class="seg" aria-pressed="${k === cur}" data-ev="${esc(k)}">${esc(label)}</button>`).join("");
   // Leaderboard sort: click a stat header to rank by it (most to least); click it again for least to most.
   let statSort = { key: "rank", dir: -1 }, drawStatsTable = () => {};
@@ -2851,7 +2851,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   function playerHtml(pFull, divKey = statsKey, evSel = "all") {
     let p = subsetPlayer(pFull, evSel);
-    if (pFull._ratingEv !== evSel) p = { ...p, rating: null, rank: null, _ranks: null };
+    if (pFull._ratingEv !== evSel && !(evSel === "all" && pFull._ratingEv === DATA_EVENT)) p = { ...p, rating: null, rank: null, _ranks: null };
     const champs = new Map();
     p.games.forEach(x => { if (!champs.has(x.champ)) champs.set(x.champ, []); champs.get(x.champ).push(x); });
     const champRows = [...champs].map(([c, g]) => {
@@ -2942,7 +2942,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       rateStats(grp, role); const r = grp.find(q => norm(q.raw) === raw);
       if (r) p = { ...p0, rating: r.rating, rank: r.rank, _ranks: r._ranks, _w: r._w, _role: r._role, _ratingEv: DATA_EVENT };
     }
-    pdlgFrom = btn; pdlgCur = { p, key }; pdlg.innerHTML = playerHtml(p, key, DATA_EVENT); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    pdlgFrom = btn; pdlgCur = { p, key }; pdlg.innerHTML = playerHtml(p, key, "all"); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button.pname[data-praw]"); if (!b) return;
@@ -2960,7 +2960,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const b = e.target.closest("[data-p]"); if (!b) return;
     const v = statPlayers[+b.dataset.p]; if (!v) return;
     const p = { ...(v._full || v), rating: v.rating, rank: v.rank, _ranks: v._ranks, _w: v._w, _role: v._role, _ratingEv: statEvent };
-    pdlgFrom = b; pdlgCur = { p, key: statsKey }; pdlg.innerHTML = playerHtml(p, statsKey, statEvent); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
+    pdlgFrom = b; pdlgCur = { p, key: statsKey }; pdlg.innerHTML = playerHtml(p, statsKey, "all"); pdlg.showModal(); fillPlayerHistory(pdlg); fillPlayerBans(pdlg);
   });
   const closePlayer = () => { if (!pdlg.open) return; pdlg.close(); if (pdlgFrom) pdlgFrom.focus(); };
   pdlg.addEventListener("click", e => { if (e.target === pdlg || e.target.closest("[data-close]")) closePlayer(); });
@@ -3114,7 +3114,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   $("champEvents").addEventListener("click", e => {
     const b = e.target.closest("[data-ev]"); if (!b) return;
-    champEvent = b.dataset.ev; store.set("wtl-champ-ev", champEvent); drawChampTable();
+    champEvent = b.dataset.ev; drawChampTable();
   });
   $("champTabs").addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
