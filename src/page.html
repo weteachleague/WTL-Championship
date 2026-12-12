@@ -3610,7 +3610,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let blockP = null;
   function loadBlocks(fresh) { // admins only: Map id -> { kind, value, player }
     if (blockP && !fresh) return blockP;
-    blockP = (async () => { try { const f = await firebase(); return new Map((await f.fs.getDocs(f.fs.collection(f.db, "blocked"))).docs.map(d => [d.id, d.data()])); } catch { return new Map(); } })();
+    blockP = (async () => { try { const f = await firebase(); return new Map((await f.fs.getDocs(f.fs.collection(f.db, "blocked"))).docs.map(d => [d.id, d.data()])); } catch (e) { const m = new Map(); m.failed = (e && e.code) || "error"; return m; } })();
     return blockP;
   }
   const opggNames = url => String(url || "").split(/,\s*/).flatMap(u => (opggAccounts(u) || { names: [] }).names);
@@ -4008,7 +4008,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       $("appsQueue").innerHTML = `<h4 class="pdlg-h">Player applications</h4>${pend.length ? `<ul class="req-list">${pend.map(a => appItem(a, true, B)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
         <h4 class="pdlg-h" style="margin-top:22px">Team applications</h4>${T.length ? `<ul class="req-list">${T.map(t => teamItem(t, pub, "admin", B)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`}
         <h4 class="pdlg-h" style="margin-top:22px">Blacklist (private: only admins see this)</h4>
-        ${B.size ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Player</th><th>Blocks</th><th>Value</th><th></th></tr></thead><tbody>${[...B].sort((x, y) => String(x[1].player).localeCompare(String(y[1].player))).map(([id, b]) => `<tr data-bid="${esc(id)}"><td>${esc(b.player || "")}</td><td>${esc((BLOCK_KINDS.find(([k]) => k === b.kind) || [, b.kind])[1])}</td><td>${esc(b.value || id)}</td><td><button type="button" class="linkbtn" data-bdel="1">Remove</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody is blacklisted.</p>`}
+        ${B.failed ? `<p class="req-msg bad">The blacklist couldn't load (${esc(B.failed)}). Check that the latest Firestore rules are published, then reload the page.</p>` : B.size ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Player</th><th>Blocks</th><th>Value</th><th></th></tr></thead><tbody>${[...B].sort((x, y) => String(x[1].player).localeCompare(String(y[1].player))).map(([id, b]) => `<tr data-bid="${esc(id)}"><td>${esc(b.player || "")}</td><td>${esc((BLOCK_KINDS.find(([k]) => k === b.kind) || [, b.kind])[1])}</td><td>${esc(b.value || id)}</td><td><button type="button" class="linkbtn" data-bdel="1">Remove</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody is blacklisted.</p>`}
         <form class="bl-add" id="blAdd" autocomplete="off"><label class="lab">Player<input type="text" id="blPlayer" maxlength="60" placeholder="Who this is" required></label>
           <label class="lab">Blocks<select id="blKind">${BLOCK_KINDS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select></label>
           <label class="lab">Value<input type="text" id="blValue" maxlength="80" placeholder="Name#Tag, Discord username or account ID" required></label>
@@ -4020,7 +4020,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (!value || !player) return; const id = blockKey(kind, value);
         if (id.includes("/") || id.length < 6) { alert("That value can't be used."); return; }
         try { await f.fs.setDoc(f.fs.doc(f.db, "blocked", id), { kind, value, player, addedAt: new Date().toISOString() }); drawAppsAdmin(pub); }
-        catch { alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+        catch (err) { alert(`That didn't save (${(err && err.code) || "error"}). Check that the latest Firestore rules are published, then try again.`); }
       });
       $("appsQueue").querySelectorAll("[data-bdel]").forEach(b => b.addEventListener("click", async () => {
         const id = b.closest("[data-bid]").dataset.bid; if (!confirm("Remove this entry from the blacklist?")) return;
