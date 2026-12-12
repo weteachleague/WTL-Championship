@@ -405,7 +405,7 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .ptitles { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--soft); }
 .ptitles li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .ptitles .pt-ic { flex: none; width: 24px; display: flex; justify-content: center; }
-.phist-list .pt-ic { width: 52px; justify-content: flex-start; }
+.phist-list .pt-ic { width: 72px; justify-content: flex-start; }
 .phist-pl { font: 600 13px/1 var(--font-display); letter-spacing: .03em; color: #fff; text-transform: uppercase; }
 .phist-pl.p1 { color: #F2C14E; } .phist-pl.p2 { color: #c9d1d9; } .phist-pl.p3 { color: #CD7F32; }
 .ptitles .cup { width: 18px; height: 18px; cursor: default; }
@@ -2796,7 +2796,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // Player card "History": the player's finishes at WTL events. HISTORY rosters (1st, 2nd, 3rd), plus, for events with
   // final standings, the place of the team they play for in this event (once that place is final). Filled after the card opens.
-  const ordinal = l => l === "3–4" ? "3rd–4th" : (n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"))(+l);
+  const ordinal = l => l === "3–4" ? "Tied 3rd" : (n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"))(+l);
   async function fillPlayerHistory(root) {
     const el = root.querySelector(".phist"); if (!el) return;
     const name = el.dataset.n, team = el.dataset.t, dk = el.dataset.d, evSel = el.dataset.ev || "all", ks = nameKeys(name), rows = [], seen = new Set();
@@ -2809,7 +2809,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           if (o && o.label !== "–") push(ev, k, o.label, o.t.name); } catch {}
       }
     }
-    el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]$/.test(r.place) ? ` p${r.place}` : ""}">${r.place ? esc(ordinal(r.place)) : "–"}</span></span><span>${r.place ? "" : "Participant · "}${esc(r.text)}</span></li>`).join("")}</ul>` : "";
+    el.innerHTML = rows.length ? `<ul class="ptitles phist-list">${rows.map(r => `<li><span class="pt-ic"><span class="phist-pl${/^[123]/.test(r.place) ? ` p${r.place[0]}` : ""}">${r.place ? esc(ordinal(r.place)) : "–"}</span></span><span>${r.place ? "" : "Participant · "}${esc(r.text)}</span></li>`).join("")}</ul>` : "";
   }
   // Player card "Banned against": in each game the player played (Stats rows), the opponent's bans (drafter.lol drafts)
   // that hit a champion of the player's pool (champions they played + their best-champion picks). Filled after the card opens.
