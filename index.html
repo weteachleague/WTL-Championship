@@ -2328,7 +2328,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const [rows, teams] = await Promise.all([loadStats(), loadStatTeams(key)]);
       const all = aggregate(rows.filter(x => x.div === key && evOf(x) === DATA_EVENT), teams).map(q => subsetPlayer(q, DATA_EVENT)), byRaw = new Map();
       ["top", "jungle", "mid", "adc", "support"].forEach(role => {
-        const grp = all.filter(q => new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => ({ ...q }));
+        const grp = all.filter(q => new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => forRole(q, role));
         rateStats(grp, role); grp.forEach(q => { if (q.rating != null && !String(q.role).toLowerCase().includes("sub")) byRaw.set(norm(q.raw || q.name), q.rating); });
       });
       const out = teams.filter(t => t.name).map(t => { const r = t.starters.filter(p => !p.vacant).map(p => byRaw.get(norm(p.raw || p.name))).filter(v => v != null);
@@ -2782,6 +2782,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let statRole = store.get("wtl-stats-role");
   if (!STAT_ROLES.some(([k]) => k === statRole)) statRole = "top";
   const roleOf = p => String(p.role || "").toLowerCase().replace(/\bjgl\b/g, "jungle").replace(/\bsup\b/g, "support");
+  // "Top", "Jgl", "Sup Sub", "bot"... -> top / jungle / mid / adc / support ("" when none)
+  const roleKey = r => { const m = String(r || "").toLowerCase().match(/\b(top|jungle|jgl|jg|mid|adc|bot|support|sup)\b/); return m ? ({ jgl: "jungle", jg: "jungle", bot: "adc", sup: "support" }[m[1]] || m[1]) : ""; };
+  // A player's line for one role: only the games they played in that role (a sub in several roles is split)
+  function forRole(p, role) {
+    if (!role || !p.games.some(x => x.prole && x.prole !== role)) return p;
+    const g = p.games.filter(x => !x.prole || x.prole === role), K = g.reduce((s, x) => s + x.k, 0), D = g.reduce((s, x) => s + x.d, 0), A = g.reduce((s, x) => s + x.a, 0);
+    const TK = g.reduce((s, x) => s + (x.tKills || 0), 0);
+    return { ...p, games: g, n: g.length, wins: g.filter(x => x.win).length, K, D, A, kda: g.length ? g.reduce((s, x) => s + kdaOf(x.k, x.d, x.a), 0) / g.length : 0,
+      kp: TK ? Math.min(1, (K + A) / TK) : null, cs: avg(g, x => x.cs), gold: avg(g, x => x.gold) };
+  }
   // A player shows under each role on their roster line (subs too); players no longer on a roster are left out.
   const roleMatch = p => { const r = roleOf(p) || (p.left && p.n ? (p.cs != null && p.cs < 3 ? "support" : "mid") : "");
     return !!r && new RegExp(`\\b${statRole}\\b`).test(r); };
@@ -2894,12 +2904,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const players = [], byName = new Map();
     teams.filter(t => t.st === "ok").forEach((t, ti) => [...t.starters, ...t.subs].filter(p => !p.vacant).forEach((p, pi) => {
       const role = p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role;
-      const dup = byName.get(norm(p.raw));
+      const dup = byName.get(norm(p.raw)), slot = roleKey(p.subFor || p.role);
+      if (dup) { if (slot && dup.team === t.name && !dup.slots.includes(slot)) dup.slots.push(slot); }
       if (dup) { // same account in several slots (e.g. Mid sub and ADC sub): list it once
         if (dup.team === t.name && !dup.role.split(" / ").includes(role)) dup.role = /sub$/.test(dup.role) && /sub$/.test(role) ? `${dup.role.replace(/ sub$/, "")} / ${role}` : `${dup.role} / ${role}`;
         return;
       }
-      const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, captain: !!p.captain, order: ti * 20 + pi, games: [] };
+      const pl = { name: p.name.trim(), raw: p.raw, url: p.url || "", team: t.name, role, captain: !!p.captain, order: ti * 20 + pi, games: [], slots: slot ? [slot] : [] };
       players.push(pl);
       [p.raw, p.name, ...(p.olds || []).flatMap(o => [o, o.split("#")[0]])].map(norm).forEach(k => { if (k && !byName.has(k)) byName.set(k, pl); });
     }));
@@ -2920,6 +2931,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       if (!pl) { pl = { name: x.name, raw: x.name, team: x.team, role: x.role || "", order: 1e6, games: [] }; players.push(pl); byName.set(norm(x.name), pl); }
       pl.games.push(x);
     });
+    // The role each game was played in (x.prole): the row's own role (archived events), else the player's only roster role,
+    // else (a sub listed in several roles) the role of the team's starter who sat out that game. Unknown: the first listed role.
+    const startersOf = new Map(); teams.forEach(t => startersOf.set(norm(t.name || ""), (t.starters || []).filter(p => !p.vacant && roleKey(p.role))
+      .map(p => ({ role: roleKey(p.role), keys: new Set([p.raw, p.name, ...(p.olds || [])].filter(Boolean).map(norm)) }))));
+    const inGame = new Map(); rows.forEach(x => { const k = tk(x); if (!inGame.has(k)) inGame.set(k, new Set()); [x.name, x.ign].filter(Boolean).forEach(n => inGame.get(k).add(norm(n))); });
+    players.forEach(pl => pl.games.forEach(x => {
+      const own = roleKey(x.role), slots = pl.slots || [];
+      if (own) { x.prole = own; return; }
+      if (slots.length < 2) { x.prole = slots[0] || roleKey(pl.role) || ""; return; }
+      const here = inGame.get(tk(x)) || new Set(), missing = (startersOf.get(norm(x.team)) || []).filter(st => ![...st.keys].some(k => here.has(k))).map(st => st.role);
+      const cand = slots.filter(r => missing.includes(r));
+      x.prole = cand.length === 1 ? cand[0] : missing.length === 1 ? missing[0] : slots[0];
+    }));
     return players.map(pl => {
       const g = pl.games, K = g.reduce((s, x) => s + x.k, 0), D = g.reduce((s, x) => s + x.d, 0), A = g.reduce((s, x) => s + x.a, 0);
       const TK = g.reduce((s, x) => s + (x.tKills || 0), 0);
@@ -2947,7 +2971,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         $("statsBox").innerHTML = `<div class="st-empty">No data for this event</div>`;
         return;
       }
-      const view = statAll.map(p => Object.assign(subsetPlayer(p, statEvent), { _full: p })).filter(p => p.n > 0 || ((statEvent === "all" || statEvent === DATA_EVENT) && p.order < 1e6));
+      const view = statAll.map(p => Object.assign(forRole(subsetPlayer(p, statEvent), statRole), { _full: p })).filter(p => p.n > 0 || ((statEvent === "all" || statEvent === DATA_EVENT) && p.order < 1e6));
       statPlayers = sortStats(rateStats(view.filter(roleMatch), statRole));
       renderStatRoles();
       const rows = { length: statHasGames ? 1 : 0 };
@@ -3199,7 +3223,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const role = (roleOf(p0).match(/\b(top|jungle|mid|adc|support)\b/) || [])[1];
     let p = { ...p0, _ratingEv: DATA_EVENT };
     if (role) {
-      const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => subsetPlayer(q, DATA_EVENT));
+      const grp = all.filter(q => roleOf(q) && new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => forRole(subsetPlayer(q, DATA_EVENT), role));
       rateStats(grp, role); const r = grp.find(q => norm(q.raw) === raw);
       if (r) p = { ...p0, rating: r.rating, rank: r.rank, _ranks: r._ranks, _w: r._w, _role: r._role, _ratingEv: DATA_EVENT };
     }
@@ -4221,7 +4245,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const me = { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: "", idx: 0, subFor: null, url: x.opgg };
     const own = rows.filter(r => r.div === div && !mine.includes(r)).concat(mine.filter(r => r.div === div).map(r => ({ ...r, name: raw })));
     const all = aggregate(own, [...(await loadStatTeams(div)), { name: mine[mine.length - 1].team || "", st: "ok", starters: [me], subs: [], staff: [] }]);
-    const r = role.toLowerCase(), grp = all.filter(q => new RegExp(`\\b${r}\\b`).test(roleOf(q))).map(q => ({ ...q }));
+    const r = role.toLowerCase(), grp = all.filter(q => new RegExp(`\\b${r}\\b`).test(roleOf(q))).map(q => forRole(q, r));
     rateStats(grp, r);
     const p = grp.find(q => norm(q.raw) === norm(raw)) || all.find(q => norm(q.raw) === norm(raw));
     if (!p) return null;
