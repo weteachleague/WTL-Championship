@@ -589,6 +589,7 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .rteam-status.st-ok { background: var(--ok-soft); color: var(--ok); }
 .rteam-status.st-bad { background: var(--bad-soft); color: var(--bad); }
 .rteam-status.st-pend { background: var(--pend-soft); color: var(--pend); }
+.slot-adm { padding: 4px 18px 16px; }
 .rteam-status.st-none { background: rgba(255,255,255,.05); color: var(--muted, #A1A1A1); }
 .div-full { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 0 0 18px; padding: 12px 16px; border-radius: var(--radius); border-left: 4px solid var(--ok); background: var(--ok-soft); color: var(--ok); }
 .div-full b { font: 600 13px/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; }
@@ -2068,7 +2069,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const who = p => whoHtml(p);
     const li = p => `<li><span class="role">${esc(p.role)}</span><span class="who">${p.raw ? `<button type="button" class="pname" data-praw="${esc(p.raw)}" aria-haspopup="dialog">${who(p)}</button>` : p.vacant ? `<span class="tag">Vacant</span>` : who(p)}${p.vacant ? "" : (p.captain ? `<span class="cups stars">${capBadge({ ...p, team: t.name })}</span>` : "") + starsHtml(p.name)}</span><span class="pts">${p.pts ? esc(p.pts) + " pts" : ""}</span></li>`;
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
-    return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}">
+    return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}"${t.fsId ? ` data-fsid="${esc(t.fsId)}" data-confirmed="${t.confirmed ? 1 : 0}"` : ""}>
       <button type="button" class="rteam-head" data-team="${ti}" aria-haspopup="dialog">
         ${t.name ? `<img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">` : `<div class="rteam-mono" aria-hidden="true">?</div>`}
         <div class="rteam-title"><h3>${esc(t.name || "Unnamed team")}${cupsHtml(t.name)}</h3><div class="rteam-pts">${t.total != null ? `Team TPE <b>${t.total}</b> pts · ` : ""}<span class="rteam-more">View details</span></div></div>
@@ -2098,6 +2099,22 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
         const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
       }, { once: true }));
+      // Admin: confirm (or take back) the event slot of a team approved on the website
+      faIsAdmin().then(admin => { if (!admin || key !== rosterKey) return;
+        box.querySelectorAll("article[data-fsid]").forEach(card => { if (card.querySelector(".slot-adm")) return;
+          const on = card.dataset.confirmed === "1", d = document.createElement("div"); d.className = "slot-adm";
+          d.innerHTML = `<button type="button" class="btn ${on ? "ghost " : ""}small">${on ? "Remove slot confirmation" : "Confirm slot"}</button>`;
+          card.appendChild(d);
+          d.querySelector("button").addEventListener("click", async e => {
+            const name = card.querySelector("h3") ? card.querySelector("h3").textContent : "this team";
+            if (!confirm(on ? `Take back ${name}'s confirmed slot? The team goes back to Needs review (yellow).` : `Confirm ${name}'s slot for ${DATA_EVENT}? The team turns green (Accepted).`)) return;
+            e.target.disabled = true;
+            try { const f = await firebase(); await f.fs.updateDoc(f.fs.doc(f.db, "teams", card.dataset.fsid), on ? { confirmed: false, confirmedAt: "" } : { confirmed: true, confirmedAt: new Date().toISOString() });
+              await loadPublic(true); delete rosterCache[key]; delete statTeams[key]; loadRoster(); }
+            catch { e.target.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
+          });
+        });
+      });
     };
     if (rosterCache[key]) return show(rosterCache[key]);
     meta.textContent = "Loading rosters…"; box.innerHTML = "";
@@ -3965,6 +3982,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Approved team applications become roster teams (same shape as parseTeams) for the Roster and Stats tabs
   async function fsTeamsFor(key) {
     const { teams, faById } = await loadPublic();
+    const confirmedOrder = teams.filter(t => t.div === key && t.name && t.confirmed).sort((a, b) => String(a.confirmedAt).localeCompare(String(b.confirmedAt))).map(t => t.id);
     return teams.filter(t => t.div === key && t.name).map(t => {
       const mk = (id, role, idx) => { const f = faById.get(id); if (!f) return null; const raw = f.riot || f.discord, h = raw.lastIndexOf("#");
         return { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx, subFor: null, url: f.opgg || "", fa: id }; };
@@ -3972,7 +3990,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       // a team registered without all five starters: each missing role is a Vacant slot (filled later by a transaction)
       const starters = ROLES5.map((r, i) => given.find(p => normRole(p.role) === normRole(r)) || vacantP(r, i));
       const total = starters.length === 5 && starters.every(p => p.pts !== "") ? starters.reduce((a, p) => a + +p.pts, 0) : null;
-      return { name: t.name, total, status: `Accepted - applied on the website${t.approvedAt ? ` ${t.approvedAt.slice(0, 10)}` : ""}`, st: "ok", captain: t.captain || "", starters, subs, staff: [] };
+      // An approved team application isn't a confirmed slot: yellow until an admin confirms it on the Roster tab (teams/{id}.confirmed)
+      const slot = t.confirmed ? confirmedOrder.indexOf(t.id) + 1 : 0;
+      const status = t.confirmed ? `Accepted - slot ${slot} confirmed${t.confirmedAt ? ` ${String(t.confirmedAt).slice(0, 10)}` : ""} (applied on the website)`
+        : `Needs review - team approved${t.approvedAt ? ` ${t.approvedAt.slice(0, 10)}` : ""}, slot not confirmed yet`;
+      return { name: t.name, total, status, st: t.confirmed ? "ok" : "pend", captain: t.captain || "", starters, subs, staff: [], fsId: t.id, confirmed: !!t.confirmed };
     });
   }
   // Rank inputs: tier / division / LP -> "Gold 2 · 45 LP"
@@ -4667,7 +4689,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return { leave: `${who} left ${m.team}${m.next === "fa" ? " and joined the free agent market" : m.next === "retire" ? " and retired" : ""}`,
       remove: `${m.team} removed ${who} from the roster`, toSub: `${m.team} moved ${who} to the subs`, promote: `${m.team} promoted ${who} to starting ${m.role}`,
       add: `${who} signed with ${m.team}${m.role ? ` as starting ${m.role}` : " as a sub"}`, handover: `${m.team}: captain is now ${m.captain}`,
-      fa: `${who} joined the free agent market`, team: `${m.team} was accepted`, disband: `${m.team} was disbanded`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
+      fa: `${who} joined the free agent market`, team: `${m.team} was approved (team application)`, disband: `${m.team} was disbanded`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
   };
   let txSub = store.get("wtl-tx-sub") === "captains" ? "captains" : "members";
   async function myLink() { if (!reqUser) return null; try { const f = await firebase(), s = await f.fs.getDoc(f.fs.doc(f.db, "links", reqUser.uid)); return s.exists() ? s.data() : null; } catch { return null; } }
