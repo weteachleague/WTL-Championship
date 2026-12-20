@@ -4487,7 +4487,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!box.innerHTML) box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">Loading…</p></div>`;
     let f, L, pub;
     if (!refetch && regData) ({ f, L, pub } = regData);
-    else try { f = await firebase(); const snap = await f.fs.getDocs(f.fs.collection(f.db, "links")); L = snap.docs.map(d => ({ id: d.id, ...d.data() })); pub = await loadPublic(true); regData = { f, L, pub }; }
+    else try { f = await firebase();
+      // Registered = a Google account with a roster link (links/{uid}) or a player application (playerApps/{uid}); one row per account
+      const [snap, asnap] = await Promise.all([f.fs.getDocs(f.fs.collection(f.db, "links")), f.fs.getDocs(f.fs.collection(f.db, "playerApps")).catch(() => ({ docs: [] }))]);
+      const apps = new Map(asnap.docs.map(d => [d.id, d.data()]));
+      L = snap.docs.map(d => ({ id: d.id, ...d.data(), link: true, app: apps.get(d.id) || null }));
+      apps.forEach((a, id) => { if (L.some(l => l.id === id)) return;
+        L.push({ id, link: false, app: a, player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord || "", team: "", div: a.div, status: a.status, name: a.name || "", email: a.email || "", createdAt: a.createdAt }); });
+      pub = await loadPublic(true); regData = { f, L, pub }; }
     catch { box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">The list couldn't load. Check that the Firestore rules are published.</p></div>`; return; }
     // Admin roster changes logged for a team that isn't on this event's roster (only the ones made on 2026-12-20 before this check existed):
     // a move to the market becomes "joined the free agent market", a plain removal is dropped. Runs once per load.
@@ -4502,7 +4509,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         await bt.commit(); pub = await loadPublic(true); regData = { f, L, pub }; }
     } catch {} }
     const caps = pub.moves.filter(m => m.kind === "captain"), capIds = new Set(caps.map(m => m.id));
-    const orphans = caps.filter(m => !L.some(l => `cap-${l.id}` === m.id)); // captain markers whose link is already gone
+    const LK = L.filter(l => l.link), orphans = caps.filter(m => !LK.some(l => `cap-${l.id}` === m.id)); // captain markers whose link is already gone
     const when = v => { try { const d = v && v.toDate ? v.toDate() : v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ""; } catch { return ""; } };
     const isCap = l => !!l.captain || capIds.has(`cap-${l.id}`);
     const faOf = l => pub.fa.find(a => a.id === l.id), isFree = l => { const a = faOf(l); return !!a && !a.team; };
@@ -4513,16 +4520,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const row = l => `<tr data-id="${esc(l.id)}">
         <td><b>${esc(l.player || "—")}</b>${PLAYER_NAMES.get(nameKey(l.player || "")) ? `<span class="reg-sub">Shown as ${esc(PLAYER_NAMES.get(nameKey(l.player)))}</span>` : ""}</td>
         <td>${l.team ? esc(l.team) : isFree(l) ? `<span class="tag">Free agent</span>` : "—"}${isCap(l) ? ` <span class="cups stars"><span class="cup capb" role="img" aria-label="Captain">C</span></span>` : ""}<span class="reg-sub">${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div || "")}</span></td>
-        <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
+        <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${l.link ? "Roster link" : "Player application"}${l.link && l.app ? ` · application ${esc(l.app.status || "")}` : ""} · ${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
         <td>${esc(l.name || "")}<span class="reg-sub">${esc(l.email || "")}</span></td>
-        <td class="reg-act">${l.team ? `<button type="button" class="btn ghost small" data-rg="out">Remove from roster</button>` : ""}${isFree(l) ? "" : `<button type="button" class="btn ghost small" data-rg="fa">Move to Free Agents</button>`}${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}<button type="button" class="btn ghost small" data-rg="del">Remove link</button></td></tr>`;
+        <td class="reg-act">${l.team && l.link ? `<button type="button" class="btn ghost small" data-rg="out">Remove from roster</button>` : ""}${isFree(l) ? "" : `<button type="button" class="btn ghost small" data-rg="fa">Move to Free Agents</button>`}${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}${l.link ? `<button type="button" class="btn ghost small" data-rg="del">Remove link</button>` : ""}</td></tr>`;
     box.innerHTML = `<div class="panel"><h3>Registered players</h3>
-      <p class="hint">Players who linked their Google account to a roster spot: ${L.length} in all (${n("approved")} approved, ${n("pending")} pending, ${n("denied")} denied), ${caps.length} captain marker${caps.length === 1 ? "" : "s"}. Removing a link doesn't touch the player's stats, titles or chosen name; they can link again from Link Google account. Roster removals show on the website (and in the Free Agents log) like approved transactions; the roster sheet itself isn't changed.</p>
+      <p class="hint">Google accounts registered with a player application or a roster link: ${L.length} in all (${n("approved")} approved, ${n("pending")} pending, ${n("denied")} denied; ${LK.length} with a roster link), ${caps.length} captain marker${caps.length === 1 ? "" : "s"}. Removing a link doesn't touch the player's stats, titles or chosen name; they can link again from Link Google account. Roster removals show on the website (and in the Free Agents log) like approved transactions; the roster sheet itself isn't changed.</p>
       <div class="reg-bar">
         <label class="lab">Search<input type="text" id="regQ" value="${esc(regQ)}" placeholder="Player, team, Google account"></label>
         <label class="lab">Status<select id="regSt">${[["all", "All"], ["approved", "Approved"], ["pending", "Pending"], ["denied", "Denied"]].map(([v, t]) => `<option value="${v}"${v === regSt ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <span class="reg-sp"></span>
-        <button type="button" class="btn ghost small" id="regAll"${L.length || orphans.length ? "" : " disabled"}>Remove all links and captain markers</button>
+        <button type="button" class="btn ghost small" id="regAll"${LK.length || orphans.length ? "" : " disabled"}>Remove all links and captain markers</button>
       </div>
       <p class="req-msg" id="regMsg" aria-live="polite"></p>
       ${shown.length ? `<div class="tablebox"><table class="data reg"><thead><tr><th>Player</th><th>Team</th><th>Status</th><th>Google account</th><th></th></tr></thead><tbody>${shown.map(row).join("")}</tbody></table></div>`
@@ -4546,15 +4553,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       b.disabled = true;
       try {
         const bt = f.fs.writeBatch(f.db), now = new Date().toISOString(), link = f.fs.doc(f.db, "links", l.id), cap = capIds.has(`cap-${l.id}`);
-        if (del) bt.delete(link);
-        else if (act === "uncap") bt.update(link, { captain: false });
+        if (del) { if (l.link) bt.delete(link); }
+        else if (act === "uncap") { if (l.link) bt.update(link, { captain: false }); }
         else {
           // Off the roster: a public move like an approved transaction (the site applies it; the roster sheet isn't changed), link kept without a team
           // Only log a roster change when the player's team is on this event's roster (after an event reset the link still names last event's team)
           let onRoster = false;
           if (l.team) { try { onRoster = (await loadStatTeams(l.div)).some(t => norm(t.name) === norm(l.team) && [...t.starters, ...t.subs].some(q => !q.vacant && norm(q.raw) === norm(l.player))); } catch {} }
           if (onRoster) bt.set(f.fs.doc(f.db, "moves", `adm-${l.id}-${Date.now()}`), { kind: act === "fa" ? "leave" : "remove", div: l.div, team: l.team, player: l.player || "", role: "", fa: "", riot: "", next: act === "fa" ? "fa" : "", captain: "", at: now });
-          bt.update(link, { team: "", captain: false });
+          if (l.link) bt.update(link, { team: "", captain: false });
           const a = faOf(l);
           if (act === "fa") {
             if (a) { bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
@@ -4575,11 +4582,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       } catch { fail(); }
     }));
     $("regAll").addEventListener("click", async e => {
-      const total = L.length, nc = caps.length;
+      const total = LK.length, nc = caps.length;
       if (!confirm(`Remove all ${total} Google account link${total === 1 ? "" : "s"} and ${nc} captain marker${nc === 1 ? "" : "s"}? This can't be undone: every player will have to link again.`)) return;
       e.target.disabled = true; msg.className = "req-msg"; msg.textContent = "Removing…";
       try {
-        const ops = [...L.map(l => f.fs.doc(f.db, "links", l.id)), ...caps.map(m => f.fs.doc(f.db, "moves", m.id))];
+        const ops = [...LK.map(l => f.fs.doc(f.db, "links", l.id)), ...caps.map(m => f.fs.doc(f.db, "moves", m.id))];
         for (let i = 0; i < ops.length; i += 400) { const bt = f.fs.writeBatch(f.db); ops.slice(i, i + 400).forEach(r => bt.delete(r)); await bt.commit(); }
         await done(`Removed ${total} link${total === 1 ? "" : "s"} and ${nc} captain marker${nc === 1 ? "" : "s"}.`);
       } catch { fail(); }
@@ -4812,7 +4819,24 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   async function drawLog() {
     const { moves } = await loadPublic();
     const list = moves.filter(m => m.kind !== "captain").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    drawLogAdmin(list);
     $("faLog").innerHTML = list.length ? `<ul class="req-list">${list.map(m => `<li class="req-item"><div class="req-top"><b>${esc(moveText(m))}</b></div><div class="req-meta">${esc(new Date(m.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</div></li>`).join("")}</ul>` : `<div class="st-empty">No transactions yet.</div>`;
+  }
+  // Log admin: clear every log entry (public moves, captain markers kept). Moves also apply roster changes on the site,
+  // so clearing undoes those changes too (meant for a new event, before any team is registered).
+  async function drawLogAdmin(list) {
+    if (!(await faIsAdmin()) || !$("faLog")) return;
+    const bar = document.createElement("div"); bar.className = "apps-admin-bar";
+    bar.innerHTML = `<span>Admin · ${list.length} log entr${list.length === 1 ? "y" : "ies"}.</span><button type="button" class="btn ghost small"${list.length ? "" : " disabled"}>Clear the log</button>`;
+    $("faLog").prepend(bar);
+    bar.querySelector("button").addEventListener("click", async e => {
+      if (!confirm(`Delete all ${list.length} log entr${list.length === 1 ? "y" : "ies"}? This can't be undone. Roster changes made by these entries (signings, removals) are undone on the website too; free agent profiles stay.`)) return;
+      e.target.disabled = true;
+      try { const f = await firebase();
+        for (let i = 0; i < list.length; i += 400) { const bt = f.fs.writeBatch(f.db); list.slice(i, i + 400).forEach(m => bt.delete(f.fs.doc(f.db, "moves", m.id))); await bt.commit(); }
+        await loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawLog();
+      } catch { e.target.disabled = false; alert("That didn't save. Check that the Firestore rules let admins delete log entries (moves), then try again."); }
+    });
   }
   // Delete my data: the signed-in person's requests, applications, link and free agent profile, then their sign-in
   async function deleteMyData() {
