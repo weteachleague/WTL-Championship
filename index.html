@@ -1906,6 +1906,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Player names chosen in Player Portal → Link Google account (public names/{uid} = { player, display }), keyed by the
   // roster name. Shown in place of the account name wherever a player appears; matching still uses the account name.
   const PLAYER_NAMES = new Map();
+  // Returning teams: a website team that declared it was a past WTL team (teams/{id}.prev / prevId, picked on the team
+  // application). TEAM_LINKS: current name -> past names; TEAM_NOW: past team's Power Rankings id -> current name.
+  const TEAM_LINKS = new Map(), TEAM_NOW = new Map();
+  const teamAliases = name => [name, ...(TEAM_LINKS.get(norm(name)) || [])].filter(Boolean);
   const dispName = name => { if (!name || !PLAYER_NAMES.size) return null; for (const k of nameKeys(name)) if (PLAYER_NAMES.has(k)) return PLAYER_NAMES.get(k); return null; };
   const shownName = name => dispName(name) || name;
   // Roster style: chosen name (account in the hover text), or account name + tag
@@ -2034,10 +2038,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const CUP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>`;
   function cupsHtml(name, small) {
     const n = norm(name); if (!n) return "";
-    const out = [];
+    const out = [], ns = new Set(teamAliases(name).map(norm));
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const div = LEAGUES[k] ? LEAGUES[k].name : k;
-      const is = t => t && (norm(t.team) === n || norm(t.now) === n);
+      const is = t => t && (ns.has(norm(t.team)) || ns.has(norm(t.now)));
       if (is(d.winner)) out.push(["gold", `Champions · ${ev.name} · ${div}`]);
       if (is(d.runnerUp)) out.push(["silver", `Runner-up · ${ev.name} · ${div}`]);
       if (is(d.third)) out.push(["bronze", `Third place · ${ev.name} · ${div}`]);
@@ -2190,7 +2194,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Team details "History": the team's finishes at past WTL events (HISTORY, matched on the name then or now), champions first
   function teamHistory(name, extra = []) { // extra: finishes computed from results (events with standings), e.g. "Tied 3rd · …"
     const n = norm(name); if (!n) return "";
-    const is = t => t && !t.sep && (norm(t.team) === n || norm(t.now) === n), gold = [], silver = [], bronze = [], rest = [...extra];
+    const ns = new Set(teamAliases(name).map(norm)), is = t => t && !t.sep && (ns.has(norm(t.team)) || ns.has(norm(t.now))), gold = [], silver = [], bronze = [], rest = [...extra];
     HISTORY.forEach(ev => Object.entries(ev.divisions).forEach(([k, d]) => {
       const at = `${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`;
       if (is(d.winner)) gold.push(`Champions · ${at}`);
@@ -2256,12 +2260,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // once that division is finished, unless HISTORY already lists it (champion, runner-up, third)
   async function fillTeamHistory(root, team, key) {
     const el = root.querySelector(".thist"); if (!el || !team) return;
-    const extra = [];
-    for (const ev of HISTORY.filter(ev => ev.standings)) {
-      const d = ev.divisions[key]; if (!d || !d.winner) continue;
-      if ([d.winner, d.runnerUp, d.third].some(t => t && norm(t.team) === norm(team))) continue;
-      try { const { order } = await eventStandings(ev.name, key), o = order.find(x => norm(x.t.name) === norm(team));
-        if (o && o.label !== "–") extra.push(`${o.label === "3–4" ? "Tied 3rd" : `${ordinal(o.label)} place`} · ${ev.name} · ${LEAGUES[key] ? LEAGUES[key].name : key}`); } catch {}
+    const extra = [], ns = new Set(teamAliases(team).map(norm)), linked = ns.size > 1;
+    for (const ev of HISTORY.filter(ev => ev.standings)) for (const k of linked ? Object.keys(ev.divisions) : [key]) { // a returning team: look in every division
+      const d = ev.divisions[k]; if (!d || !d.winner) continue;
+      if ([d.winner, d.runnerUp, d.third].some(t => t && ns.has(norm(t.team)))) continue;
+      try { const { order } = await eventStandings(ev.name, k), o = order.find(x => ns.has(norm(x.t.name)));
+        if (o && o.label !== "–") extra.push(`${o.label === "3–4" ? "Tied 3rd" : `${ordinal(o.label)} place`} · ${ev.name} · ${LEAGUES[k] ? LEAGUES[k].name : k}`); } catch {}
     }
     if (extra.length && el.isConnected) el.innerHTML = teamHistory(team, extra);
   }
@@ -2273,8 +2277,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function powerData() {
     if (powerP) return powerP;
     powerP = (async () => {
+      await loadPublic().catch(() => {});
       const held = Math.max(1, HISTORY.filter(ev => !ev.live).length), T = new Map();
-      const get = (id, name, div, logo) => { if (!T.has(id)) T.set(id, { id, name, logo: logo || name, divs: new Map(), finishes: [], titles: [], g: new Map() }); const t = T.get(id); if (div) t.divs.set(div, true); return t; };
+      const relink = id => TEAM_NOW.has(id) ? norm(TEAM_NOW.get(id)) : id; // a returning team takes over its past team's record
+      const get = (id0, name0, div, logo0) => { const id = relink(id0), name = TEAM_NOW.get(id0) || name0, logo = TEAM_NOW.has(id0) ? name : logo0; if (!T.has(id)) T.set(id, { id, name, logo: logo || name, divs: new Map(), finishes: [], titles: [], g: new Map() }); const t = T.get(id); if (div) t.divs.set(div, true); return t; };
       const idOf = t => t.sep ? `${norm(t.team)}|${t.team}|sep` : norm(t.now || t.team);
       const nameIdx = new Map(); // past name -> id (for past results)
       for (const ev of HISTORY) for (const [k, d] of Object.entries(ev.divisions)) {
@@ -2362,20 +2368,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     root.querySelectorAll(".tst-ev [data-ev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ev === ev));
     let res = [], st = [], dr = [];
     try { [res, st, dr] = await Promise.all([loadResults(), loadStats(), loadDrafts(), ddVersion()]); } catch {}
-    const inEv = x => ev === "all" || evOf(x) === ev, me = norm(team);
-    const everyRes = [...(res || []).map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(x => x.div === key);
-    const allGames = everyRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
+    const inEv = x => ev === "all" || evOf(x) === ev, ME = new Set(teamAliases(team).map(norm)), isMe = v => ME.has(norm(v)), old = v => isMe(v) && norm(v) !== norm(team);
+    // a returning team's past games count in any division (it may have played in another one under its old name)
+    const everyRes = [...(res || []).map(x => ({ ...x, event: DATA_EVENT })), ...PAST_RESULTS].filter(x => x.div === key || (evOf(x) !== DATA_EVENT && (old(x.winner) || old(x.loser))));
+    const allGames = everyRes.filter(x => isMe(x.winner) || isMe(x.loser));
     const allRes = everyRes.filter(inEv);
-    const games = allRes.filter(x => norm(x.winner) === me || norm(x.loser) === me);
+    const games = allRes.filter(x => isMe(x.winner) || isMe(x.loser));
     const [tr, rs] = await Promise.all([teamRating(team), rosterStrength(team, key)]);
     const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
     const seen = new Set(), G = [];
     games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
-      const opp = norm(x.winner) === me ? x.loser : x.winner, win = norm(x.winner) === me;
+      const opp = isMe(x.winner) ? x.loser : x.winner, win = isMe(x.winner);
       const d = (dr || []).find(d => evOf(d) === evOf(x) && d.div === x.div && d.stage === x.stage && d.game === x.game && pair(d.t1, d.t2) === pair(x.winner, x.loser));
       const srow = (st || []).filter(r => r.div === x.div && r.stage === x.stage && r.game === x.game && evOf(r) === evOf(x));
-      const mine1 = d && norm(d.t1) === me;
-      const picks = d ? (mine1 ? d.p1 : d.p2) : srow.filter(r => norm(r.team) === me).map(r => r.champ).filter(c => c && c !== "Unknown");
+      const mine1 = d && isMe(d.t1);
+      const picks = d ? (mine1 ? d.p1 : d.p2) : srow.filter(r => isMe(r.team)).map(r => r.champ).filter(c => c && c !== "Unknown");
       const oppPicks = d ? (mine1 ? d.p2 : d.p1) : srow.filter(r => norm(r.team) === norm(opp)).map(r => r.champ).filter(c => c && c !== "Unknown");
       const bansAgainst = d ? (mine1 ? d.b2 : d.b1) : [];
       const banned = new Set(d ? [...d.b1, ...d.b2].map(ckey) : []);
@@ -3942,6 +3949,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let pubP = null;
   function loadPublic(fresh) {
     if (pubP && !fresh) return pubP;
+    if (fresh) powerP = null; // team links (returning teams) may have changed
     pubP = (async () => {
       const [fa, teams, settings, moves, names, ev] = await Promise.all([fsPublic("freeAgents"), fsPublic("teams"), fsPublic("settings"), fsPublic("moves"), fsPublic("names"), (async () => {
         try { const r = await fetch(`https://docs.google.com/spreadsheets/d/${RESULTS_SHEET.id}/gviz/tq?tqx=out:csv&headers=0&sheet=FreeAgents`, { cache: "no-store" });
@@ -3950,6 +3958,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         } catch { return new Map(); } })()]);
       fa.forEach(f => { f.ev = ev.get(f.id) || null; });
       PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
+      TEAM_LINKS.clear(); TEAM_NOW.clear();
+      teams.forEach(t => { if (!t.name || !t.prev) return; if (t.prevId) TEAM_NOW.set(t.prevId, t.name);
+        if (norm(t.prev) !== norm(t.name)) TEAM_LINKS.set(norm(t.name), [...(TEAM_LINKS.get(norm(t.name)) || []), t.prev]); });
       const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
       return { fa, teams, moves: moves.sort((a, b) => String(a.at).localeCompare(String(b.at))), transfers, open: apps.open === true, teamOpen: apps.teams === true, faById: new Map(fa.map(f => [f.id, f])) };
     })();
@@ -4107,13 +4118,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       mineT = a.docs.map(d => ({ id: d.id, ...d.data() })); invites = b.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.uid !== reqUser.uid);
     } catch {}
     const taken = new Set([...pub.fa.filter(x => x.team).map(x => x.id)]);
-    const F = drawTeamApp.form || (drawTeamApp.form = { div: Object.keys(PLAYING)[0], name: "", captain: "", picks: {} });
+    const F = drawTeamApp.form || (drawTeamApp.form = { div: Object.keys(PLAYING)[0], name: "", captain: "", picks: {}, prev: "" });
+    // Past WTL teams (every team in the Power Rankings data, named as today), for "Returning team?"
+    let pastTeams = [];
+    try { pastTeams = [...(await powerData()).values()].filter(t => t.evs)
+      .map(t => ({ id: t.id, name: t.name, div: LEAGUES[[...t.divs.keys()][0]] ? LEAGUES[[...t.divs.keys()][0]].name : "" })).sort((a, b) => a.name.localeCompare(b.name)); } catch {}
     const pool = pub.fa.filter(x => x.div === F.div && !taken.has(x.id));
     const opt = (slot, label) => { const cur = F.picks[slot] || ""; const usedElse = new Set(Object.entries(F.picks).filter(([k, v]) => k !== slot && v).map(([, v]) => v));
       return `<label class="lab">${label}<select data-slot="${slot}"><option value="">${slot.startsWith("sub") ? "No sub" : "Choose a free agent"}</option>${pool.filter(x => !usedElse.has(x.id)).map(x => `<option value="${esc(x.id)}"${x.id === cur ? " selected" : ""}>${esc(faLabel(x))}</option>`).join("")}</select></label>`; };
     body.innerHTML = `${invites.length ? `<div class="panel apps-inv"><h3>Team invitations</h3><ul class="req-list">${invites.map(t => teamItem(t, pub, "invite")).join("")}</ul></div>` : ""}
       <div class="req-grid"><form class="panel req-form" id="taForm" autocomplete="off"><h3>Team application</h3>
       <label class="lab">Team name<input type="text" id="taName" maxlength="40" value="${esc(F.name)}" required></label>
+      <label class="lab">Returning team?<select id="taPrev"><option value="">No, this is a new team</option>${pastTeams.map(t => `<option value="${esc(t.id)}"${t.id === F.prev ? " selected" : ""}>${esc(t.name)}${t.div ? ` · ${esc(t.div)}` : ""}</option>`).join("")}</select></label>
+      <p class="hint">If this team played a past WTL event (even under another name), pick it: its history, titles and team rating carry over once the team is approved.</p>
       <label class="lab">Division<select id="taDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
       <fieldset><legend>Starters</legend>${ROLES5.map(r => opt(r, r)).join("")}</fieldset>
       <fieldset><legend>Subs · optional</legend>${[1, 2, 3, 4, 5].map(i => opt("sub" + i, `Sub ${i}`)).join("")}</fieldset>
@@ -4122,6 +4139,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <button type="submit" class="btn" id="taSend">Send team application</button><p class="req-msg" id="taMsg" aria-live="polite"></p></form>
       <div class="panel"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div></div>`;
     $("taName").addEventListener("input", e => { F.name = e.target.value; });
+    $("taPrev").addEventListener("change", e => { F.prev = e.target.value; const t = pastTeams.find(x => x.id === F.prev); if (t && !F.name.trim()) { F.name = t.name; $("taName").value = t.name; } });
     $("taCaptain").addEventListener("input", e => { F.captain = e.target.value; });
     $("taDiv").addEventListener("change", e => { F.div = e.target.value; F.picks = {}; drawApps(); });
     body.querySelectorAll("select[data-slot]").forEach(s => s.addEventListener("change", e => { F.picks[s.dataset.slot] = e.target.value; drawApps(); }));
@@ -4144,7 +4162,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const confirms = {}; if (members.includes(reqUser.uid)) confirms[reqUser.uid] = true;
       $("taSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
       try {
-        await f.fs.addDoc(col, { uid: reqUser.uid, email: reqUser.email, teamName: name, div: F.div, captain, starters, subs, members, confirms, status: "pending", createdAt: f.fs.serverTimestamp() });
+        const pt = pastTeams.find(x => x.id === F.prev);
+        await f.fs.addDoc(col, { uid: reqUser.uid, email: reqUser.email, teamName: name, div: F.div, captain, starters, subs, members, confirms, ...(pt ? { prev: pt.name, prevId: pt.id } : {}), status: "pending", createdAt: f.fs.serverTimestamp() });
         drawTeamApp.form = null; msg.className = "req-msg ok"; msg.textContent = "Team application sent. Your players will be asked to confirm."; setTimeout(drawApps, 600);
       } catch { bad("The application couldn't be sent. Try again in a moment."); $("taSend").disabled = false; }
     });
@@ -4158,7 +4177,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const tpe = pts.every(v => v != null) ? pts.reduce((a, v) => a + v, 0) : null, L = LEAGUES[t.div];
     const me = reqUser && reqUser.uid, mine = me && t.confirms && t.confirms[me];
     return `<li class="req-item" data-id="${esc(t.id)}">
-      <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span><b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}</span></div>
+      <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span><b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}${t.prev ? ` · returning team: ${esc(t.prev)}` : ""}</span></div>
       <div class="apps-roster">${(t.starters || []).map(s => `<span>${esc(s.role)}: <b>${esc(nm(s.fa))}</b> ${conf(s.fa)}</span>`).join("")}${(t.subs || []).map((id, i) => `<span>Sub ${i + 1}: <b>${esc(nm(id))}</b> ${conf(id)}</span>`).join("")}</div>
       ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? L.tpe.join("–") : "?"})`} · from ${esc(t.email)}</div>` : ""}
       ${mode === "invite" && t.status === "pending" && mine !== true ? `<div class="req-act"><span>You've been added to this team.</span><button type="button" class="btn small" data-inv="yes">Accept</button><button type="button" class="btn ghost small" data-inv="no">Decline</button></div>` : ""}
@@ -4219,7 +4238,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "teamApps", t.id);
           if (b.dataset.ta === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
-            batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], approvedAt: new Date().toISOString() });
+            batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], ...(t.prev ? { prev: t.prev, prevId: t.prevId || "" } : {}), approvedAt: new Date().toISOString() });
             batch.set(f.fs.doc(f.db, "moves", `team-${t.id}`), { kind: "team", div: t.div, team: t.teamName, player: "", role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
             (t.members || []).forEach(id => batch.update(f.fs.doc(f.db, "freeAgents", id), { team: t.teamName }));
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
