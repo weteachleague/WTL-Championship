@@ -1210,7 +1210,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section G</div>
       <h2>Schedule</h2>
-      <p>Matchups for each division. WTL First Stand 2027: two groups of 4 per division, drawn at random once sign-ups close, played as double elimination (openers, then a winners match and an elimination match, then a decider). The top 2 of each group go to fixed semi-finals (group winner vs the other group’s 2nd), then the Finals and the Lower Finals. With 9 or 10 sign-ups, a play-in decides the last spots the week before. Pick a past event to see its final schedule and results.</p>
+      <p>Matchups for each division. WTL First Stand 2027: two groups of 4 per division, drawn at random once sign-ups close, played as double elimination (openers, then a winners match and an elimination match, then a decider). The top 2 of each group go to fixed semi-finals (group winner vs the other group’s 2nd), then the Finals and the Lower Finals. With 9 or 10 sign-ups, the bottom seeds play a play-in for the last spots the week before. Pick a past event to see its final schedule and results.</p>
     </div>
     <div class="seg-row" id="schedTabs" aria-label="Division"></div>
     <div class="seg-row roles" id="schedEvents" aria-label="Event"></div>
@@ -2515,7 +2515,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // WTL First Stand format (the current event): always 8 teams in two double-elimination groups of 4, top 2 to fixed semi-finals.
   // 9 or 10 sign-ups: the last to sign up play a Bo3 play-in the week before. Archived events keep their Swiss layout (stagesFor).
   const FIRST_STAND = [
-    { id: "pi", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The last teams to sign up play a Bo3 (9 teams: the last 2; 10 teams: the last 4, in two matches). The winners take the last group spots." }] },
+    { id: "pi", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The bottom seeds play a Bo3 (9 teams: the bottom 2 seeds; 10 teams: the bottom 4 seeds, in two matches). The winners take the last group spots." }] },
     { id: "g1", title: "Week 1", note: "Group openers", brackets: [{ label: "Group A · openers", slots: 4 }, { label: "Group B · openers", slots: 4 }] },
     { id: "g2", title: "Week 2", note: "Winners & elimination", brackets: [
       { label: "Group A · winners match", slots: 2, note: "The two opener winners. The winner is 1st in the group." },
