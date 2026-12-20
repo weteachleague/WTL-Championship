@@ -4223,6 +4223,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "freeAgents", a.id), { discord: a.discord, opgg: a.opgg, riot: (opggAccounts(a.opgg) || { names: [""] }).names[0] || "", div: a.div,
               cur: rankLabel(a.curTier, a.curDiv, a.curLp), peak: rankLabel(a.peakTier, a.peakDiv, a.peakLp), main: a.main, secondary: a.secondary || [], ...(typeof a.wtl === "boolean" ? { wtl: a.wtl } : {}), team: "", approvedAt: new Date().toISOString() });
+            appLink(batch, f, a.id, { email: a.email || "", name: a.name || "", div: a.div, player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord || "" });
             batch.set(f.fs.doc(f.db, "moves", `fa-${a.id}`), { kind: "fa", div: a.div, team: "", player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord, role: "", fa: a.id, riot: "", next: "", captain: "", at: new Date().toISOString() });
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit(); loadPublic(true); drawApps();
@@ -4239,6 +4240,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], ...(t.prev ? { prev: t.prev, prevId: t.prevId || "" } : {}), approvedAt: new Date().toISOString() });
             batch.set(f.fs.doc(f.db, "moves", `team-${t.id}`), { kind: "team", div: t.div, team: t.teamName, player: "", role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
             (t.members || []).forEach(id => batch.update(f.fs.doc(f.db, "freeAgents", id), { team: t.teamName }));
+            // members' links follow the team; the captain is the member whose Discord matches the application's captain, else the applicant
+            const capId = (t.members || []).find(id => { const x = pub.faById.get(id); return x && norm(x.discord) === norm(t.captain); }) || ((t.members || []).includes(t.uid) ? t.uid : "");
+            (t.members || []).forEach(id => { const x = pub.faById.get(id), player = x ? (x.riot || x.discord) : "";
+              appLink(batch, f, id, { div: t.div, team: t.teamName, player, captain: id === capId });
+              if (id === capId) batch.set(f.fs.doc(f.db, "moves", `cap-${id}`), capMove({ div: t.div, team: t.teamName, player })); });
           } else batch.update(ref, { status: "denied", reason, decidedAt: f.fs.serverTimestamp() });
           await batch.commit(); loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]); drawApps();
         } catch { b.disabled = false; alert("That didn't save. Check that the Firestore rules are published, then try again."); }
@@ -4395,7 +4401,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   let linkForm = { div: null, team: "", player: "" };
   async function drawLink() {
     const box = $("linkBox"); if (!box) return;
-    if (!reqUser) { box.innerHTML = `<p class="hint">Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
+    if (!reqUser) { box.innerHTML = `<p class="hint">Players who apply on the website are linked automatically: the Google account they apply with is their profile. This form is only for players on a roster sheet who didn't apply here. Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
     if (await amBlocked()) { box.innerHTML = BLOCK_MSG; return; }
     const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
@@ -4496,6 +4502,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         L.push({ id, link: false, app: a, player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord || "", team: "", div: a.div, status: a.status, name: a.name || "", email: a.email || "", createdAt: a.createdAt }); });
       pub = await loadPublic(true); regData = { f, L, pub }; }
     catch { box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">The list couldn't load. Check that the Firestore rules are published.</p></div>`; return; }
+    // Approved player applications made before automatic linking: give them their link now (team from their free agent profile)
+    if (refetch) { const miss = L.filter(l => !l.link && l.app && l.app.status === "approved");
+      if (miss.length) { try { const bt = f.fs.writeBatch(f.db);
+        miss.forEach(l => { const x = pub.fa.find(a => a.id === l.id); appLink(bt, f, l.id, { email: l.email || "", name: l.name || "", div: (x && x.div) || l.div, team: (x && x.team) || "", player: (x && x.riot) || l.player, captain: false }); });
+        await bt.commit(); miss.forEach(l => { const x = pub.fa.find(a => a.id === l.id); Object.assign(l, { link: true, status: "approved", source: "application", team: (x && x.team) || "", player: (x && x.riot) || l.player }); });
+      } catch {} } }
     // Admin roster changes logged for a team that isn't on this event's roster (only the ones made on 2026-12-20 before this check existed):
     // a move to the market becomes "joined the free agent market", a plain removal is dropped. Runs once per load.
     if (refetch) { try {
@@ -4592,6 +4604,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       } catch { fail(); }
     });
   }
+  // The Google account a player applied with is their link (links/{uid}): written when an admin approves the application,
+  // then kept up to date when they join or leave a website team. No separate "Link Google account" step for them.
+  const appLink = (batch, f, uid, fields) => batch.set(f.fs.doc(f.db, "links", uid), { uid, ...fields, status: "approved", source: "application", decidedAt: f.fs.serverTimestamp() }, { merge: true });
   const capMove = l => ({ kind: "captain", div: l.div, team: l.team, player: l.player, role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
   // "C" badge before the cups and stars for a team's captain (a player whose captain link was approved)
   const capBadge = p => p && p.captain ? `<span class="cup capb" role="img" aria-label="Captain${p.team ? ` of ${esc(p.team)}` : ""}" data-tip="Captain${p.team ? ` of ${esc(p.team)}` : ""}">C</span>` : "";
@@ -4796,14 +4811,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           if (b.dataset.txa === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "moves", t.id), { kind: t.kind, div: t.div, team: t.team, player: t.player || "", role: t.role || "", fa: t.fa || "", riot: t.riot || "", next: t.next || "", captain: t.captain || "", at: now });
-            if (t.kind === "add") batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
+            if (t.kind === "add") { batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
+              const x = pub.faById.get(t.fa); appLink(batch, f, t.fa, { div: t.div, team: t.team, player: x ? (x.riot || x.discord) : (t.riot || ""), captain: false }); }
             if (t.kind === "leave" && t.next === "fa" && t.profile) { const P = t.profile;
               batch.set(f.fs.doc(f.db, "freeAgents", t.uid), { discord: P.discord, opgg: P.opgg, riot: (opggAccounts(P.opgg) || { names: [t.player] }).names[0] || t.player, div: t.div,
                 cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main, secondary: P.secondary || [], ...(typeof P.wtl === "boolean" ? { wtl: P.wtl } : {}), team: "", approvedAt: now }); }
             if (t.kind === "remove" || t.kind === "leave") { const p = (await loadStatTeams(t.div)).flatMap(x => [...x.starters, ...x.subs]).find(q => norm(q.raw) === norm(t.player));
-              if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" }); }
+              if (p && p.fa && !(t.kind === "leave" && t.next === "fa")) batch.update(f.fs.doc(f.db, "freeAgents", p.fa), { team: "" });
+              const gone = (p && p.fa) || (t.kind === "leave" ? t.uid : ""); if (gone) { appLink(batch, f, gone, { team: "", captain: false }); batch.delete(f.fs.doc(f.db, "moves", `cap-${gone}`)); } }
             if (t.kind === "disband") {
-              pub.fa.filter(a => norm(a.team) === norm(t.team)).forEach(a => batch.update(f.fs.doc(f.db, "freeAgents", a.id), { team: "" }));
+              pub.fa.filter(a => norm(a.team) === norm(t.team)).forEach(a => { batch.update(f.fs.doc(f.db, "freeAgents", a.id), { team: "" }); appLink(batch, f, a.id, { team: "", captain: false }); });
               pub.teams.filter(a => a.div === t.div && norm(a.name) === norm(t.team)).forEach(a => batch.delete(f.fs.doc(f.db, "teams", a.id)));
               batch.delete(f.fs.doc(f.db, "moves", `cap-${t.uid}`)); batch.update(f.fs.doc(f.db, "links", t.uid), { captain: false });
             }
