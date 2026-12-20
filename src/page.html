@@ -2505,7 +2505,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   };
   const stagesFor = (key, n) => [...(LAYOUTS[n || DIV_TEAMS[key]] || LAYOUTS[8]), PLAYOFFS];
   // WTL First Stand format (the current event): always 8 teams in two double-elimination groups of 4, top 2 to fixed semi-finals.
-  // 9 or 10 sign-ups: the last to sign up play a Bo3 play-in the week before. Archived events keep their Swiss layout (stagesFor).
+  // 9 or 10 sign-ups: the bottom seeds play a Bo3 play-in the week before (Mav 2026-12-20). Archived events keep their Swiss layout (stagesFor).
   const FIRST_STAND = [
     { id: "pi", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The bottom seeds play a Bo3 (9 teams: the bottom 2 seeds; 10 teams: the bottom 4 seeds, in two matches). The winners take the last group spots." }] },
     { id: "g1", title: "Week 1", note: "Group openers", brackets: [{ label: "Group A · openers", slots: 4 }, { label: "Group B · openers", slots: 4 }] },
