@@ -138,6 +138,10 @@ table.reg .reg-sub { display: block; color: var(--muted); font-size: 12.5px; ove
 .fa-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .fa-card { display: grid; gap: 6px; align-content: start; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; cursor: pointer; min-width: 0; }
 .fa-card:hover { border-color: var(--magenta); }
+.fa-adm { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 12px; }
+.fa-adm .fa-adm-grid { display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.fa-adm .seg-group label { padding: 8px 10px; font-size: 12px; }
+.fa-adm .req-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fa-card:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
 .fa-card .eyebrow { margin: 0; }
 .fa-card b { font: 700 21px/1.15 var(--font-display); color: #fff; overflow-wrap: anywhere; }
@@ -3800,7 +3804,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       reqInit = true; auth.textContent = "Loading sign-in…";
       try {
         const f = await firebase();
-        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); });
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; store.set("wtl-admin", isReqAdmin(u) ? "1" : "0"); drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); });
       } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
       return;
     }
@@ -3972,7 +3976,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return teams.filter(t => t.div === key && t.name).map(t => {
       const mk = (id, role, idx) => { const f = faById.get(id); if (!f) return null; const raw = f.riot || f.discord, h = raw.lastIndexOf("#");
         return { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx, subFor: null, url: f.opgg || "", fa: id }; };
-      const starters = (t.starters || []).map((s, i) => mk(s.fa, s.role, i)).filter(Boolean), subs = (t.subs || []).map((id, i) => mk(id, "Sub", 5 + i)).filter(Boolean);
+      const given = (t.starters || []).map((s, i) => mk(s.fa, s.role, i)).filter(Boolean), subs = (t.subs || []).map((id, i) => mk(id, "Sub", 5 + i)).filter(Boolean);
+      // a team registered without all five starters: each missing role is a Vacant slot (filled later by a transaction)
+      const starters = ROLES5.map((r, i) => given.find(p => normRole(p.role) === normRole(r)) || vacantP(r, i));
       const total = starters.length === 5 && starters.every(p => p.pts !== "") ? starters.reduce((a, p) => a + +p.pts, 0) : null;
       return { name: t.name, total, status: `Accepted - applied on the website${t.approvedAt ? ` ${t.approvedAt.slice(0, 10)}` : ""}`, st: "ok", captain: t.captain || "", starters, subs, staff: [] };
     });
@@ -4132,10 +4138,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <label class="lab">Returning team?<select id="taPrev"><option value="">No, this is a new team</option>${pastTeams.map(t => `<option value="${esc(t.id)}"${t.id === F.prev ? " selected" : ""}>${esc(t.name)}${t.div ? ` · ${esc(t.div)}` : ""}</option>`).join("")}</select></label>
       <p class="hint">If this team played a past WTL event (even under another name), pick it: its history, titles and team rating carry over once the team is approved.</p>
       <label class="lab">Division<select id="taDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
-      <fieldset><legend>Starters</legend>${ROLES5.map(r => opt(r, r)).join("")}</fieldset>
+      <fieldset><legend>Starters · leave a role empty if you don't have that player yet</legend>${ROLES5.map(r => opt(r, r)).join("")}</fieldset>
       <fieldset><legend>Subs · optional</legend>${[1, 2, 3, 4, 5].map(i => opt("sub" + i, `Sub ${i}`)).join("")}</fieldset>
       <label class="lab">Captain's Discord username<input type="text" id="taCaptain" maxlength="40" value="${esc(F.captain)}" required></label>
-      <p class="hint">Only approved free agents of this division who aren't on a team are listed. Each player you pick is asked to confirm before an admin reviews the team.${pool.length ? "" : " There are no free agents in this division yet."}</p>
+      <p class="hint">Only approved free agents of this division who aren't on a team are listed. A team can register with fewer than 5 starters: empty roles show as Vacant and can be filled later with transactions. Each player you pick is asked to confirm before an admin reviews the team.${pool.length ? "" : " There are no free agents in this division yet."}</p>
       <button type="submit" class="btn" id="taSend">Send team application</button><p class="req-msg" id="taMsg" aria-live="polite"></p></form>
       <div class="panel"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div></div>`;
     $("taName").addEventListener("input", e => { F.name = e.target.value; });
@@ -4155,9 +4161,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const msg = $("taMsg"), bad = t => { msg.className = "req-msg bad"; msg.textContent = t; };
       const name = $("taName").value.trim(), captain = $("taCaptain").value.trim();
       if (!name) return bad("Enter the team name.");
-      if (ROLES5.some(r => !F.picks[r])) return bad("Pick a free agent for all five starting roles.");
+      if (!ROLES5.some(r => F.picks[r])) return bad("Pick at least one starter. Open starting spots can be filled later with transactions.");
       if (!captain) return bad("Enter the captain's Discord username.");
-      const starters = ROLES5.map(r => ({ role: r, fa: F.picks[r] })), subs = [1, 2, 3, 4, 5].map(i => F.picks["sub" + i]).filter(Boolean);
+      const starters = ROLES5.filter(r => F.picks[r]).map(r => ({ role: r, fa: F.picks[r] })), subs = [1, 2, 3, 4, 5].map(i => F.picks["sub" + i]).filter(Boolean);
       const members = [...new Set([...starters.map(s => s.fa), ...subs])];
       const confirms = {}; if (members.includes(reqUser.uid)) confirms[reqUser.uid] = true;
       $("taSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
@@ -4259,6 +4265,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const { fa } = await loadPublic();
     faShown = fa.filter(x => faKey === "all" || x.div === faKey).sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || ROLES5.indexOf(a.main) - ROLES5.indexOf(b.main) || String(a.riot).localeCompare(b.riot));
     $("faMeta").textContent = `${faShown.length} player${faShown.length === 1 ? "" : "s"}${faShown.some(x => x.team) ? ` · ${faShown.filter(x => !x.team).length} without a team` : ""}`;
+    faIsAdmin().then(a => { if (a && $("faMeta")) $("faMeta").textContent += " · Admin: open a player to edit or remove them."; });
     $("faBox").innerHTML = faShown.length ? `<div class="fa-grid">${faShown.map((x, i) => `<button type="button" class="fa-card${x.team ? " signed" : ""}" data-fa="${i}" aria-haspopup="dialog">
         <span class="eyebrow">${esc(x.main || "")}${(x.secondary || []).length ? ` · ${esc(x.secondary.join(" / "))}` : ""}</span>
         <b>${esc(String(x.riot || x.discord).split("#")[0])}${faBadges(x)}</b>
@@ -4274,6 +4281,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   $("faBox").addEventListener("click", async e => {
     const b = e.target.closest("[data-fa]"); if (!b) return; const x = faShown[+b.dataset.fa]; if (!x) return;
     await ddVersion(); fadlgFrom = b; fadlg.innerHTML = faCardHtml(x); fadlg.showModal();
+    faIsAdmin().then(a => { if (a) faAdminPanel(x); });
     const st = await faStats(x), box = fadlg.querySelector("#faStats"); if (!box) return;
     box.innerHTML = st ? `<h4 class="pdlg-h">Stats from past events</h4><p class="hint pdlg-note">${esc(LEAGUES[st.div] ? LEAGUES[st.div].name : st.div)}${st.p.team ? ` · ${esc(st.p.team)}` : ""} · rated among that division's ${esc({ top: "top laners", jungle: "junglers", mid: "mid laners", adc: "ADCs", support: "supports" }[x.main.toLowerCase()] || "players")}</p>${playerBody(st.p, false)}` : `<p class="hint">No games at past WTL events.</p>`;
     fillPlayerBans(box);
@@ -4281,6 +4289,64 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const closeFa = () => { if (!fadlg.open) return; fadlg.close(); if (fadlgFrom) fadlgFrom.focus(); };
   fadlg.addEventListener("click", e => { if (e.target === fadlg || e.target.closest("[data-close]")) closeFa(); });
   fadlg.addEventListener("cancel", e => { e.preventDefault(); closeFa(); });
+  // Free Agent Market admin (admins only, on the player's card): edit the profile, release them from a team, or take them off the market
+  async function faIsAdmin() {
+    if (reqUser) return isReqAdmin(reqUser);
+    if (!fbx && store.get("wtl-admin") !== "1") return false; // don't load sign-in for visitors: set when an admin signs in on the Player Portal
+    try { const f = await firebase(); if (f.a.authStateReady) await f.a.authStateReady(); return isReqAdmin(f.a.currentUser); } catch { return false; }
+  }
+  function faAdminPanel(x) {
+    const body = fadlg.querySelector(".tdlg-body"); if (!body || body.querySelector(".fa-adm")) return;
+    const roleSel = (id, cur) => `<select id="${id}"><option value="">—</option>${ROLES5.map(r => `<option${r === cur ? " selected" : ""}>${r}</option>`).join("")}</select>`;
+    const el = document.createElement("form"); el.className = "fa-adm"; el.autocomplete = "off";
+    el.innerHTML = `<h4 class="pdlg-h">Admin · edit this player</h4>
+      <div class="fa-adm-grid">
+        <label class="lab">Riot ID<input type="text" id="faeRiot" maxlength="40" value="${esc(x.riot || "")}"></label>
+        <label class="lab">Discord<input type="text" id="faeDiscord" maxlength="40" value="${esc(x.discord || "")}"></label>
+        <label class="lab">Division<select id="faeDiv">${Object.entries(LEAGUES).map(([k, L]) => `<option value="${k}"${k === x.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
+        <label class="lab">Main role${roleSel("faeMain", x.main)}</label>
+        <label class="lab">Current rank<input type="text" id="faeCur" maxlength="40" value="${esc(x.cur || "")}" placeholder="e.g. Diamond 2 · 40 LP"></label>
+        <label class="lab">Peak rank<input type="text" id="faePeak" maxlength="40" value="${esc(x.peak || "")}"></label>
+        <label class="lab">WTL member<select id="faeWtl"><option value=""${typeof x.wtl !== "boolean" ? " selected" : ""}>Not said</option><option value="yes"${x.wtl === true ? " selected" : ""}>Yes</option><option value="no"${x.wtl === false ? " selected" : ""}>No</option></select></label>
+        <label class="lab">Team<input type="text" id="faeTeam" maxlength="40" value="${esc(x.team || "")}" placeholder="Empty = free agent"></label>
+      </div>
+      <label class="lab">OP.GG link(s)<input type="text" id="faeOpgg" maxlength="600" value="${esc(x.opgg || "")}"></label>
+      <div><span class="lab">Secondary roles</span><div class="seg-group">${ROLES5.map(r => `<input type="checkbox" id="faeSec${r}" value="${r}"${(x.secondary || []).includes(r) ? " checked" : ""}><label for="faeSec${r}">${r}</label>`).join("")}</div></div>
+      <div class="req-act"><button type="submit" class="btn small" id="faeSave">Save changes</button>${x.team ? `<button type="button" class="btn ghost small" id="faeFree">Release to the market</button>` : ""}<button type="button" class="btn ghost small" id="faeDel">Remove from the market</button></div>
+      <p class="req-msg" id="faeMsg" aria-live="polite"></p>`;
+    body.appendChild(el);
+    const msg = el.querySelector("#faeMsg"), $e = id => el.querySelector("#" + id);
+    const after = async text => { await loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]);
+      msg.className = "req-msg ok"; msg.textContent = text; renderFreeAgents(); };
+    const failed = () => { msg.className = "req-msg bad"; msg.textContent = "That didn't save. Check that the Firestore rules let admins edit free agents, then try again."; el.querySelectorAll("button").forEach(b => { b.disabled = false; }); };
+    el.addEventListener("submit", async e => {
+      e.preventDefault();
+      const wtl = $e("faeWtl").value, main = $e("faeMain").value, riot = $e("faeRiot").value.trim();
+      if (!riot && !$e("faeDiscord").value.trim()) { msg.className = "req-msg bad"; msg.textContent = "Enter a Riot ID or a Discord username."; return; }
+      const upd = { riot, discord: $e("faeDiscord").value.trim(), div: $e("faeDiv").value, main, secondary: ROLES5.filter(r => r !== main && $e("faeSec" + r).checked),
+        cur: $e("faeCur").value.trim(), peak: $e("faePeak").value.trim(), opgg: $e("faeOpgg").value.trim(), team: $e("faeTeam").value.trim(), updatedAt: new Date().toISOString() };
+      if (wtl) upd.wtl = wtl === "yes";
+      $e("faeSave").disabled = true; msg.className = "req-msg"; msg.textContent = "Saving…";
+      try { const f = await firebase(); await f.fs.updateDoc(f.fs.doc(f.db, "freeAgents", x.id), upd); Object.assign(x, upd); $e("faeSave").disabled = false; await after("Saved."); } catch { failed(); }
+    });
+    const free = $e("faeFree");
+    if (free) free.addEventListener("click", async () => {
+      if (!confirm(`Release ${String(x.riot || x.discord).split("#")[0]} from ${x.team}? They show as a free agent again (the roster isn't changed).`)) return;
+      free.disabled = true;
+      try { const f = await firebase(); await f.fs.updateDoc(f.fs.doc(f.db, "freeAgents", x.id), { team: "" }); x.team = ""; free.remove(); $e("faeTeam").value = ""; await after("Released: now a free agent."); } catch { failed(); }
+    });
+    $e("faeDel").addEventListener("click", async () => {
+      const who = String(x.riot || x.discord).split("#")[0];
+      if (!confirm(`Remove ${who} from the Free Agent Market? Their profile is deleted (their stats stay); they can apply again.`)) return;
+      $e("faeDel").disabled = true;
+      try {
+        const f = await firebase(), bt = f.fs.writeBatch(f.db);
+        bt.delete(f.fs.doc(f.db, "freeAgents", x.id));
+        bt.set(f.fs.doc(f.db, "moves", `unlist-${x.id}-${Date.now()}`), { kind: "unlist", div: x.div, team: "", player: x.riot || x.discord || "", role: "", fa: x.id, riot: "", next: "", captain: "", at: new Date().toISOString() });
+        await bt.commit(); closeFa(); await after("Removed.");
+      } catch { failed(); }
+    });
+  }
   // Titles and badges for a free agent: any of their accounts (or former names) counts
   const faNames = x => [...new Set([x.riot, ...((opggAccounts(x.opgg) || { names: [] }).names)].filter(Boolean))];
   function faTitles(x) {
