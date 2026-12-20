@@ -4283,7 +4283,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("faTabs").innerHTML = segs.map(([k, n]) => `<button type="button" class="seg" aria-pressed="${k === faKey}" data-k="${k}">${esc(n)}</button>`).join("");
     $("faBox").innerHTML = `<p class="hint">Loading free agents…</p>`;
     const { fa } = await loadPublic();
-    faShown = fa.filter(x => faKey === "all" || x.div === faKey).sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || ROLES5.indexOf(a.main) - ROLES5.indexOf(b.main) || String(a.riot).localeCompare(b.riot));
+    // Players on a team leave the market (their profile stays: the team's roster is built from it)
+    faShown = fa.filter(x => !x.team && (faKey === "all" || x.div === faKey)).sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || ROLES5.indexOf(a.main) - ROLES5.indexOf(b.main) || String(a.riot).localeCompare(b.riot));
     $("faMeta").textContent = `${faShown.length} player${faShown.length === 1 ? "" : "s"}${faShown.some(x => x.team) ? ` · ${faShown.filter(x => !x.team).length} without a team` : ""}`;
     faIsAdmin().then(a => { if (a && $("faMeta")) $("faMeta").textContent += " · Admin: open a player to edit or remove them."; });
     $("faBox").innerHTML = faShown.length ? `<div class="fa-grid">${faShown.map((x, i) => `<button type="button" class="fa-card${x.team ? " signed" : ""}" data-fa="${i}" aria-haspopup="dialog">
