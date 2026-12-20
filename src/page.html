@@ -1,6 +1,6 @@
 <title>We Teach League Events</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="We Teach League events: WTL Championship 2026 rulebook, SLOPE evaluations and calculator, rosters, standings, schedule, stats and WTL History.">
+<meta name="description" content="We Teach League events: WTL First Stand 2027, rulebook, SLOPE evaluations and calculator, rosters, standings, schedule, stats and WTL History.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -575,6 +575,7 @@ button.hcard:focus-visible { outline: 2px solid var(--magenta); outline-offset: 
 .rteam-status.st-ok { background: var(--ok-soft); color: var(--ok); }
 .rteam-status.st-bad { background: var(--bad-soft); color: var(--bad); }
 .rteam-status.st-pend { background: var(--pend-soft); color: var(--pend); }
+.rteam-status.st-none { background: rgba(255,255,255,.05); color: var(--muted, #A1A1A1); }
 .div-full { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 0 0 18px; padding: 12px 16px; border-radius: var(--radius); border-left: 4px solid var(--ok); background: var(--ok-soft); color: var(--ok); }
 .div-full b { font: 600 13px/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; }
 .div-full span { color: var(--fg); font-size: 15px; }
@@ -613,6 +614,9 @@ button.rteam-head:focus-visible { outline: 2px solid var(--magenta); outline-off
 .tstats .ptiles + .pdlg-h, .tstats .pdlg-h { margin-top: 24px; }
 .pwr .fs-team .rteam-logo, .pwr .fs-team .rteam-mono { width: 26px; height: 26px; font-size: 10px; }
 .pwr .pwr-div { white-space: nowrap; }
+.pwr-team { all: unset; cursor: pointer; border-radius: 4px; }
+.pwr-team:hover .pwr-tn, .pwr-team:focus-visible .pwr-tn { text-decoration: underline; text-underline-offset: 3px; }
+.pwr-team:focus-visible { outline: 2px solid var(--blue, #2323F2); outline-offset: 3px; }
 .pwr td .pwr-r { font: 700 18px var(--font-display); color: #fff; }
 .pwr tbody tr:nth-child(-n+3) .pwr-r { color: var(--magenta, #FF60FF); }
 .cpool { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
@@ -1179,7 +1183,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section F</div>
       <h2>Standings</h2>
-      <p>Swiss stage standings for each division, from the results reported in Discord. Teams are seeded by the tie breakers of rule <a href="#r5-6">5.6</a>: series wins, then game difference, head-to-head and opponents’ total wins. The top 4 seeds go to the <a href="#r6-2">semi-finals</a>.</p>
+      <p>Standings for each division of WTL First Stand 2027, from the results reported in Discord. Final standings of past events are in WTL History.</p>
     </div>
     <div class="seg-row" id="standTabs" aria-label="Division"></div>
     <p class="hint st-meta" id="standMeta" aria-live="polite"></p>
@@ -1191,7 +1195,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section G</div>
       <h2>Schedule</h2>
-      <p>Matchups for each division. Week 1 is drawn; from week 2, teams play teams on the same record (rule <a href="#r6-1">6.1</a>). The top 4 seeds go to the <a href="#r6-2">semi-finals</a> (ties broken by rule <a href="#r5-6">5.6</a>), and the two winners meet in the <a href="#r6-3">finals</a>.</p>
+      <p>Matchups for each division. WTL First Stand 2027: two groups of 4 per division, drawn at random once sign-ups close, played as double elimination (openers, then a winners match and an elimination match, then a decider). The top 2 of each group go to fixed semi-finals (group winner vs the other group’s 2nd), then the Finals and the Lower Finals. With 9 or 10 sign-ups, a play-in decides the last spots the week before. Pick a past event to see its final schedule and results.</p>
     </div>
     <div class="seg-row" id="schedTabs" aria-label="Division"></div>
     <div class="seg-row roles" id="schedEvents" aria-label="Event"></div>
@@ -1276,7 +1280,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 
 <footer class="foot">
   <div class="wrap">
-    <span>WTL Championship 2026 · We Teach League · <a href="https://weteachleague.com" target="_blank" rel="noopener">weteachleague.com</a></span>
+    <span>WTL First Stand 2027 · We Teach League · <a href="https://weteachleague.com" target="_blank" rel="noopener">weteachleague.com</a></span>
     <span>SLOPE evaluations by WD Maverick</span>
   </div>
 </footer>
@@ -1906,6 +1910,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
   // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
   const HISTORY = [
+    // WTL First Stand 2027 (current event, DATA_EVENT): play-in Feb 1, groups Feb 8 – 22, semis Mar 1, Final + Lower Final Mar 8
+    { name: "WTL First Stand 2027", when: "February – March 2027", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
     { name: "WTL Championship 2026", when: "November – December 2026", standings: true, divisions: {
       // na1 final 2026-12-11: WTL Interviewees 3-2 Air Force Gaming (no Lower Finals played)
       na1: { winner: { team: "WTL Interviewees", players: [
@@ -2066,7 +2072,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       meta.innerHTML = `${teams.length} team${teams.length === 1 ? "" : "s"}${parts.length ? ` (${parts.join(", ")})` : ""} · <a href="${sheetUrl}" target="_blank" rel="noopener">View the Google Sheet</a>`;
       rosterFull = n("ok") >= 8;
       const full = rosterFull ? `<div class="div-full" role="status"><b>Division full</b><span>All 8 team slots in ${esc(L.name)} are filled (rule 2.1.2).</span></div>` : "";
-      box.innerHTML = teams.length ? `${full}<div class="roster-grid">${teams.map((t, i) => teamCard(t, i)).join("")}</div>` : `<div class="empty">No teams in the ${esc(L.name)} sheet yet.</div>`;
+      box.innerHTML = teams.length ? `${full}<div class="roster-grid">${teams.map((t, i) => teamCard(t, i)).join("")}</div>` : `<div class="empty">No teams signed up in ${esc(L.name)} for ${esc(DATA_EVENT)} yet.</div>`;
       box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
         const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
       }, { once: true }));
@@ -2298,14 +2304,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!powerKey || !order.includes(powerKey)) powerKey = order[0];
     $("powerTabs").innerHTML = order.map(k => `<button type="button" class="seg" aria-pressed="${k === powerKey}" data-k="${k}">${esc(LEAGUES[k].name)}</button>`).join("");
     const rows = ranked.filter(t => divOf(t) === powerKey).sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (a.best ?? 99) - (b.best ?? 99) || a.name.localeCompare(b.name));
-    meta.textContent = `${rows.length} teams whose latest WTL event was in ${LEAGUES[powerKey].name}. Team rating: 50% average finish, 30% games won, 20% events played.`;
+    meta.textContent = `${rows.length} teams whose latest WTL event was in ${LEAGUES[powerKey].name}. Team rating: 50% average finish, 30% games won, 20% events played. Click a team to open its card.`;
     let rank = 0, prev = null;
     box.innerHTML = `<div class="tablebox"><table class="data pwr"><thead><tr><th class="n">#</th><th>Team</th><th class="n" title="50% average finish, 30% games won, 20% events played ÷ events held">Rating</th><th class="n">Events</th><th class="n">Avg finish</th><th class="n">Games</th><th class="n">Win rate</th><th>Best finish</th></tr></thead><tbody>${rows.map((t, i) => {
       if (t.rating !== prev) { rank = i + 1; prev = t.rating; }
       const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       const bestF = t.finishes.slice().sort((a, b) => a.place - b.place)[0];
       return `<tr title="${esc(t.tip)}"><td class="n"><b>${t.rating == null ? "–" : rank}</b></td>
-        <td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}">${esc(t.name)}${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></td>
+        <td><button type="button" class="pwr-team" data-pid="${esc(t.id)}" aria-haspopup="dialog" title="Open the team card"><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}"><span class="pwr-tn">${esc(t.name)}</span>${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></button></td>
         <td class="n"><b class="pwr-r">${t.rating == null ? "—" : t.rating}</b></td>
         <td class="n">${t.evs}</td><td class="n">${t.fin == null ? "—" : Math.round(t.fin * 100)}</td>
         <td class="n">${t.w + t.l ? `${t.w}–${t.l}` : "—"}</td><td class="n">${t.wr == null ? "—" : `${Math.round(t.wr * 100)}%`}</td>
@@ -2382,12 +2388,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <h4 class="pdlg-h">Banned against</h4>${bans.length ? `<div class="tablebox"><table class="data ptbl"><thead><tr><th>Champion</th><th class="n">Times banned</th><th class="n" title="Banned against this team ÷ drafted games where the champion was available">Ban Prioscore</th></tr></thead><tbody>${bans.map(o => `<tr><td>${ic(o.c)}</td><td class="n"><b>${o.n}</b></td><td class="n" title="${o.n} of ${o.av} games">${pct(o.prio)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No drafts recorded${ev === "all" || ev === DATA_EVENT ? "" : " for this event"}.</p>`}`;
   }
   const dlg = $("teamDlg");
+  document.body.appendChild(dlg); // opened from the Roster and Power Rankings tabs, so it must not sit inside a hidden panel
   let dlgFrom = null;
-  dlg.addEventListener("click", e => { const b = e.target.closest(".tst-ev [data-ev]"); if (!b) return; const el = dlg.querySelector(".tstats"); if (el) fillTeamStats(dlg, el.dataset.team, rosterKey, b.dataset.ev); });
+  dlg.addEventListener("click", e => { const b = e.target.closest(".tst-ev [data-ev]"); if (!b) return; const el = dlg.querySelector(".tstats"); if (el) fillTeamStats(dlg, el.dataset.team, dlg.dataset.key || rosterKey, b.dataset.ev); });
   const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function openTeam(btn) {
     const t = (rosterCache[rosterKey] || [])[+btn.dataset.team]; if (!t) return;
-    dlgFrom = btn;
+    dlgFrom = btn; dlg.dataset.key = rosterKey;
     dlg.innerHTML = teamDetailsHtml(t, LEAGUES[rosterKey]);
     dlg.classList.remove("st-ok", "st-bad", "st-pend"); if (t.st) dlg.classList.add(`st-${t.st}`);
     dlg.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
@@ -2402,6 +2409,38 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     dlg.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.4 }, { transform: "none", opacity: 1 }],
       { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
+  // Power Rankings: a team opens its card. With a roster this event (sheet or website team) it is the full card;
+  // otherwise "No active roster", its stats from past events (when it has games) and its History.
+  function pastTeamHtml(t, key) {
+    const L = LEAGUES[key] || { name: "" }, ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase(), sep = t.id.endsWith("|sep");
+    return `
+      <header class="tdlg-head">
+        <img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}">
+        <div><div class="eyebrow">${esc(L.name)}</div><h3 id="tdlgTitle">${esc(t.name)}${sep ? "" : cupsHtml(t.name)}</h3></div>
+        <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
+      </header>
+      <div class="tdlg-body">
+        <div class="rteam-status st-none" role="note"><b>No active roster</b><span>Not signed up for ${esc(DATA_EVENT)}.</span></div>
+        ${t.w + t.l && !sep ? `<h4 class="pdlg-h">Stats</h4><div class="seg-row roles tst-ev" aria-label="Event">${eventSegs("all")}</div><div class="tstats" data-team="${esc(t.name)}"><p class="hint">Loading…</p></div>` : ""}
+        <h4 class="pdlg-h">History</h4><div class="thist" data-team="${esc(t.name)}">${sep ? "" : teamHistory(t.name)}</div>
+      </div>`;
+  }
+  async function openPowerTeam(btn) {
+    const t = (await powerData()).get(btn.dataset.pid); if (!t) return;
+    const key = [...t.divs.keys()][0], sep = t.id.endsWith("|sep");
+    let cur = null;
+    if (!sep) { try { cur = (await loadStatTeams(key)).find(x => norm(x.name) === norm(t.name)) || null; } catch {} }
+    dlgFrom = btn; dlg.dataset.key = key;
+    dlg.innerHTML = cur ? teamDetailsHtml(cur, { ...LEAGUES[key], key }) : pastTeamHtml(t, key);
+    dlg.classList.remove("st-ok", "st-bad", "st-pend"); if (cur && cur.st) dlg.classList.add(`st-${cur.st}`);
+    dlg.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
+      const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
+    }, { once: true }));
+    dlg.showModal();
+    if (dlg.querySelector(".tstats")) fillTeamStats(dlg, t.name, key, "all");
+    if (!sep) fillTeamHistory(dlg, t.name, key);
+  }
+  $("powerBox").addEventListener("click", e => { const b = e.target.closest(".pwr-team"); if (b) openPowerTeam(b); });
   function closeTeam() {
     if (!dlg.open) return;
     const done = () => { dlg.close(); if (dlgFrom) dlgFrom.focus(); };
@@ -2430,7 +2469,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //      SCHEDULE.na3 (7 teams) = { w1: [[6 names], ["Bye team"]], w2: [[4], [2], ["Bye team"]], w3: [[2], [4], ["Bye team"]], po: ... }
   // Number of accepted teams per division decides the Swiss layout: 8 = standard, 7 = one bye per week (6.1.5),
   // 6 = a cross match between record groups. Update when a division's team count changes.
-  const DIV_TEAMS = { na1: 8, na2: 8, na3: 8, eu1: 6 };
+  const DIV_TEAMS = { na1: 8, na2: 8, na3: 8, eu1: 8 };
   const PLAYOFFS = { id: "po", title: "Playoffs", note: "Top 4 seeds after Swiss", brackets: [
     { label: "Semi-finals", slots: 4, note: "The 1st seed picks its opponent (announced by 11:59pm EST on the Sunday before, 6.2.2) and has first selection (5.4.2). Best of 3." },
     { label: "Finals", slots: 2, note: "Best of 5, or best of 3 if both teams agree (6.3)." },
@@ -2454,47 +2493,39 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     ],
   };
   const stagesFor = (key, n) => [...(LAYOUTS[n || DIV_TEAMS[key]] || LAYOUTS[8]), PLAYOFFS];
-  // Week 1 random draw, published 2026-11-08.
-  const SCHEDULE = {
-    // na1 week 2 drawn 2026-11-13 (random within record groups); week 3 drawn 2026-11-21 (random 1W-1L; WTL Interviewees vs Air Force Gaming decides two slots)
-    na1: { w1: [["Air Force Gaming", "Int for Head Pats", "Pengu and the Intermediate Bots", "End of Review", "Wire Dolves", "Cowboy Kitties", "shadowz", "WTL Interviewees"]], w2: [["End of Review", "Cowboy Kitties", "WTL Interviewees", "Air Force Gaming"], ["Wire Dolves", "Pengu and the Intermediate Bots", "Int for Head Pats", "shadowz"]],
-      w3: [["Cowboy Kitties", { winner: ["w2", "WTL Interviewees", "Air Force Gaming"] }], ["End of Review", { loser: ["w2", "WTL Interviewees", "Air Force Gaming"] }, "Wire Dolves", "Int for Head Pats"], ["Pengu and the Intermediate Bots", "shadowz"]],
-      // na1 semi-finals published 2026-11-29: 1st seed Air Force Gaming (3-0) chose Wire Dolves
-      po: [["Air Force Gaming", "Wire Dolves", "Cowboy Kitties", "WTL Interviewees"],
-        [{ winner: ["semi", "Air Force Gaming", "Wire Dolves"] }, { winner: ["semi", "Cowboy Kitties", "WTL Interviewees"] }],
-        [{ loser: ["semi", "Air Force Gaming", "Wire Dolves"] }, { loser: ["semi", "Cowboy Kitties", "WTL Interviewees"] }]] },
-    // na2 week 2 drawn 2026-11-13 (random within record groups); week 3 drawn 2026-11-20 (1W-1L: 0W-1L winners vs 1W-0L losers)
-    na2: { w1: [["Tuff Puffs", "Tinky Winky Fanclub", "WTL Students of the Game", "Loser's Queue", "NoTPs", "Hanhwa Life Support", "Project Jasper", "Couch Enthusiasts"]], w2: [["Project Jasper", "Loser's Queue", "NoTPs", "Tuff Puffs"], ["Hanhwa Life Support", "WTL Students of the Game", "Couch Enthusiasts", "Tinky Winky Fanclub"]], w3: [["Tuff Puffs", "Loser's Queue"], ["WTL Students of the Game", "Project Jasper", "Tinky Winky Fanclub", "NoTPs"], ["Hanhwa Life Support", "Couch Enthusiasts"]],
-      // na2 semi-finals published 2026-11-29: 1st seed Loser's Queue chose Tuff Puffs
-      po: [["Loser's Queue", "Tuff Puffs", "Tinky Winky Fanclub", "WTL Students of the Game"],
-        [{ winner: ["semi", "Loser's Queue", "Tuff Puffs"] }, { winner: ["semi", "Tinky Winky Fanclub", "WTL Students of the Game"] }],
-        [{ loser: ["semi", "Loser's Queue", "Tuff Puffs"] }, { loser: ["semi", "Tinky Winky Fanclub", "WTL Students of the Game"] }]] },
-    // NA D3 became 8 teams on 2026-11-08: Last Minute Legends took Whiskey Warriors' week 1 bye
-    // na3 week 3 drawn 2026-11-21 (random 1W-1L); the week 1 Tuff Puffs Rising vs Team TBD result decides which of them is 1W-1L and which 0W-2L
-    na3: { w1: [["Tuff Puffs Rising", "Team TBD", "Let It Ride", "Molotov1", "The Beginning of Immortality", "The Flying Embers", "Whiskey Warriors", "Last Minute Legends"]], w2: [["Last Minute Legends", "Tuff Puffs Rising", "Molotov1", "The Flying Embers"], ["Team TBD", "The Beginning of Immortality", "Let It Ride", "Whiskey Warriors"]], w3: [["Last Minute Legends", "The Flying Embers"], [{ winner: ["w1", "Tuff Puffs Rising", "Team TBD"] }, "Whiskey Warriors", "Molotov1", "The Beginning of Immortality"], [{ loser: ["w1", "Tuff Puffs Rising", "Team TBD"] }, "Let It Ride"]],
-      // na3 semi-finals published 2026-11-29: 1st seed The Flying Embers chose Last Minute Legends
-      po: [["The Flying Embers", "Last Minute Legends", "Whiskey Warriors", "Molotov1"],
-        [{ winner: ["semi", "The Flying Embers", "Last Minute Legends"] }, { winner: ["semi", "Whiskey Warriors", "Molotov1"] }],
-        [{ loser: ["semi", "The Flying Embers", "Last Minute Legends"] }, { loser: ["semi", "Whiskey Warriors", "Molotov1"] }]] },
-    // eu1 week 2 drawn 2026-11-16 (random within record groups, cross match without rematch)
-    // eu1 week 3 drawn 2026-11-22 by record (2W-0L, 1W-1L, 0W-2L: two teams each, no cross match, no rematch)
-    eu1: { w1: [["PeyzPal", "Grey Screen Scholars", "Winners Queue v2", "Rooks", "Frozen Syndicate", "Gankruptcy"]], w2: [["Frozen Syndicate", "Rooks"], ["Grey Screen Scholars", "Winners Queue v2"], ["PeyzPal", "Gankruptcy"]],
-      w3: [["Rooks", "Grey Screen Scholars", "Frozen Syndicate", "PeyzPal", "Winners Queue v2", "Gankruptcy"]],
-      // eu1 semi-finals published 2026-11-29: 1st seed Grey Screen Scholars chose Gankruptcy (4th); 2nd Rooks vs 3rd Frozen Syndicate
-      po: [["Grey Screen Scholars", "Gankruptcy", "Rooks", "Frozen Syndicate"],
-        [{ winner: ["semi", "Grey Screen Scholars", "Gankruptcy"] }, { winner: ["semi", "Rooks", "Frozen Syndicate"] }],
-        [{ loser: ["semi", "Grey Screen Scholars", "Gankruptcy"] }, { loser: ["semi", "Rooks", "Frozen Syndicate"] }]] },
-  };
+  // WTL First Stand format (the current event): always 8 teams in two double-elimination groups of 4, top 2 to fixed semi-finals.
+  // 9 or 10 sign-ups: the last to sign up play a Bo3 play-in the week before. Archived events keep their Swiss layout (stagesFor).
+  const FIRST_STAND = [
+    { id: "pi", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The last teams to sign up play a Bo3 (9 teams: the last 2; 10 teams: the last 4, in two matches). The winners take the last group spots." }] },
+    { id: "g1", title: "Week 1", note: "Group openers", brackets: [{ label: "Group A · openers", slots: 4 }, { label: "Group B · openers", slots: 4 }] },
+    { id: "g2", title: "Week 2", note: "Winners & elimination", brackets: [
+      { label: "Group A · winners match", slots: 2, note: "The two opener winners. The winner is 1st in the group." },
+      { label: "Group A · elimination match", slots: 2, note: "The two opener losers. The loser is out." },
+      { label: "Group B · winners match", slots: 2, note: "The two opener winners. The winner is 1st in the group." },
+      { label: "Group B · elimination match", slots: 2, note: "The two opener losers. The loser is out." }] },
+    { id: "g3", title: "Week 3", note: "Group deciders", brackets: [
+      { label: "Group A · decider", slots: 2, note: "Winners-match loser vs elimination-match winner. The winner is 2nd in the group." },
+      { label: "Group B · decider", slots: 2, note: "Winners-match loser vs elimination-match winner. The winner is 2nd in the group." }] },
+    { id: "po", title: "Playoffs", note: "Top 2 of each group", brackets: [
+      { label: "Semi-finals", slots: 4, note: "Fixed: each group winner plays the other group’s 2nd. Best of 3." },
+      { label: "Finals", slots: 2, note: "Best of 5." },
+      { label: "Lower Finals", slots: 2, note: "The two semi-final losers play for third place. Best of 3." }] },
+  ];
+  // WTL First Stand 2027: groups drawn at random once sign-ups close (week of Jan 25). Fill in like
+  // SCHEDULE.na1 = { pi: [[last sign-ups]], g1: [[A1, A4, A2, A3], [B1, B4, B2, B3]], g2: [[A winners], [A elimination], [B winners], [B elimination]],
+  //   g3: [[A decider], [B decider]], po: [[A 1st, B 2nd, B 1st, A 2nd], [finals], [lower finals]] }
+  // (slots can wait on a series: { winner: ["g1", "Team A", "Team B"] } / { loser: [...] }). WTL Championship 2026's schedule is in data/.
+  const SCHEDULE = {};
   let schedKey = store.get("wtl-sched");
   if (!PLAYING[schedKey]) schedKey = "na1";
   // Game results come live from the "WTL Championship - Results" sheet, written by the Discord bot (/result).
   const RESULTS_SHEET = { id: "1RV5pcTYnMHsYziRNztKgQEgWXNE9rqtsYt9XcXW0ZpM", sheet: "Results" };
   // The event the Results sheet holds now (Stats, Champions, Standings and Schedule read it live)
-  const DATA_EVENT = "WTL Championship 2026";
+  const DATA_EVENT = "WTL First Stand 2027";
   // Finished events saved in data/*.json (see loadArchive): read only once the event isn't DATA_EVENT
   const ARCHIVE_FILES = { "WTL Championship 2026": "data/wtl-championship-2026.json" };
-  const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], semi: ["po", 0], final: ["po", 1], third: ["po", 2] };
-  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", semi: "Semi-finals", final: "Finals", third: "Lower Finals" };
+  const STAGE_KEY = { w1: ["w1", 0], w2: ["w2", null], w3: ["w3", null], pi: ["pi", 0], g1: ["g1", null], g2: ["g2", null], g3: ["g3", null], semi: ["po", 0], final: ["po", 1], third: ["po", 2] };
+  const STAGE_LABEL = { w1: "Week 1", w2: "Week 2", w3: "Week 3", pi: "Play-in", g1: "Groups week 1", g2: "Groups week 2", g3: "Groups week 3", semi: "Semi-finals", final: "Finals", third: "Lower Finals" };
   let results = null, resultsAt = 0;
   async function loadResults() {
     await loadArchive();
@@ -2523,7 +2554,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   // Match times: default is the Friday of the week (rule 5.5.4), 8 pm Eastern for NA and 7 pm CET for EU.
   // Captains can move it inside the week with the bot's /schedule (5.5.4.1); the latest row in the "Schedule" tab wins.
-  const WEEK_START = { w1: "2026-11-09", w2: "2026-11-16", w3: "2026-11-23", semi: "2026-11-30" };
+  // WTL First Stand 2027 (WTL Championship Circuit 2027 doc): play-in Feb 1 (9-10 sign-ups only), groups Feb 8 / 15 / 22, semis Mar 1, Final + Lower Final Mar 8
+  const WEEK_START = { pi: "2027-02-01", g1: "2027-02-08", g2: "2027-02-15", g3: "2027-02-22", semi: "2027-03-01", third: "2027-03-08" };
   const DIV_TZ = key => key.startsWith("eu") ? { tz: "Europe/Paris", hm: "19:00" } : { tz: "America/New_York", hm: "20:00" };
   function zonedToUtc(date, time, tz) {
     const [y, mo, d] = date.split("-").map(Number), [h, mi] = time.split(":").map(Number), guess = Date.UTC(y, mo - 1, d, h, mi);
@@ -2624,7 +2656,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("schedTabs").innerHTML = divs.map(k =>
       `<button type="button" class="seg" aria-pressed="${k === schedKey}" data-k="${k}">${esc(LEAGUES[k].name)}</button>`).join("");
     const eu = schedKey.startsWith("eu");
-    const n = (arch ? A.teams[schedKey] : DIV_TEAMS[schedKey]) || 8, fmt = n === 7 ? " One team has a bye each week (rule 6.1.5)." : n === 6 ? " With 6 teams, week 2 has one cross match between the 1W – 0L and 0W – 1L groups." : "";
+    const n = (arch ? A.teams[schedKey] : DIV_TEAMS[schedKey]) || 8, fmt = !arch ? " Two groups of 4, double elimination: the top 2 of each group go to the semi-finals." : n === 7 ? " One team has a bye each week (rule 6.1.5)." : n === 6 ? " With 6 teams, week 2 has one cross match between the 1W – 0L and 0W – 1L groups." : "";
     $("schedMeta").textContent = arch ? `${LEAGUES[schedKey].name} · ${n} teams · ${ev}: final results. Times are shown in the division’s time zone; hover a time to see yours.`
       : `${LEAGUES[schedKey].name} · ${n} teams · default match time Friday ${eu ? "7 pm CET" : "8 pm EST"}, or any day that week if both captains agree (rule 5.5): captains set it with /schedule in Discord.${fmt} Times are shown in the division’s time zone; hover a time to see yours. Results are reported in Discord and show here right away.`;
     const key = schedKey, data = (arch ? A.slots : SCHEDULE)[key] || {}, weeks = arch ? A.weekStart : null;
@@ -2633,7 +2665,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     let tlist = arch ? A.times : times || [], plist = arch ? PAST_PENS.filter(x => x.event === ev) : pens || [];
     const draw = list => {
       if (key !== schedKey || ev !== schedEvent) return;
-      box.innerHTML = stagesFor(key, n).map(st => {
+      box.innerHTML = (arch ? stagesFor(key, n) : FIRST_STAND).map(st => {
         const body = st.brackets.map((b, bi) => {
           const names = (((data[st.id] || [])[bi]) || []).map(v => resolveSlot(v, list));
           const stage = st.id === "po" ? ["semi", "final", "third"][bi] : st.id;
@@ -2749,7 +2781,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }))));
   }
   // Games in the order they were played: older events first (HISTORY lists the newest first), then stage, then game number
-  const STAGE_ORD = { w1: 1, w2: 2, w3: 3, semi: 4, third: 5, final: 6 };
+  const STAGE_ORD = { pi: 0, w1: 1, g1: 1, w2: 2, g2: 2, w3: 3, g3: 3, semi: 4, third: 5, final: 6 };
   const evAge = x => { const i = HISTORY.findIndex(ev => ev.name === evOf(x)); return i < 0 ? -1 : i; };
   const chronoGames = g => g.slice().sort((a, b) => evAge(b) - evAge(a) || (STAGE_ORD[a.stage] || 9) - (STAGE_ORD[b.stage] || 9) || a.game - b.game);
   // A player's numbers for one event (or "all"): games of that event only; for a past event, the team and role they had then
@@ -3519,6 +3551,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("standTabs").innerHTML = Object.entries(PLAYING).map(([k, L]) =>
       `<button type="button" class="seg" aria-pressed="${k === standKey}" data-k="${k}">${esc(L.name)}</button>`).join("");
     const key = standKey;
+    // WTL First Stand 2027: group standings aren't built yet; empty until the groups start
+    if (FIRST_STAND) { $("standMeta").textContent = `${LEAGUES[key].name} · ${DATA_EVENT}`; $("standBox").innerHTML = `<div class="st-empty">No standings yet. They will appear here once the groups start (week of February 8).</div>`; return; }
     $("standMeta").textContent = "Loading standings…"; $("standBox").innerHTML = "";
     const [res, teams] = await Promise.all([loadResults(), loadStatTeams(key)]);
     if (key !== standKey) return;
