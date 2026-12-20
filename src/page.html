@@ -1931,10 +1931,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   //   Without place: a team that took part, not ranked ("Participant"; player History shows "– Participant · …").
   // standings: true = the cards show Final standings computed from this event's results (Results sheet + rosters).
   // champ = the player's best champion of the event, chosen by the player; mvp = the winning team's best player (one).
-  // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played.
+  // Logos come from assets/logos/<team-name-slug>.png (initials without one). live: true = the event is still being played
+  // (status: the label its unfinished divisions show, "In progress" by default; e.g. "Starting soon" before the first matches).
   const HISTORY = [
     // WTL First Stand 2027 (current event, DATA_EVENT): play-in Feb 1, groups Feb 8 – 22, semis Mar 1, Final + Lower Final Mar 8
-    { name: "WTL First Stand 2027", when: "February – March 2027", live: true, divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
+    { name: "WTL First Stand 2027", when: "February – March 2027", live: true, status: "Starting soon", divisions: { na1: {}, na2: {}, na3: {}, eu1: {} } },
     { name: "WTL Championship 2026", when: "November – December 2026", standings: true, divisions: {
       // na1 final 2026-12-11: WTL Interviewees 3-2 Air Force Gaming (no Lower Finals played)
       na1: { winner: { team: "WTL Interviewees", players: [
@@ -3654,7 +3655,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="hgrid">${Object.entries(ev.divisions).map(([k, d]) => {
         const div = esc(LEAGUES[k] ? LEAGUES[k].name : k);
         if (!d.winner && d.out && ev.standings) return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog"><div class="eyebrow">${div}</div><div class="hc-pend live">Playoffs in progress</div><div class="hc-ru">Final standings so far</div></button>`;
-        if (!d.winner) return `<div class="hcard"><div class="eyebrow">${div}</div><div class="hc-pend${ev.live ? " live" : ""}">${ev.live ? "In progress" : "Results to be added"}</div></div>`;
+        if (!d.winner) return `<div class="hcard"><div class="eyebrow">${div}</div><div class="hc-pend${ev.live ? " live" : ""}">${ev.live ? (ev.status || "In progress") : "Results to be added"}</div></div>`;
         return `<button type="button" class="hcard" data-e="${ei}" data-d="${k}" aria-haspopup="dialog">
           <div class="eyebrow">${div}</div>
           <div class="hc-win">${histLogo(d.winner.team)}<div><span class="hc-lab">Champion</span><b>${histName(d.winner)}${cupsHtml(d.winner.now || d.winner.team, 1)}</b></div></div>
