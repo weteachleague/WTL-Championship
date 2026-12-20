@@ -329,6 +329,8 @@ footer.foot .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 8p
 .sched { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 700px) { .sched { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .sched { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stg-h { grid-column: 1 / -1; margin: 18px 0 -2px; padding-bottom: 8px; border-bottom: 2px solid var(--magenta, #FF60FF); font: 700 26px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: #fff; }
+.stg-h:first-child { margin-top: 0; }
 .wk { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .wk > header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sunk); }
 .wk > header h3 { margin: 0; font: 700 22px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; }
@@ -2515,20 +2517,22 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // WTL First Stand format (the current event): always 8 teams in two double-elimination groups of 4, top 2 to fixed semi-finals.
   // 9 or 10 sign-ups: the bottom seeds play a Bo3 play-in the week before (Mav 2026-12-20). Archived events keep their Swiss layout (stagesFor).
   const FIRST_STAND = [
-    { id: "pi", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The bottom seeds play a Bo3 (9 teams: the bottom 2 seeds; 10 teams: the bottom 4 seeds, in two matches). The winners take the last group spots." }] },
-    { id: "g1", title: "Week 1", note: "Group openers", brackets: [{ label: "Group A · openers", slots: 4 }, { label: "Group B · openers", slots: 4 }] },
-    { id: "g2", title: "Week 2", note: "Winners & elimination", brackets: [
+    { id: "pi", group: "Play-in", title: "Play-in", note: "9–10 teams only", brackets: [{ label: "Play-in", slots: 4, note: "The bottom seeds play a Bo3 (9 teams: the bottom 2 seeds; 10 teams: the bottom 4 seeds, in two matches). The winners take the last group spots." }] },
+    { id: "g1", group: "Group Stage", title: "Week 1", note: "Group openers", brackets: [{ label: "Group A · openers", slots: 4 }, { label: "Group B · openers", slots: 4 }] },
+    { id: "g2", group: "Group Stage", title: "Week 2", note: "Winners & elimination", brackets: [
       { label: "Group A · winners match", slots: 2, note: "The two opener winners. The winner is 1st in the group." },
       { label: "Group A · elimination match", slots: 2, note: "The two opener losers. The loser is out." },
       { label: "Group B · winners match", slots: 2, note: "The two opener winners. The winner is 1st in the group." },
       { label: "Group B · elimination match", slots: 2, note: "The two opener losers. The loser is out." }] },
-    { id: "g3", title: "Week 3", note: "Group deciders", brackets: [
+    { id: "g3", group: "Group Stage", title: "Week 3", note: "Group deciders", brackets: [
       { label: "Group A · decider", slots: 2, note: "Winners-match loser vs elimination-match winner. The winner is 2nd in the group." },
       { label: "Group B · decider", slots: 2, note: "Winners-match loser vs elimination-match winner. The winner is 2nd in the group." }] },
-    { id: "po", title: "Playoffs", note: "Top 2 of each group", brackets: [
-      { label: "Semi-finals", slots: 4, note: "Fixed: each group winner plays the other group’s 2nd. Best of 3." },
-      { label: "Finals", slots: 2, note: "Best of 5." },
-      { label: "Lower Finals", slots: 2, note: "The two semi-final losers play for third place. Best of 3." }] },
+    // Knockouts: one stage id ("po") over two columns; idx = the bracket's place in SCHEDULE[key].po (0 semis, 1 finals, 2 lower finals)
+    { id: "po", group: "Knockouts", title: "Semi-finals", note: "Top 2 of each group", brackets: [
+      { label: "Semi-finals", slots: 4, idx: 0, note: "Fixed: each group winner plays the other group’s 2nd. Best of 3." }] },
+    { id: "po", group: "Knockouts", title: "Finals", note: "Final + Lower Final", brackets: [
+      { label: "Finals", slots: 2, idx: 1, note: "Best of 5." },
+      { label: "Lower Finals", slots: 2, idx: 2, note: "The two semi-final losers play for third place. Best of 3." }] },
   ];
   // WTL First Stand 2027: groups drawn at random once sign-ups close (week of Jan 25). Fill in like
   // SCHEDULE.na1 = { pi: [[last sign-ups]], g1: [[A1, A4, A2, A3], [B1, B4, B2, B3]], g2: [[A winners], [A elimination], [B winners], [B elimination]],
@@ -2684,8 +2688,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     let tlist = arch ? A.times : times || [], plist = arch ? PAST_PENS.filter(x => x.event === ev) : pens || [];
     const draw = list => {
       if (key !== schedKey || ev !== schedEvent) return;
-      box.innerHTML = (arch ? stagesFor(key, n) : FIRST_STAND).map(st => {
-        const body = st.brackets.map((b, bi) => {
+      box.innerHTML = (arch ? stagesFor(key, n) : FIRST_STAND).map((st, si, arr) => {
+        const body = st.brackets.map((b, b0) => {
+          const bi = b.idx ?? b0;
           const names = (((data[st.id] || [])[bi]) || []).map(v => resolveSlot(v, list));
           const stage = st.id === "po" ? ["semi", "final", "third"][bi] : st.id;
           const need = stage === "final" ? 3 : 2;
@@ -2705,7 +2710,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           }
           return `<div class="bkt"><h4>${esc(b.label)}</h4>${b.note ? `<p class="bnote">${esc(b.note)}</p>` : ""}${rows}</div>`;
         }).join("");
-        return `<section class="wk" aria-label="${esc(st.title)}"><header><h3>${esc(st.title)}</h3><span>${esc(st.note)}</span></header><div class="wk-body">${body}</div></section>`;
+        const head = st.group && st.group !== (arr[si - 1] || {}).group ? `<h3 class="stg-h">${esc(st.group)}</h3>` : "";
+        return `${head}<section class="wk" aria-label="${esc(st.title)}"><header><h3>${esc(st.title)}</h3><span>${esc(st.note)}</span></header><div class="wk-body">${body}</div></section>`;
       }).join("") + (list.length ? `<div class="res-log" style="grid-column:1/-1"><h3>Reported games</h3><ol>${list.slice().reverse().map(x =>
         `<li><span class="st">${esc(STAGE_LABEL[x.stage] || x.stage)} · G${x.game}</span><span><span class="w">${esc(x.winner)}</span> def. <span class="l">${esc(x.loser)}</span></span><span class="when">${esc(x.when)}${/^https?:/i.test(x.link || "") ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">screenshot</a>` : ""}</span></li>`).join("")}</ol></div>` : "");
       box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
