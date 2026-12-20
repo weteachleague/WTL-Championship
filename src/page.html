@@ -4295,6 +4295,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         </div>${faTitles(x)}${ev && ev.notes ? `<p class="hint pdlg-note">${esc(ev.notes)}</p>` : ""}
         <div id="faStats"><p class="hint">Loading stats from past events…</p></div></div>`;
   }
+  // Role a player had at past events (archived rosters, then roles on hand-entered stats), for profiles without a main role
+  function pastRole(names) {
+    const ks = new Set(names.filter(Boolean).flatMap(n => [...nameKeys(n)])), count = new Map(), add = r => { const k = ROLES5.find(x => norm(x) === norm(String(r || "").replace(/\s*sub.*$/i, ""))); if (k) count.set(k, (count.get(k) || 0) + 1); };
+    Object.values(ARCHIVE_ROSTERS).forEach(ev => Object.values(ev).forEach(teams => (teams || []).forEach(t => (t.starters || []).forEach(p => { if (ks.has(nameKey(p.name))) add(p.role); }))));
+    PAST_STATS.forEach(r => { if (r.role && (ks.has(nameKey(r.name)) || ks.has(nameKey(r.ign)))) add(r.role); });
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  }
   // A free agent's games from past events (any of their accounts or former names), as on a Stats player card
   async function faStats(x) {
     const rows = await loadStats().catch(() => []) || [];
@@ -4302,7 +4309,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const mine = rows.filter(r => keys.has(nameKey(r.name)) || keys.has(nameKey(r.ign)));
     if (!mine.length) return null;
     const byDiv = new Map(); mine.forEach(r => byDiv.set(r.div, (byDiv.get(r.div) || 0) + 1));
-    const div = [...byDiv].sort((a, b) => b[1] - a[1])[0][0], role = ROLES5.find(r => r === x.main) || "Mid";
+    const div = [...byDiv].sort((a, b) => b[1] - a[1])[0][0], role = ROLES5.find(r => r === x.main) || pastRole(mine.map(r => r.name).concat(x.riot || [])) || "Mid";
     const raw = x.riot || mine[0].name, h = raw.lastIndexOf("#");
     const me = { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: "", idx: 0, subFor: null, url: x.opgg };
     const own = rows.filter(r => r.div === div && !mine.includes(r)).concat(mine.filter(r => r.div === div).map(r => ({ ...r, name: raw })));
@@ -4488,9 +4495,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
               if (!onRoster) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: a.div || l.div, team: "", player: a.riot || l.player, role: "", fa: l.id, riot: "", next: "", captain: "", at: now }); }
             else { // new Free Agent Market profile from the player's application, else from the link
               let P = null; try { const ps = await f.fs.getDoc(f.fs.doc(f.db, "playerApps", l.id)); P = ps.exists() ? ps.data() : null; } catch {}
+              await loadArchive(); // past role and OP.GG link for a profile without an application
               const riot = P ? ((opggAccounts(P.opgg) || { names: [l.player] }).names[0] || l.player) : l.player;
               bt.set(f.fs.doc(f.db, "freeAgents", l.id), P ? { discord: P.discord || "", opgg: P.opgg || "", riot, div: P.div || l.div, cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main || "", secondary: P.secondary || [], ...(typeof P.wtl === "boolean" ? { wtl: P.wtl } : {}), team: "", approvedAt: now }
-                : { discord: "", opgg: "", riot, div: l.div, cur: "", peak: "", main: "", secondary: [], team: "", approvedAt: now });
+                : { discord: "", opgg: ARCHIVE_LINKS.get(norm(riot)) || "", riot, div: l.div, cur: "", peak: "", main: pastRole([riot]), secondary: [], team: "", approvedAt: now });
               if (!onRoster) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: P ? P.div || l.div : l.div, team: "", player: riot, role: "", fa: l.id, riot: "", next: "", captain: "", at: now });
             }
           } else if (a && a.team) bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
