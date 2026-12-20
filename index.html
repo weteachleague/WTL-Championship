@@ -4405,6 +4405,18 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!refetch && regData) ({ f, L, pub } = regData);
     else try { f = await firebase(); const snap = await f.fs.getDocs(f.fs.collection(f.db, "links")); L = snap.docs.map(d => ({ id: d.id, ...d.data() })); pub = await loadPublic(true); regData = { f, L, pub }; }
     catch { box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">The list couldn't load. Check that the Firestore rules are published.</p></div>`; return; }
+    // Admin roster changes logged for a team that isn't on this event's roster (only the ones made on 2026-12-20 before this check existed):
+    // a move to the market becomes "joined the free agent market", a plain removal is dropped. Runs once per load.
+    if (refetch) { try {
+      const stale = [];
+      for (const m of pub.moves.filter(m => String(m.id).startsWith("adm-") && (m.kind === "leave" || m.kind === "remove") && m.team && String(m.at) < "2026-12-20T20:30")) {
+        const teams = await loadStatTeams(m.div);
+        if (!teams.some(t => norm(t.name) === norm(m.team))) stale.push(m);
+      }
+      if (stale.length) { const bt = f.fs.writeBatch(f.db);
+        stale.forEach(m => m.kind === "leave" && m.next === "fa" ? bt.update(f.fs.doc(f.db, "moves", m.id), { kind: "fa", team: "", next: "" }) : bt.delete(f.fs.doc(f.db, "moves", m.id)));
+        await bt.commit(); pub = await loadPublic(true); regData = { f, L, pub }; }
+    } catch {} }
     const caps = pub.moves.filter(m => m.kind === "captain"), capIds = new Set(caps.map(m => m.id));
     const orphans = caps.filter(m => !L.some(l => `cap-${l.id}` === m.id)); // captain markers whose link is already gone
     const when = v => { try { const d = v && v.toDate ? v.toDate() : v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ""; } catch { return ""; } };
@@ -4454,23 +4466,27 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         else if (act === "uncap") bt.update(link, { captain: false });
         else {
           // Off the roster: a public move like an approved transaction (the site applies it; the roster sheet isn't changed), link kept without a team
-          if (l.team) bt.set(f.fs.doc(f.db, "moves", `adm-${l.id}-${Date.now()}`), { kind: act === "fa" ? "leave" : "remove", div: l.div, team: l.team, player: l.player || "", role: "", fa: "", riot: "", next: act === "fa" ? "fa" : "", captain: "", at: now });
+          // Only log a roster change when the player's team is on this event's roster (after an event reset the link still names last event's team)
+          let onRoster = false;
+          if (l.team) { try { onRoster = (await loadStatTeams(l.div)).some(t => norm(t.name) === norm(l.team) && [...t.starters, ...t.subs].some(q => !q.vacant && norm(q.raw) === norm(l.player))); } catch {} }
+          if (onRoster) bt.set(f.fs.doc(f.db, "moves", `adm-${l.id}-${Date.now()}`), { kind: act === "fa" ? "leave" : "remove", div: l.div, team: l.team, player: l.player || "", role: "", fa: "", riot: "", next: act === "fa" ? "fa" : "", captain: "", at: now });
           bt.update(link, { team: "", captain: false });
           const a = faOf(l);
           if (act === "fa") {
-            if (a) bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
+            if (a) { bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
+              if (!onRoster) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: a.div || l.div, team: "", player: a.riot || l.player, role: "", fa: l.id, riot: "", next: "", captain: "", at: now }); }
             else { // new Free Agent Market profile from the player's application, else from the link
               let P = null; try { const ps = await f.fs.getDoc(f.fs.doc(f.db, "playerApps", l.id)); P = ps.exists() ? ps.data() : null; } catch {}
               const riot = P ? ((opggAccounts(P.opgg) || { names: [l.player] }).names[0] || l.player) : l.player;
               bt.set(f.fs.doc(f.db, "freeAgents", l.id), P ? { discord: P.discord || "", opgg: P.opgg || "", riot, div: P.div || l.div, cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main || "", secondary: P.secondary || [], ...(typeof P.wtl === "boolean" ? { wtl: P.wtl } : {}), team: "", approvedAt: now }
                 : { discord: "", opgg: "", riot, div: l.div, cur: "", peak: "", main: "", secondary: [], team: "", approvedAt: now });
-              if (!l.team) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: P ? P.div || l.div : l.div, team: "", player: riot, role: "", fa: l.id, riot: "", next: "", captain: "", at: now });
+              if (!onRoster) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: P ? P.div || l.div : l.div, team: "", player: riot, role: "", fa: l.id, riot: "", next: "", captain: "", at: now });
             }
           } else if (a && a.team) bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
         }
         if (cap) bt.delete(f.fs.doc(f.db, "moves", `cap-${l.id}`));
         await bt.commit();
-        await done({ del: `Removed ${l.player}'s link.`, uncap: `${l.player} is no longer captain.`, out: `${l.player} was removed from ${l.team}.`, fa: `${l.player} is on the Free Agent Market.` }[act]);
+        await done({ del: `Removed ${l.player}'s link.`, uncap: `${l.player} is no longer captain.`, out: `${l.player} no longer has a team.`, fa: `${l.player} is on the Free Agent Market.` }[act]);
       } catch { fail(); }
     }));
     $("regAll").addEventListener("click", async e => {
