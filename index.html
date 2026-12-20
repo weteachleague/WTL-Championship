@@ -105,6 +105,13 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .req-st.denied { background: var(--bad-soft); color: var(--bad); }
 .req-flag { color: var(--warn); font-size: 13px; }
 #reqAdmin, #appsAdmin, #linkAdmin { margin-top: 32px; }
+.reg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 4px 0 14px; }
+.reg-bar .lab { min-width: 180px; }
+.reg-bar .reg-sp { flex: 1; }
+table.reg td { vertical-align: top; font-size: 14px; }
+table.reg td.reg-act { white-space: nowrap; text-align: right; }
+table.reg td.reg-act .btn + .btn { margin-left: 6px; }
+table.reg .reg-sub { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .bl-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 12px; }
 .bl-add .lab { flex: 1 1 180px; margin: 0; }
 .apps-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--soft); font-size: 14px; }
@@ -1251,6 +1258,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
       <button type="button" class="seg" data-sub="req-tx" aria-pressed="false">Transactions</button>
       <button type="button" class="seg" data-sub="req-link" aria-pressed="false">Link Google account</button>
+      <button type="button" class="seg" data-sub="req-reg" aria-pressed="false" id="regSubBtn" hidden>Registered players</button>
     </div>
     <div class="subpanel" id="req-ign">
       <div id="reqBox"></div>
@@ -1262,6 +1270,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="subpanel" id="req-link" hidden>
       <div id="linkBox"></div>
       <div id="linkAdmin"></div>
+    </div>
+    <div class="subpanel" id="req-reg" hidden>
+      <div id="regBox"></div>
     </div>
     <div class="subpanel" id="req-apps" hidden>
       <div id="appsBox"><div class="st-empty">Closed</div></div>
@@ -3775,11 +3786,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       reqInit = true; auth.textContent = "Loading sign-in…";
       try {
         const f = await firebase();
-        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); });
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); });
       } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
       return;
     }
-    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx();
+    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg();
   }
   function drawReqAuth() {
     const auth = $("reqAuth");
@@ -4375,6 +4386,75 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     } catch { $("linkQueue").innerHTML = `<p class="hint">The list couldn't load. Check that the Firestore rules are published.</p>`; }
   }
 
+  // Player Portal → Registered players (admins only): every Google account link (links/{uid}) with its captain marker
+  // (moves/cap-{uid}). Remove one link, take away a captain flag, or remove them all (start of a new event: players link again).
+  let regQ = "", regSt = "all", regData = null;
+  async function drawReg(refetch = true) {
+    const btn = $("regSubBtn"), box = $("regBox"); if (!btn || !box) return;
+    const admin = isReqAdmin(reqUser); btn.hidden = !admin;
+    if (!admin) { box.innerHTML = ""; if (!$("req-reg").hidden) showSub("req-ign"); return; }
+    if (!box.innerHTML) box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">Loading…</p></div>`;
+    let f, L, pub;
+    if (!refetch && regData) ({ f, L, pub } = regData);
+    else try { f = await firebase(); const snap = await f.fs.getDocs(f.fs.collection(f.db, "links")); L = snap.docs.map(d => ({ id: d.id, ...d.data() })); pub = await loadPublic(true); regData = { f, L, pub }; }
+    catch { box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">The list couldn't load. Check that the Firestore rules are published.</p></div>`; return; }
+    const caps = pub.moves.filter(m => m.kind === "captain"), capIds = new Set(caps.map(m => m.id));
+    const orphans = caps.filter(m => !L.some(l => `cap-${l.id}` === m.id)); // captain markers whose link is already gone
+    const when = v => { try { const d = v && v.toDate ? v.toDate() : v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ""; } catch { return ""; } };
+    const isCap = l => !!l.captain || capIds.has(`cap-${l.id}`);
+    const order = { approved: 0, pending: 1, denied: 2 };
+    L.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.div).localeCompare(String(b.div)) || String(a.team).localeCompare(String(b.team)) || String(a.player).localeCompare(String(b.player)));
+    const n = st => L.filter(l => l.status === st).length;
+    const q = norm(regQ), shown = L.filter(l => (regSt === "all" || l.status === regSt) && (!q || [l.player, l.team, l.name, l.email, PLAYER_NAMES.get(nameKey(l.player || ""))].some(v => norm(v).includes(q))));
+    const row = l => `<tr data-id="${esc(l.id)}">
+        <td><b>${esc(l.player || "—")}</b>${PLAYER_NAMES.get(nameKey(l.player || "")) ? `<span class="reg-sub">Shown as ${esc(PLAYER_NAMES.get(nameKey(l.player)))}</span>` : ""}</td>
+        <td>${esc(l.team || "—")}${isCap(l) ? ` <span class="cups stars"><span class="cup capb" role="img" aria-label="Captain">C</span></span>` : ""}<span class="reg-sub">${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div || "")}</span></td>
+        <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
+        <td>${esc(l.name || "")}<span class="reg-sub">${esc(l.email || "")}</span></td>
+        <td class="reg-act">${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}<button type="button" class="btn ghost small" data-rg="del">Remove</button></td></tr>`;
+    box.innerHTML = `<div class="panel"><h3>Registered players</h3>
+      <p class="hint">Players who linked their Google account to a roster spot: ${L.length} in all (${n("approved")} approved, ${n("pending")} pending, ${n("denied")} denied), ${caps.length} captain marker${caps.length === 1 ? "" : "s"}. Removing a link doesn't touch the player's stats, titles or chosen name; they can link again from Link Google account.</p>
+      <div class="reg-bar">
+        <label class="lab">Search<input type="text" id="regQ" value="${esc(regQ)}" placeholder="Player, team, Google account"></label>
+        <label class="lab">Status<select id="regSt">${[["all", "All"], ["approved", "Approved"], ["pending", "Pending"], ["denied", "Denied"]].map(([v, t]) => `<option value="${v}"${v === regSt ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <span class="reg-sp"></span>
+        <button type="button" class="btn ghost small" id="regAll"${L.length || orphans.length ? "" : " disabled"}>Remove all links and captain markers</button>
+      </div>
+      <p class="req-msg" id="regMsg" aria-live="polite"></p>
+      ${shown.length ? `<div class="tablebox"><table class="data reg"><thead><tr><th>Player</th><th>Team</th><th>Status</th><th>Google account</th><th></th></tr></thead><tbody>${shown.map(row).join("")}</tbody></table></div>`
+        : `<p class="hint">${L.length ? "No registered player matches." : "No registered players."}</p>`}
+      ${orphans.length ? `<p class="hint">${orphans.length} captain marker${orphans.length === 1 ? "" : "s"} without a link: ${orphans.map(m => esc(`${m.player} (${m.team})`)).join(", ")}. “Remove all” clears ${orphans.length === 1 ? "it" : "them"} too.</p>` : ""}
+    </div>`;
+    const msg = $("regMsg"), done = async text => {
+      await loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]);
+      await drawReg(); const m = $("regMsg"); if (m) { m.className = "req-msg ok"; m.textContent = text; }
+    };
+    const fail = () => { msg.className = "req-msg bad"; msg.textContent = "That didn't save. Check that the Firestore rules let admins delete links and captain markers, then try again."; box.querySelectorAll("button").forEach(b => { b.disabled = false; }); };
+    $("regQ").addEventListener("input", e => { regQ = e.target.value; clearTimeout(drawReg.t); drawReg.t = setTimeout(() => { drawReg(false).then(() => { const i = $("regQ"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }, 250); });
+    $("regSt").addEventListener("change", e => { regSt = e.target.value; drawReg(false); });
+    box.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", async () => {
+      const l = L.find(x => x.id === b.closest("[data-id]").dataset.id); if (!l) return;
+      const del = b.dataset.rg === "del";
+      if (!confirm(del ? `Remove ${l.player}'s Google account link${isCap(l) ? " and captain marker" : ""}? They will have to link again.` : `Remove ${l.player} as captain of ${l.team}?`)) return;
+      b.disabled = true;
+      try {
+        const bt = f.fs.writeBatch(f.db);
+        if (del) bt.delete(f.fs.doc(f.db, "links", l.id)); else bt.update(f.fs.doc(f.db, "links", l.id), { captain: false });
+        if (capIds.has(`cap-${l.id}`)) bt.delete(f.fs.doc(f.db, "moves", `cap-${l.id}`));
+        await bt.commit(); await done(del ? `Removed ${l.player}.` : `${l.player} is no longer captain.`);
+      } catch { fail(); }
+    }));
+    $("regAll").addEventListener("click", async e => {
+      const total = L.length, nc = caps.length;
+      if (!confirm(`Remove all ${total} Google account link${total === 1 ? "" : "s"} and ${nc} captain marker${nc === 1 ? "" : "s"}? This can't be undone: every player will have to link again.`)) return;
+      e.target.disabled = true; msg.className = "req-msg"; msg.textContent = "Removing…";
+      try {
+        const ops = [...L.map(l => f.fs.doc(f.db, "links", l.id)), ...caps.map(m => f.fs.doc(f.db, "moves", m.id))];
+        for (let i = 0; i < ops.length; i += 400) { const bt = f.fs.writeBatch(f.db); ops.slice(i, i + 400).forEach(r => bt.delete(r)); await bt.commit(); }
+        await done(`Removed ${total} link${total === 1 ? "" : "s"} and ${nc} captain marker${nc === 1 ? "" : "s"}.`);
+      } catch { fail(); }
+    });
+  }
   const capMove = l => ({ kind: "captain", div: l.div, team: l.team, player: l.player, role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
   // "C" badge before the cups and stars for a team's captain (a player whose captain link was approved)
   const capBadge = p => p && p.captain ? `<span class="cup capb" role="img" aria-label="Captain${p.team ? ` of ${esc(p.team)}` : ""}" data-tip="Captain${p.team ? ` of ${esc(p.team)}` : ""}">C</span>` : "";
@@ -4687,7 +4767,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   });
   window.addEventListener("hashchange", () => route(location.hash, false));
   showSub(store.get("wtl-slope-sub") === "calculator" ? "calculator" : "slope-how");
-  showSub(["req-apps", "req-tx", "req-link"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
+  showSub(["req-apps", "req-tx", "req-link", "req-reg"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
   if (!route(location.hash, false)) { const t = store.get("wtl-tab"); if (t === "calculator") { showTab("slope"); showSub("calculator"); } else showTab(TABS.includes(t) ? t : "rules"); }
 
   // expose for testing
