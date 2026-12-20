@@ -110,7 +110,8 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .reg-bar .reg-sp { flex: 1; }
 table.reg td { vertical-align: top; font-size: 14px; }
 table.reg td.reg-act { white-space: nowrap; text-align: right; }
-table.reg td.reg-act .btn + .btn { margin-left: 6px; }
+table.reg td.reg-act { white-space: normal; }
+table.reg td.reg-act .btn { margin: 0 0 6px 6px; }
 table.reg .reg-sub { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .bl-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 12px; }
 .bl-add .lab { flex: 1 1 180px; margin: 0; }
@@ -4408,18 +4409,19 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const orphans = caps.filter(m => !L.some(l => `cap-${l.id}` === m.id)); // captain markers whose link is already gone
     const when = v => { try { const d = v && v.toDate ? v.toDate() : v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ""; } catch { return ""; } };
     const isCap = l => !!l.captain || capIds.has(`cap-${l.id}`);
+    const faOf = l => pub.fa.find(a => a.id === l.id), isFree = l => { const a = faOf(l); return !!a && !a.team; };
     const order = { approved: 0, pending: 1, denied: 2 };
     L.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.div).localeCompare(String(b.div)) || String(a.team).localeCompare(String(b.team)) || String(a.player).localeCompare(String(b.player)));
     const n = st => L.filter(l => l.status === st).length;
     const q = norm(regQ), shown = L.filter(l => (regSt === "all" || l.status === regSt) && (!q || [l.player, l.team, l.name, l.email, PLAYER_NAMES.get(nameKey(l.player || ""))].some(v => norm(v).includes(q))));
     const row = l => `<tr data-id="${esc(l.id)}">
         <td><b>${esc(l.player || "—")}</b>${PLAYER_NAMES.get(nameKey(l.player || "")) ? `<span class="reg-sub">Shown as ${esc(PLAYER_NAMES.get(nameKey(l.player)))}</span>` : ""}</td>
-        <td>${esc(l.team || "—")}${isCap(l) ? ` <span class="cups stars"><span class="cup capb" role="img" aria-label="Captain">C</span></span>` : ""}<span class="reg-sub">${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div || "")}</span></td>
+        <td>${l.team ? esc(l.team) : isFree(l) ? `<span class="tag">Free agent</span>` : "—"}${isCap(l) ? ` <span class="cups stars"><span class="cup capb" role="img" aria-label="Captain">C</span></span>` : ""}<span class="reg-sub">${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div || "")}</span></td>
         <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
         <td>${esc(l.name || "")}<span class="reg-sub">${esc(l.email || "")}</span></td>
-        <td class="reg-act">${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}<button type="button" class="btn ghost small" data-rg="del">Remove</button></td></tr>`;
+        <td class="reg-act">${l.team ? `<button type="button" class="btn ghost small" data-rg="out">Remove from roster</button>` : ""}${isFree(l) ? "" : `<button type="button" class="btn ghost small" data-rg="fa">Move to Free Agents</button>`}${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}<button type="button" class="btn ghost small" data-rg="del">Remove link</button></td></tr>`;
     box.innerHTML = `<div class="panel"><h3>Registered players</h3>
-      <p class="hint">Players who linked their Google account to a roster spot: ${L.length} in all (${n("approved")} approved, ${n("pending")} pending, ${n("denied")} denied), ${caps.length} captain marker${caps.length === 1 ? "" : "s"}. Removing a link doesn't touch the player's stats, titles or chosen name; they can link again from Link Google account.</p>
+      <p class="hint">Players who linked their Google account to a roster spot: ${L.length} in all (${n("approved")} approved, ${n("pending")} pending, ${n("denied")} denied), ${caps.length} captain marker${caps.length === 1 ? "" : "s"}. Removing a link doesn't touch the player's stats, titles or chosen name; they can link again from Link Google account. Roster removals show on the website (and in the Free Agents log) like approved transactions; the roster sheet itself isn't changed.</p>
       <div class="reg-bar">
         <label class="lab">Search<input type="text" id="regQ" value="${esc(regQ)}" placeholder="Player, team, Google account"></label>
         <label class="lab">Status<select id="regSt">${[["all", "All"], ["approved", "Approved"], ["pending", "Pending"], ["denied", "Denied"]].map(([v, t]) => `<option value="${v}"${v === regSt ? " selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -4440,14 +4442,35 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("regSt").addEventListener("change", e => { regSt = e.target.value; drawReg(false); });
     box.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", async () => {
       const l = L.find(x => x.id === b.closest("[data-id]").dataset.id); if (!l) return;
-      const del = b.dataset.rg === "del";
-      if (!confirm(del ? `Remove ${l.player}'s Google account link${isCap(l) ? " and captain marker" : ""}? They will have to link again.` : `Remove ${l.player} as captain of ${l.team}?`)) return;
+      const act = b.dataset.rg, del = act === "del";
+      const ask = { del: `Remove ${l.player}'s Google account link${isCap(l) ? " and captain marker" : ""}? They will have to link again.`, uncap: `Remove ${l.player} as captain of ${l.team}?`,
+        out: `Remove ${l.player} from ${l.team}'s roster? They stay registered (no team) and show as having left the team.`,
+        fa: `Move ${l.player} to the Free Agent Market${l.team ? ` (removed from ${l.team}'s roster)` : ""}?` }[act];
+      if (!confirm(ask)) return;
       b.disabled = true;
       try {
-        const bt = f.fs.writeBatch(f.db);
-        if (del) bt.delete(f.fs.doc(f.db, "links", l.id)); else bt.update(f.fs.doc(f.db, "links", l.id), { captain: false });
-        if (capIds.has(`cap-${l.id}`)) bt.delete(f.fs.doc(f.db, "moves", `cap-${l.id}`));
-        await bt.commit(); await done(del ? `Removed ${l.player}.` : `${l.player} is no longer captain.`);
+        const bt = f.fs.writeBatch(f.db), now = new Date().toISOString(), link = f.fs.doc(f.db, "links", l.id), cap = capIds.has(`cap-${l.id}`);
+        if (del) bt.delete(link);
+        else if (act === "uncap") bt.update(link, { captain: false });
+        else {
+          // Off the roster: a public move like an approved transaction (the site applies it; the roster sheet isn't changed), link kept without a team
+          if (l.team) bt.set(f.fs.doc(f.db, "moves", `adm-${l.id}-${Date.now()}`), { kind: act === "fa" ? "leave" : "remove", div: l.div, team: l.team, player: l.player || "", role: "", fa: "", riot: "", next: act === "fa" ? "fa" : "", captain: "", at: now });
+          bt.update(link, { team: "", captain: false });
+          const a = faOf(l);
+          if (act === "fa") {
+            if (a) bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
+            else { // new Free Agent Market profile from the player's application, else from the link
+              let P = null; try { const ps = await f.fs.getDoc(f.fs.doc(f.db, "playerApps", l.id)); P = ps.exists() ? ps.data() : null; } catch {}
+              const riot = P ? ((opggAccounts(P.opgg) || { names: [l.player] }).names[0] || l.player) : l.player;
+              bt.set(f.fs.doc(f.db, "freeAgents", l.id), P ? { discord: P.discord || "", opgg: P.opgg || "", riot, div: P.div || l.div, cur: rankLabel(P.curTier, P.curDiv, P.curLp), peak: rankLabel(P.peakTier, P.peakDiv, P.peakLp), main: P.main || "", secondary: P.secondary || [], ...(typeof P.wtl === "boolean" ? { wtl: P.wtl } : {}), team: "", approvedAt: now }
+                : { discord: "", opgg: "", riot, div: l.div, cur: "", peak: "", main: "", secondary: [], team: "", approvedAt: now });
+              if (!l.team) bt.set(f.fs.doc(f.db, "moves", `fa-${l.id}`), { kind: "fa", div: P ? P.div || l.div : l.div, team: "", player: riot, role: "", fa: l.id, riot: "", next: "", captain: "", at: now });
+            }
+          } else if (a && a.team) bt.update(f.fs.doc(f.db, "freeAgents", l.id), { team: "" });
+        }
+        if (cap) bt.delete(f.fs.doc(f.db, "moves", `cap-${l.id}`));
+        await bt.commit();
+        await done({ del: `Removed ${l.player}'s link.`, uncap: `${l.player} is no longer captain.`, out: `${l.player} was removed from ${l.team}.`, fa: `${l.player} is on the Free Agent Market.` }[act]);
       } catch { fail(); }
     }));
     $("regAll").addEventListener("click", async e => {
