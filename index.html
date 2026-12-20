@@ -4508,10 +4508,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       L = snap.docs.map(d => ({ id: d.id, ...d.data(), link: true, app: apps.get(d.id) || null }));
       apps.forEach((a, id) => { if (L.some(l => l.id === id)) return;
         L.push({ id, link: false, app: a, player: (opggAccounts(a.opgg) || { names: [""] }).names[0] || a.discord || "", team: "", div: a.div, status: a.status, name: a.name || "", email: a.email || "", createdAt: a.createdAt }); });
-      pub = await loadPublic(true); regData = { f, L, pub }; }
+      pub = await loadPublic(true);
+      // a Free Agent Market profile is keyed by the Google account too (made by an admin, or before applications were kept)
+      pub.fa.forEach(x => { if (L.some(l => l.id === x.id)) return;
+        L.push({ id: x.id, link: false, app: null, faOnly: true, player: x.riot || x.discord || "", team: x.team || "", div: x.div, status: "approved", name: x.discord || "", email: "", createdAt: x.approvedAt }); });
+      regData = { f, L, pub }; }
     catch { box.innerHTML = `<div class="panel"><h3>Registered players</h3><p class="hint">The list couldn't load. Check that the Firestore rules are published.</p></div>`; return; }
     // Approved player applications made before automatic linking: give them their link now (team from their free agent profile)
-    if (refetch) { const miss = L.filter(l => !l.link && l.app && l.app.status === "approved");
+    if (refetch) { const miss = L.filter(l => !l.link && ((l.app && l.app.status === "approved") || l.faOnly));
       if (miss.length) { try { const bt = f.fs.writeBatch(f.db);
         miss.forEach(l => { const x = pub.fa.find(a => a.id === l.id); appLink(bt, f, l.id, { email: l.email || "", name: l.name || "", div: (x && x.div) || l.div, team: (x && x.team) || "", player: (x && x.riot) || l.player, captain: false }); });
         await bt.commit(); miss.forEach(l => { const x = pub.fa.find(a => a.id === l.id); Object.assign(l, { link: true, status: "approved", source: "application", team: (x && x.team) || "", player: (x && x.riot) || l.player }); });
@@ -4540,7 +4544,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const row = l => `<tr data-id="${esc(l.id)}">
         <td><b>${esc(l.player || "—")}</b>${PLAYER_NAMES.get(nameKey(l.player || "")) ? `<span class="reg-sub">Shown as ${esc(PLAYER_NAMES.get(nameKey(l.player)))}</span>` : ""}</td>
         <td>${l.team ? esc(l.team) : isFree(l) ? `<span class="tag">Free agent</span>` : "—"}${isCap(l) ? ` <span class="cups stars"><span class="cup capb" role="img" aria-label="Captain">C</span></span>` : ""}<span class="reg-sub">${esc(LEAGUES[l.div] ? LEAGUES[l.div].name : l.div || "")}</span></td>
-        <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${l.link ? "Roster link" : "Player application"}${l.link && l.app ? ` · application ${esc(l.app.status || "")}` : ""} · ${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
+        <td><span class="req-st ${esc(l.status || "")}">${esc(l.status || "?")}</span><span class="reg-sub">${l.link ? (l.source === "application" ? "Linked automatically" : "Roster link") : l.faOnly ? "Free agent profile" : "Player application"}${l.link && l.app ? ` · application ${esc(l.app.status || "")}` : ""} · ${esc(when(l.decidedAt) || when(l.createdAt))}</span></td>
         <td>${esc(l.name || "")}<span class="reg-sub">${esc(l.email || "")}</span></td>
         <td class="reg-act">${l.team && l.link ? `<button type="button" class="btn ghost small" data-rg="out">Remove from roster</button>` : ""}${isFree(l) ? "" : `<button type="button" class="btn ghost small" data-rg="fa">Move to Free Agents</button>`}${isCap(l) ? `<button type="button" class="btn ghost small" data-rg="uncap">Remove captain</button>` : ""}${l.link ? `<button type="button" class="btn ghost small" data-rg="del">Remove link</button>` : ""}</td></tr>`;
     box.innerHTML = `<div class="panel"><h3>Registered players</h3>
