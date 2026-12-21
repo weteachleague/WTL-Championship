@@ -179,6 +179,14 @@ section.band { padding-block: 40px 56px; }
 .rule.nested { padding-left: 1.6em; }
 .rules p.plain { margin: 0; color: var(--soft); }
 .closing { margin: 0; padding-top: 8px; font: 600 20px/1.3 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--magenta); }
+/* Floating "Sign up!" tab on the left edge: opens Player Portal > Applications */
+.signup-fab { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 20; writing-mode: vertical-rl; rotate: 180deg;
+  padding: 26px 14px; border: 0; border-radius: 0 10px 10px 0; background: var(--blue); color: #fff; cursor: pointer;
+  font: 700 22px/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 6px 24px rgba(35,35,242,.45); transition: padding .15s, background .15s; }
+.signup-fab { border-radius: 10px 0 0 10px; } /* the element is turned half a turn, so its right corners face the page */
+.signup-fab:hover { padding-left: 20px; background: #3a3aff; }
+.signup-fab:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+@media (max-width: 560px) { .signup-fab { font-size: 16px; padding: 18px 10px; } }
 .note.disclaimer { margin: 0 0 24px; border-left-color: var(--magenta, #FF60FF); max-width: 90ch; }
 .note { margin: 0; padding: 12px 16px; background: var(--sunk); border-left: 3px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; color: var(--soft); font-size: 15px; }
 .tablebox { overflow-x: auto; }
@@ -713,6 +721,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 </style>
 
 <h1 class="sr-only">We Teach League Events</h1>
+<button type="button" class="signup-fab" id="signupFab">Sign up!</button>
 <nav class="tabbar" aria-label="Sections">
   <div class="wrap bar">
   <a class="bar-logo" href="#rules" aria-label="We Teach League Events, home"><img src="assets/wtl-logo.png" width="520" height="314" alt=""></a>
@@ -5002,6 +5011,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
   });
   window.addEventListener("hashchange", () => route(location.hash, false));
+  $("signupFab").addEventListener("click", () => {
+    showTab("requests"); showSub("req-apps");
+    try { history.replaceState(null, "", "#req-apps"); } catch {}
+    window.scrollTo({ top: 0 });
+  });
   showSub(store.get("wtl-slope-sub") === "calculator" ? "calculator" : "slope-how");
   showSub(["req-apps", "req-tx", "req-link", "req-reg"].includes(store.get("wtl-sub-requests")) ? store.get("wtl-sub-requests") : "req-ign");
   if (!route(location.hash, false)) { const t = store.get("wtl-tab"); if (t === "calculator") { showTab("slope"); showSub("calculator"); } else showTab(TABS.includes(t) ? t : "rules"); }
