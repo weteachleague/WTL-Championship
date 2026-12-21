@@ -6,7 +6,7 @@
 # Exit code: 0 = no changes, 1 = doc changed, 2 = download failed.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-DOC_ID="1Qu6pscRUl_iEMHQSeYPh40HkourK8NhKNg7LbW2ugCQ"
+DOC_ID="14oRASojqXhxq0HErFdhHRP8mcpzjAnZZjKmqjJ3vy0Q"
 BASE="https://docs.google.com/document/d/$DOC_ID/export"
 
 curl -sfL -o sources/rulebook.latest.raw "$BASE?format=txt" || { echo "Download failed (is the doc still shared publicly?)"; exit 2; }

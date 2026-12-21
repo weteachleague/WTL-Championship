@@ -8,7 +8,7 @@ description: Re-review the WTL Championship rulebook Google Doc (and, if provide
 The site is one static page: edit `src/page.html`, run `./build.sh` to regenerate `index.html`, and push to `main`. GitHub Pages serves it at https://weteachleague.github.io/WTL-Championship/ (repo `weteachleague/WTL-Championship`, public).
 
 Sources:
-- Rulebook Google Doc: https://docs.google.com/document/d/1Qu6pscRUl_iEMHQSeYPh40HkourK8NhKNg7LbW2ugCQ/edit?tab=t.0 (publicly exportable)
+- Rulebook Google Doc: https://docs.google.com/document/d/14oRASojqXhxq0HErFdhHRP8mcpzjAnZZjKmqjJ3vy0Q/edit (publicly exportable)
 - SLOPE.pdf: https://drive.google.com/file/d/1ss4DqESf0VN2vPcBvnPUsJRWD0nqzJhL/view
 - Original Colab POC: https://colab.research.google.com/drive/115SeCJfrsuFeppZrprDW_tJcKFyIaOHo
 - Creator's calculator: the user drops new versions at `temp/slope_calculator.html`. The last reviewed copy is `temp/reviewed/slope_calculator.html`. `temp/` is gitignored and must never be committed.

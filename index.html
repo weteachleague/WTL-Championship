@@ -187,6 +187,7 @@ section.band { padding-block: 40px 56px; }
 .rule.nested { padding-left: 1.6em; }
 .rules p.plain { margin: 0; color: var(--soft); }
 .closing { margin: 0; padding-top: 8px; font: 600 20px/1.3 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--magenta); }
+.note.disclaimer { margin: 0 0 24px; border-left-color: var(--magenta, #FF60FF); max-width: 90ch; }
 .note { margin: 0; padding: 12px 16px; background: var(--sunk); border-left: 3px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; color: var(--soft); font-size: 15px; }
 .tablebox { overflow-x: auto; }
 table.data { border-collapse: collapse; width: 100%; font-size: 15px; }
@@ -747,8 +748,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     <div class="band-head">
       <div class="eyebrow">Section A</div>
       <h2>Rulebook</h2>
-      <p>By participating in the league, players acknowledge that they have read and understand these rules in their entirety. Source: <a href="https://docs.google.com/document/d/1Qu6pscRUl_iEMHQSeYPh40HkourK8NhKNg7LbW2ugCQ/edit?tab=t.0" target="_blank" rel="noopener">original Google Doc</a>.</p>
+      <p>By participating in the league, players acknowledge that they have read and understand these rules in their entirety. Source: <a href="https://docs.google.com/document/d/14oRASojqXhxq0HErFdhHRP8mcpzjAnZZjKmqjJ3vy0Q/edit" target="_blank" rel="noopener">original Google Doc</a>.</p>
     </div>
+    <p class="note disclaimer"><b>Disclaimer:</b> There is the letter of the law and then there is its spirit. Admins hold the right to accept or deny any claim in the goal of making the best event possible while upholding the competitive integrity of the WTL Events</p>
 
     <div class="rules-grid">
       <aside class="toc" aria-label="Rulebook contents">
@@ -759,14 +761,16 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <li class="toc-ch"><a href="#r1">1.0 Eligibility &amp; Ratings</a></li>
           <li class="toc-sub"><a href="#r1-1">1.1 Player Eligibility</a></li>
           <li class="toc-sub"><a href="#r1-2">1.2 Player Ratings</a></li>
+          <li class="toc-sub"><a href="#r1-3">1.2 Point Brackets</a></li>
           <li class="toc-ch"><a href="#r2">2.0 Divisions</a></li>
           <li class="toc-sub"><a href="#r2-1">2.1 Accepted Teams</a></li>
           <li class="toc-sub"><a href="#r2-2">2.2 Team Point Evaluations</a></li>
           <li class="toc-sub"><a href="#r2-3">2.3 TPE Limits</a></li>
           <li class="toc-ch"><a href="#r3">3.0 Roster Changes</a></li>
           <li class="toc-sub"><a href="#r3-1">3.1 Substitutions &amp; Announcements</a></li>
-          <li class="toc-sub"><a href="#r3-2">3.2 Other Roster Stipulations</a></li>
-          <li class="toc-sub"><a href="#r3-3">3.3 Emergency Substitutes</a></li>
+          <li class="toc-sub"><a href="#r3-2">3.2 Emergency Substitutes</a></li>
+          <li class="toc-sub"><a href="#r3-3">3.3 Roster Changes</a></li>
+          <li class="toc-sub"><a href="#r3-4">3.4 Other Roster Stipulations</a></li>
           <li class="toc-ch"><a href="#r4">4.0 Pauses, Disconnects, Remakes</a></li>
           <li class="toc-sub"><a href="#r4-1">4.1 Pauses and Breaks</a></li>
           <li class="toc-sub"><a href="#r4-2">4.2 Disconnects</a></li>
@@ -778,8 +782,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <li class="toc-sub"><a href="#r5-4">5.4 Side Selection</a></li>
           <li class="toc-sub"><a href="#r5-5">5.5 Schedules</a></li>
           <li class="toc-sub"><a href="#r5-6">5.6 Tie Breakers</a></li>
-          <li class="toc-ch"><a href="#r6">6.0 Championship Format</a></li>
-          <li class="toc-sub"><a href="#r6-1">6.1 Swiss Stage</a></li>
+          <li class="toc-ch"><a href="#r6">6.0 WTL First Stand Format</a></li>
+          <li class="toc-sub"><a href="#r6-1">6.1 Groups Stage</a></li>
           <li class="toc-sub"><a href="#r6-2">6.2 Semi-Finals</a></li>
           <li class="toc-sub"><a href="#r6-3">6.3 Finals</a></li>
         </ol>
@@ -789,7 +793,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <!-- 0.0 -->
         <div class="chapter" id="r0">
           <h3><span class="num">0.0</span>Introduction</h3>
-          <p class="plain">The following rules are for the WTL Championship 2026 associated with We Teach League. By participating in the league, players are acknowledging that they have read and understand the rules in their entirety.</p>
+          <p class="plain">The following rules are for the WTL events of 2027. By participating in the events, players are acknowledging that they have read and understand the rules in their entirety.</p>
           <p class="plain">I’d like to say a big thank you to the people over at <a href="https://lowbudgetlcs.com/" target="_blank" rel="noopener">LBLCS</a>. The rule book below has been highly influenced by their work. We think they are doing a great job, which is why their rule book was a great starting point for WTL events.</p>
 
           <div class="sub" id="r0-1">
@@ -808,7 +812,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             <div class="rule"><span class="rid">0.2.3</span><p>If any situations come up during game time (eligibility questions, rule violations, unsportsmanlike behavior in the lobby, etc.), do not play the game. Captains should ping one of the officials on the discord server.</p></div>
             <div class="rule"><span class="rid">0.2.4</span><p>Whenever a new or reworked champion is released, they will not be available in league matches until 1 patch after the champion is released.</p></div>
             <div class="rule"><span class="rid">0.2.5</span><p>In order to participate in an official match for a team, players must be in the discord server and be properly registered on that team. The onus is on the opposing captain to check that the players in their lobby are registered on the approved roster lists.</p></div>
-            <div class="rule"><span class="rid">0.2.6</span><p>The matches will take place every Friday at 8pm EST for NA and 7pm CET for EU. The captains are free to schedule their matches at another time, but it must be approved by both captains. Teams must be willing to field substitute players if need be.</p></div>
+            <div class="rule"><span class="rid">0.2.6</span><p>The matches will take place every Friday at 8pm EST for NA and 7pm CET for EU. The captains may start 1 hour earlier or later, but the match must be played on Friday evening, unless otherwise approved by the admin team. Teams must be willing to field substitute players if need be.</p></div>
             <div class="rule"><span class="rid">0.2.7</span><p>Matches must be played 5 vs. 5. If the initial 5 players for each team are not present at the scheduled match time, see the table below:</p></div>
             <div class="tablebox">
               <table class="data" style="max-width: 460px">
@@ -821,7 +825,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
                 </tbody>
               </table>
             </div>
-            <p class="note">Please note that captains are encouraged to enforce these punishments to incentivise respect and sportsmanship, but not obligated to do so.</p>
+            <p class="note">Please note that captains are encouraged to enforce these punishments to incentivise respect and sportsmanship, but not obligated to do so. As the offending team, asking the enemy team to waive the bans in any way is not allowed (no peer pressure of any way).</p>
           </div>
         </div>
 
@@ -831,20 +835,25 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="sub" id="r1-1">
             <h4><span class="num">1.1</span>Player Eligibility</h4>
             <div class="rule"><span class="rid">1.1.1</span><p>All players must play on the account that is listed as the player’s main account on the roster sheet (unless given permission otherwise).</p></div>
-            <div class="rule"><span class="rid">1.1.2</span><p>Players must report all accounts that are level 30 or higher.</p></div>
+            <div class="rule"><span class="rid">1.1.2</span><p>Players must report <b>all accounts owned</b>.</p></div>
+            <div class="rule"><span class="rid">1.1.3</span><p>Evaluation will be made with our SLOPE system (Standardized Level Of Play Estimation) which is an estimation calculated with many variables including Current rank, Peak rank, Role, amount of games played, champions played, etc… See this file for in depth explanations: <a href="https://drive.google.com/file/d/1ss4DqESf0VN2vPcBvnPUsJRWD0nqzJhL/view?usp=sharing" target="_blank" rel="noopener">SLOPE.pdf</a></p></div>
           </div>
           <div class="sub" id="r1-2">
             <h4><span class="num">1.2</span>Player Ratings</h4>
-            <div class="rule"><span class="rid">1.1.2</span><p>Evaluation will be made with our SLOPE system (Standardized Level Of Play Estimation) which is an estimation calculated with many variables including Current rank, Peak rank, Role, amount of games played, champions played, etc… See this file for in depth explanations: <a href="https://drive.google.com/file/d/1ss4DqESf0VN2vPcBvnPUsJRWD0nqzJhL/view" target="_blank" rel="noopener">SLOPE.pdf</a></p></div>
-            <p class="plain">The Code of the formula is in this one if you’re interested: <a href="https://colab.research.google.com/drive/115SeCJfrsuFeppZrprDW_tJcKFyIaOHo?usp=sharing" target="_blank" rel="noopener">SLOPE_Calc.ipynb</a></p>
-            <p class="plain">Finally, here is a website with all the informations of the tournament including a SLOPE calculator so it’s easy for everyone to calculate their own rating as well as an option to get the full team rating: <a href="#calculator">SLOPE Calculator</a>.</p>
-            <p class="plain">Point values by division (each tier division covers 0–99 LP; Master brackets are total LP):</p>
-            <div class="div-tabs" role="tablist" aria-label="Division point table" id="ptTabs"></div>
-            <div id="ptTable"></div>
-            <div class="rule"><span class="rid">1.2.1</span><p>All players will receive a numerical point rating according to the table above. Players may climb throughout the championship without it affecting their point value (unless it is clear that a player was rank-sitting, in which case staff has the discretion to adjust point values upwards).</p></div>
-            <div class="rule"><span class="rid">1.2.2</span><p>There will be no climbing caps for the duration of the Championship.</p></div>
+            <div class="rule"><span class="rid">1.2.1</span><p>All players will receive a numerical point rating according to the tables below. Players may climb throughout each event without it affecting their point value (unless it is clear that a player was rank-sitting, in which case staff has the discretion to adjust point values upwards).</p></div>
+            <div class="rule"><span class="rid">1.2.2</span><p>There will be no climbing caps within the duration of each event.</p></div>
             <div class="rule"><span class="rid">1.2.3</span><p>If we find any player to be manipulating their evaluation in any way (rank sitting, playing on hidden account…), the offending player will be banned from the league and the captain will receive a formal warning or be refused entry in the league altogether.</p></div>
             <div class="rule"><span class="rid">1.2.4</span><p>Each team may have up to one player below the point bracket who will be worth 1 point. (This is to accommodate any team that is already made prior to the event, but isn’t recommended if you are building a team for the event.)</p></div>
+            <div class="rule nested"><span class="rid">1.2.4.1</span><p>For NA Division 1 specifically, the floor is 250LP and any below bracket player must be evaluated in Masters. No player below a Masters 0LP SLOPE will be accepted. Additionally, no team may have more than 1 WTL coach in their rosters.</p></div>
+            <div class="rule nested"><span class="rid">1.2.4.2</span><p>No Master+ account that has below 200 games in 2026 will be considered.</p></div>
+            <div class="rule nested"><span class="rid">1.2.4.3</span><p>For the first event of the year, returning players from the WTL Championship 2026 the lowest evaluation possible will be the one from the Championship evaluation.</p></div>
+            <div class="rule nested"><span class="rid">1.2.4.4</span><p>Also for the first event of the year, the current rank will be the end of season rank and the peak rank will be the peak rank from 2026. Each player new to the event will be reviewed manually to ensure their end of season rank is accurate.</p></div>
+          </div>
+          <div class="sub" id="r1-3">
+            <h4><span class="num">1.2</span>Point Brackets</h4>
+            <p class="plain">Point values by division (each tier division covers 0–99 LP; Master brackets are total LP). Use the <a href="#calculator">SLOPE Calculator</a> to work out your own rating and your team’s.</p>
+            <div class="div-tabs" role="tablist" aria-label="Division point table" id="ptTabs"></div>
+            <div id="ptTable"></div>
           </div>
         </div>
 
@@ -853,27 +862,27 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <h3><span class="num">2.0</span>Divisions</h3>
           <div class="sub" id="r2-1">
             <h4><span class="num">2.1</span>Accepted Teams</h4>
-            <div class="rule"><span class="rid">2.1.1</span><p>All teams must consist of at least 5 players. Teams may have a maximum of 10 player slots. A player registered twice (for 2 different roles) will take 2 slots.</p></div>
-            <div class="rule"><span class="rid">2.1.2</span><p>The Championship will accept at most 8 total teams per division.</p></div>
+            <div class="rule"><span class="rid">2.1.1</span><p>All teams must consist of at least 5 players. Teams may have a maximum of 10 player slots. A player registered twice (for 2 different roles) will take 2 slots</p></div>
+            <div class="rule"><span class="rid">2.1.2</span><p>The WTL First Stand Event will accept at most 10 total teams per division. If a division has less than 4 teams, that division will be cancelled.</p></div>
           </div>
           <div class="sub" id="r2-2">
             <h4><span class="num">2.2</span>Evaluating Teams’ Point Evaluations</h4>
-            <div class="rule"><span class="rid">2.2.1</span><p>All accepted players will be assigned a point value based on the stipulations outlined in <a href="#r1-2">section 1.2</a>.</p></div>
+            <div class="rule"><span class="rid">2.2.1</span><p>All accepted players will be assigned a point value based on the stipulations outlined in <a href="#r1-3">section 1.3</a>.</p></div>
             <div class="rule"><span class="rid">2.2.2</span><p>A team’s point evaluation (TPE) is determined by adding the assigned point values of the 5 starters on the roster, known for the rest of this document as TPE players.</p></div>
-            <div class="rule"><span class="rid">2.2.3</span><p>A player cannot change his role at any point post-registration. However, a player can be registered twice in a team (starter Top, substitute ADC for example) and will receive 2 SLOPE evaluations.</p></div>
+            <div class="rule"><span class="rid">2.2.3</span><p>A player cannot change his role at any point post-registration. However, a player can be registered twice in a team (starter Top and substitute for example) and will receive 2 SLOPE evaluations.</p></div>
+            <div class="rule"><span class="rid">2.2.4</span><p>Substitute players will be evaluated on their main role and will be allowed to sub in any role in which that rating is even or lower than the starter’s evaluation.</p></div>
           </div>
           <div class="sub" id="r2-3">
             <h4><span class="num">2.3</span>Teams’ Point Evaluation Limits</h4>
-            <div class="rule"><span class="rid">2.3.1</span><p>TPE limits are as follows:</p></div>
+            <div class="rule"><span class="rid">2.3.1</span><p>TPE maximum limits are as follows:</p></div>
             <div class="tablebox">
               <table class="data" style="max-width: 420px">
-                <thead><tr><th>Division</th><th class="n">TPE range</th></tr></thead>
+                <thead><tr><th>Division</th><th class="n">TPE maximum</th></tr></thead>
                 <tbody>
-                  <tr><td>NA · Division 1</td><td class="n">28–38 points</td></tr>
-                  <tr><td>NA · Division 2</td><td class="n">10–26 points</td></tr>
-                  <tr><td>NA · Division 3</td><td class="n">28–38 points</td></tr>
-                  <tr><td>EU · Division 1</td><td class="n">20–35 points</td></tr>
-                  <tr><td>EU · Division 2</td><td class="n">28–38 points</td></tr>
+                  <tr><td>NA · Division 1</td><td class="n">30 points</td></tr>
+                  <tr><td>NA · Division 2</td><td class="n">30 points</td></tr>
+                  <tr><td>NA · Division 3</td><td class="n">38 points</td></tr>
+                  <tr><td>EU · Division 1</td><td class="n">35 points</td></tr>
                 </tbody>
               </table>
             </div>
@@ -896,24 +905,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
             <div class="rule nested"><span class="rid">3.1.2.3</span><p>A team may still change its roster at the last minute, but it must give the other team 10 extra minutes to prepare, and it loses two bans in the first ban phase of every game where its roster differs from the one announced 24 hours before the game.</p></div>
           </div>
           <div class="sub" id="r3-2">
-            <h4><span class="num">3.2</span>Other Roster Stipulations</h4>
-            <div class="rule"><span class="rid">3.2.1</span><p>If a player is removed from a team for breaking the rules or for any other reason, the team has 1 week from the league’s announcement of the ruling to fill that spot on its roster. The new player must have an equal or lower point value.</p></div>
-            <div class="rule"><span class="rid">3.2.2</span><p>A player can be a starter on only 1 roster at a time. They may also be a sub on another team, as long as that team is in a different division.</p></div>
-            <div class="rule"><span class="rid">3.2.3</span><p>A team may add additional substitutes to their roster permanently, but note that they will be treated as an Esub for the first week they join. After the match of that week is played, they will become an on-roster sub.</p></div>
+            <h4><span class="num">3.2</span>Emergency Substitutes</h4>
+            <div class="rule"><span class="rid">3.2.1</span><p>An emergency substitute (Esub) is a player who is not on the team’s roster. A team may use an Esub only if the match cannot be played with the players on its roster.</p></div>
+            <div class="rule"><span class="rid">3.2.2</span><p>Esubs follow the same rules as regular substitutes. An Esub receives a SLOPE evaluation and must be at or below the point evaluation of the starting player they replace (see <a href="#r2-3">[2.3.2]</a>).</p></div>
+            <div class="rule"><span class="rid">3.2.3</span><p>Esubs must be members of the WTL academies.</p></div>
+            <div class="rule"><span class="rid">3.2.4</span><p>An Esub cannot be a player on another team’s roster.</p></div>
+            <div class="rule"><span class="rid">3.2.5</span><p>A team may use at most 2 Esubs in the same match.</p></div>
+            <div class="rule"><span class="rid">3.2.6</span><p>Each Esub must be submitted to the organizers for review and approved before they can play. An Esub request made less than 2 hours before the start of the match may cost further penalties.</p></div>
+            <div class="rule"><span class="rid">3.2.7</span><p>Esubs must be included in the roster announcement (see <a href="#r3-1">[3.1.2]</a>).</p></div>
+            <div class="rule nested"><span class="rid">3.2.7.1</span><p>If the Esub is announced at least 24 hours before the match, the team loses two bans in the first ban phase of every game the Esub plays.</p></div>
+            <div class="rule nested"><span class="rid">3.2.7.2</span><p>If the Esub is announced less than 24 hours before the match, the team loses three bans in the first ban phase of every game the Esub plays.</p></div>
+            <div class="rule nested"><span class="rid">3.2.7.3</span><p>The Esub penalty replaces the penalty in <a href="#r3-1">[3.1.2.3]</a>; they do not stack.</p></div>
+            <p class="note">Please note that captains are encouraged to enforce these punishments to incentivise respect and sportsmanship, but not obligated to do so.</p>
           </div>
           <div class="sub" id="r3-3">
-            <h4><span class="num">3.3</span>Emergency Substitutes</h4>
-            <div class="rule"><span class="rid">3.3.1</span><p>An emergency substitute (Esub) is a player who is not on the team’s roster. A team may use an Esub only if the match cannot be played with the players on its roster.</p></div>
-            <div class="rule"><span class="rid">3.3.2</span><p>Esubs follow the same rules as regular substitutes. An Esub receives a SLOPE evaluation and must be at or below the point evaluation of the starting player they replace (see <a href="#r2-3">[2.3.2]</a>).</p></div>
-            <div class="rule"><span class="rid">3.3.3</span><p>Esubs must be members of the WTL academies.</p></div>
-            <div class="rule"><span class="rid">3.3.4</span><p>An Esub cannot be a player on another team’s roster.</p></div>
-            <div class="rule"><span class="rid">3.3.5</span><p>A team may use at most 2 Esubs in the same match.</p></div>
-            <div class="rule"><span class="rid">3.3.6</span><p>Each Esub must be submitted to the organizers for review and approved before they can play. An Esub request made less than 2 hours before the start of the match may cost further penalties.</p></div>
-            <div class="rule"><span class="rid">3.3.7</span><p>Esubs must be included in the roster announcement (see <a href="#r3-1">[3.1.2]</a>).</p></div>
-            <div class="rule nested"><span class="rid">3.3.7.1</span><p>If the Esub is announced at least 24 hours before the match, the team loses two bans in the first ban phase of every game the Esub plays.</p></div>
-            <div class="rule nested"><span class="rid">3.3.7.2</span><p>If the Esub is announced less than 24 hours before the match, the team loses three bans in the first ban phase of every game the Esub plays.</p></div>
-            <div class="rule nested"><span class="rid">3.3.7.3</span><p>The Esub penalty replaces the penalty in <a href="#r3-1">[3.1.2.3]</a>; they do not stack.</p></div>
-            <p class="note">Please note that captains are encouraged to enforce these punishments to incentivise respect and sportsmanship, but not obligated to do so.</p>
+            <h4><span class="num">3.3</span>Roster Changes</h4>
+            <div class="rule"><span class="rid">3.3.1</span><p>Captains are allowed to add substitutes to their roster for the event, but they will only be added after that team’s following match. That player will be considered an Esub for that following match.</p></div>
+            <div class="rule"><span class="rid">3.3.2</span><p>Captains are free to replace any of their players, but any starter added must be at or below the evaluation of the departing starter. (The same delay will apply as in <a href="#r3-3">[3.3.1]</a>.)</p></div>
+            <div class="rule"><span class="rid">3.3.3</span><p>The admin team hold the right to accept or deny any player in any given team to maintain competitive integrity.</p></div>
+          </div>
+          <div class="sub" id="r3-4">
+            <h4><span class="num">3.4</span>Other Roster Stipulations</h4>
+            <div class="rule"><span class="rid">3.4.1</span><p>If a player is removed from a team for breaking the rules or for any other reason, the team has 1 week from the league’s announcement of the ruling to fill that spot on its roster. The new player must have an equal or lower point value.</p></div>
+            <div class="rule"><span class="rid">3.4.2</span><p>A player can be a starter on only 1 roster at a time. They may also be a sub on another team, as long as that team is in a different division.</p></div>
           </div>
         </div>
 
@@ -949,14 +963,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="sub" id="r5-2">
             <h4><span class="num">5.2</span>Format of Games</h4>
             <div class="rule"><span class="rid">5.2.1</span><p>All matches should be played in custom lobbies with the abbreviations as the name and “WTL123” as the password. (ex: WD vs MRS, pw:WTL123)</p></div>
-            <div class="rule"><span class="rid">5.2.2</span><p>All matches are played in a best-of-3 format, except for finals, which will be a best-of-5.</p></div>
-            <div class="rule"><span class="rid">5.2.4</span><p>All the lobbies must be open to any player, coach, manager or team owner that wishes to spectate the match.</p></div>
+            <div class="rule"><span class="rid">5.2.2</span><p>All matches are played either in a best-of-3 format or a best-of-5. See the <a href="#schedule">scheduling tab</a>.</p></div>
+            <div class="rule"><span class="rid">5.2.4</span><p>All the lobbies must be open to any player, coach or manager from any team that wishes to spectate the match.</p></div>
             <div class="rule"><span class="rid">5.2.5</span><p>Any member of the league may stream and cast the game on twitch, but must give their twitch link in the appropriate channel in the discord server.</p></div>
           </div>
           <div class="sub" id="r5-3">
             <h4><span class="num">5.3</span>Draft</h4>
             <div class="rule"><span class="rid">5.3.1</span><p>All matches will use the “Fearless” draft format and must be done in <a href="https://drafter.lol" target="_blank" rel="noopener">Drafter.lol</a>.</p></div>
-            <div class="rule nested"><span class="rid">5.3.1.1</span><p>After the draft is completed, each team must specify the role of each champion during the role confirmation phase (in Drafter.lol).</p></div>
+            <div class="rule nested"><span class="rid">5.3.1.1</span><p>After the draft is completed, each team must specify the role of each champion during the role confirmation phase (in <a href="https://drafter.lol/" target="_blank" rel="noopener">Drafter.lol</a>).</p></div>
             <div class="rule"><span class="rid">5.3.2</span><p>In the game lobby, all players must line up in the standard order that follows the roles they intend to play before starting the draft.</p></div>
             <ol class="roles"><li>Top</li><li>Jungle</li><li>Mid</li><li>Bottom</li><li>Support</li></ol>
           </div>
@@ -971,11 +985,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="sub" id="r5-5">
             <h4><span class="num">5.5</span>Schedules</h4>
             <div class="rule"><span class="rid">5.5.1</span><p>Every week, each team will have 1 match scheduled.</p></div>
-            <div class="rule"><span class="rid">5.5.2</span><p>These matches must be played within the week they are assigned (Between Monday and Sunday).</p></div>
-            <div class="rule"><span class="rid">5.5.3</span><p>Weekly matchups are distributed prior to the championship starting.</p></div>
+            <div class="rule"><span class="rid">5.5.2</span><p>These matches must be played on their planned date.</p></div>
+            <div class="rule"><span class="rid">5.5.3</span><p>Weekly matchups are distributed prior to the event starting.</p></div>
             <div class="rule"><span class="rid">5.5.4</span><p>The default time will be Friday 8 pm EST for NA and Friday 7pm CET for EU</p></div>
-            <div class="rule nested"><span class="rid">5.5.4.1</span><p>If both captains can find a time that works better for them, they are free to change the date and time of their game as long as it’s in the same week. If an agreement can’t be reached, the game has to be played at the default time.</p></div>
-            <div class="rule"><span class="rid">5.5.5</span><p>Finals have to be played at a preset time (more info coming soon)</p></div>
           </div>
           <div class="sub" id="r5-6">
             <h4><span class="num">5.6</span>Tie Breakers</h4>
@@ -994,14 +1006,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 
         <!-- 6.0 -->
         <div class="chapter" id="r6">
-          <h3><span class="num">6.0</span>Championship Format</h3>
+          <h3><span class="num">6.0</span>WTL First Stand Format</h3>
           <div class="sub" id="r6-1">
-            <h4><span class="num">6.1</span>Swiss Stage</h4>
-            <div class="rule"><span class="rid">6.1.1</span><p>The initial matchups are decided with a draw.</p></div>
-            <div class="rule"><span class="rid">6.1.2</span><p>After the first week, each team will be placed in a bracket according the the results of the precedent week (1-0 bracket and 0-1 bracket).</p></div>
-            <div class="rule"><span class="rid">6.1.3</span><p>This process will be repeated an additional time for 3 total matches.</p></div>
-            <div class="rule"><span class="rid">6.1.4</span><p>After those 3 matches, the top 4 seeds will move on to the semi-finals, and the 1st seed will get first selection and opponent choice for semi-finals. Ties are broken with <a href="#r5-6">[5.6]</a>.</p></div>
-            <div class="rule"><span class="rid">6.1.5</span><p>In a division with 7 teams, one team has a bye each week: in week 1 it is decided by the draw, in week 2 it goes to a team at 0-1 and in week 3 to the team at 0-2. No team can get more than one bye. A bye counts as a series win for the team’s record, but adds 0 to its game difference (see <a href="#r5-6">[5.6]</a>).</p></div>
+            <h4><span class="num">6.1</span>Groups Stage</h4>
+            <div class="rule"><span class="rid">6.1.1</span><p>The initial matchups are decided by seedings. Seedings are set by power rankings and if a team is new, they will be hand set by the Admin team.</p></div>
+            <div class="rule"><span class="rid">6.1.2</span><p>The Groups run a double elimination format, meaning if you lose twice you are eliminated.</p></div>
           </div>
           <div class="sub" id="r6-2">
             <h4><span class="num">6.2</span>Semi-Finals</h4>
@@ -1370,23 +1379,25 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return out;
   }
   // formula: which SLOPE formula (1-3) applies. EU mappings follow rank bands; confirm with staff.
+  // tpe: [minimum, maximum] (2027 rulebook 2.3.1: maximums only, so the minimum is 0).
+  // bottom / cap: the league's own point table where it differs from its formula's (NA D1 2027: Master 0 LP = 1 point, up to 20).
+  // floor: LP below which a player counts as below the point bracket (1.2.4.1: NA D1 floor 250 LP); minLp: lowest SLOPE accepted.
   const LEAGUES = {
-    na1: { name: "NA · Division 1", range: "Diamond 4 – Master 1500 LP", formula: 1, tpe: [28, 38], table: [...tierDivs("diamond", "diamond"), ...masters(12, 1500)] },
-    na2: { name: "NA · Division 2", range: "Emerald 4 – Diamond 1", formula: 2, cap: 8, tpe: [10, 26], table: tierDivs("emerald", "diamond") },
-    na3: { name: "NA · Division 3", range: "Silver 4 – Platinum 1", formula: 3, tpe: [28, 38], table: tierDivs("silver", "platinum") },
-    eu1: { name: "EU · Division 1", range: "Emerald 4 – Master 500 LP", formula: 2, cap: 12, tpe: [20, 35], table: [...tierDivs("emerald", "diamond"), ...masters(4, 500)] },
-    eu2: { name: "EU · Division 2", range: "Silver 4 – Platinum 1", formula: 3, tpe: [28, 38], table: tierDivs("silver", "platinum") },
+    na1: { name: "NA · Division 1", range: "Master 250 LP – Challenger 2500 LP", formula: 1, bottom: 0, cap: 20, floor: 250, minLp: 0, tpe: [0, 30], table: masters(20, 2500) },
+    na2: { name: "NA · Division 2", range: "Emerald 4 – Master 250 LP", formula: 2, cap: 10, tpe: [0, 30], table: [...tierDivs("emerald", "diamond"), ...masters(2)] },
+    na3: { name: "NA · Division 3", range: "Silver 4 – Platinum 1", formula: 3, tpe: [0, 38], table: tierDivs("silver", "platinum") },
+    eu1: { name: "EU · Division 1", range: "Emerald 4 – Master 500 LP", formula: 2, cap: 12, tpe: [0, 35], table: [...tierDivs("emerald", "diamond"), ...masters(4, 500)] },
   };
-  // Divisions that won't be played (EU D2 cancelled 2026-11-08: only 2 sign-ups). They stay in the rulebook
-  // tables and the calculator, but are left out of the Roster, Schedule and Stats tabs.
-  const CANCELLED = ["eu2"];
+  const tpeText = L => L.tpe[0] ? `${L.tpe[0]}–${L.tpe[1]}` : `max ${L.tpe[1]}`;
+  // Divisions that won't be played: left out of the Roster, Schedule and Stats tabs (EU D2 is no longer in the 2027 rulebook).
+  const CANCELLED = [];
   const PLAYING = Object.fromEntries(Object.entries(LEAGUES).filter(([k]) => !CANCELLED.includes(k)));
   // Point values follow the SLOPE calculator by WD Maverick: keyed on the formula division,
   // SLOPE rounded to the nearest LP, 1 point per 100 LP below Master then 1 per 125 LP, clamped to [1, cap].
   // bottom = LP value of the lowest listed rank (1 point), cap = highest point value
   const POINT_TABLES = { 1: { bottom: -400, cap: 16 }, 2: { bottom: -800, cap: 11 }, 3: { bottom: -2000, cap: 12 } };
   function pointsFor(leagueKey, value) {
-    const L = LEAGUES[leagueKey], t = POINT_TABLES[L.formula], v = Math.round(value);
+    const L = LEAGUES[leagueKey], t = { ...POINT_TABLES[L.formula], ...(L.bottom != null ? { bottom: L.bottom } : {}) }, v = Math.round(value);
     const raw = v < 0 ? Math.floor((v - t.bottom) / 100) + 1 : (-t.bottom / 100 + 1) + Math.floor(v / 125);
     const top = L.cap || t.cap; // a league may list more brackets than its formula's table (EU D1 goes to 12)
     const pts = Math.max(1, Math.min(top, raw));
@@ -1400,7 +1411,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     // Outside the rulebook's listed range for this league (e.g. NA Div 2 lists up to Diamond 1 only)
     const tbl = L.table, outOfTable = v >= tbl[tbl.length - 1].max && raw <= top;
-    return { pts, below: raw < 1, above: raw > top, outOfTable, label };
+    const below = L.floor != null ? v < L.floor : raw < 1, rejected = L.minLp != null && v < L.minLp;
+    return { pts, below, rejected, above: raw > top, outOfTable, label };
   }
 
   // ---------- Storage (per-viewer convenience only) ----------
@@ -1529,7 +1541,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       ? `That's ${pctOf(p)}% of your games.${p.champ / p.games < 0.5 ? " Below 50%: no one-trick penalty." : ""}`
       : "Below 50% of your games there is no one-trick penalty.";
     $("peakHint").textContent = few ? "Under 200 games in 2026: your SLOPE starts from this peak." : "At least 200 games in 2026: use your 2026 peak.";
-    $("formulaHint").textContent = `Uses the Division ${L.formula} SLOPE formula and point table. TPE limit ${L.tpe[0]}–${L.tpe[1]} points.`;
+    $("formulaHint").textContent = `Uses the Division ${L.formula} SLOPE formula and point table. TPE limit ${tpeText(L)} points.`;
     const err = validate(p);
     $("calcErr").textContent = err;
     $("result").classList.toggle("stale", !!err);
@@ -1610,10 +1622,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const pct = v => Math.min(100, (v / scaleMax) * 100);
     const inRange = tpe >= lo && tpe <= hi;
     $("tpeBox").innerHTML = `
-      <div><div class="eyebrow">TPE (5 starters)</div><div class="big">${tpe}<small> / ${lo}–${hi}</small></div>
+      <div><div class="eyebrow">TPE (5 starters)</div><div class="big">${tpe}<small> / ${tpeText(L)}</small></div>
         ${starters.length ? `<div class="hint">Average SLOPE ${esc(lpToRank(starters.reduce((t, o) => t + o.r.value, 0) / starters.length))}</div>` : ""}</div>
       <div class="meter">
-        <div class="meter-track" role="img" aria-label="TPE ${tpe} against limit ${lo} to ${hi}">
+        <div class="meter-track" role="img" aria-label="TPE ${tpe} against limit ${tpeText(L)}">
           <div class="meter-band" style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%"></div>
           <div class="meter-mark" style="left:${pct(tpe)}%"></div>
         </div>
@@ -1624,12 +1636,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const checks = [];
     const add = (ok, text) => checks.push(`<li><span class="tag ${ok ? "ok" : "warn"}">${ok ? "OK" : "Check"}</span><span>${text}</span></li>`);
     add(starters.length === 5, `Exactly 5 starters (${starters.length} listed)`);
-    add(inRange, `TPE ${tpe} within ${L.name} soft cap of ${lo}–${hi} (2.3.1)`);
+    add(inRange, `TPE ${tpe} within ${L.name} soft cap of ${tpeText(L)} (2.3.1)`);
     add(ps.length >= 5 && ps.length <= 10, `Roster of 5–10 player slots (${ps.length} used, 2.1.1)`);
     const acad = starters.filter(o => o.p.academy).length;
     add(acad >= 4, `At least 4 of 5 starters are WTL academy members (${acad}, 2.3.3)`);
     const below = ps.filter(o => o.r.pt.below).length;
     add(below <= 1, `At most one player below the point bracket (${below}, 1.2.4)`);
+    const rejected = ps.filter(o => o.r.pt.rejected);
+    if (L.minLp != null) add(!rejected.length, rejected.length ? `Below Master 0 LP, not accepted: ${rejected.map(o => esc(o.p.pname)).join(", ")} (1.2.4.1)` : "Every player is at Master 0 LP or above (1.2.4.1)");
     const above = ps.filter(o => o.r.pt.above);
     add(!above.length, above.length ? `Above the division bracket: ${above.map(o => esc(o.p.pname)).join(", ")}` : "No player above the division bracket");
     const badSubs = subs.filter(s => {
@@ -1740,7 +1754,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const { c, g } = newCanvas(W, H);
     await brandHeader(g, W, "SLOPE team evaluation");
     const avg = starters.length ? starters.reduce((t, o) => t + o.r.value, 0) / starters.length : 0;
-    g.fillStyle = css("--grey"); g.font = `500 20px ${DISP}`; g.fillText(L.name.toUpperCase() + " · TPE LIMIT " + L.tpe[0] + "–" + L.tpe[1], P, 112 + 52);
+    g.fillStyle = css("--grey"); g.font = `500 20px ${DISP}`; g.fillText(L.name.toUpperCase() + " · TPE LIMIT " + tpeText(L).toUpperCase(), P, 112 + 52);
     g.fillStyle = "#fff"; g.font = `700 40px ${DISP}`; g.fillText(("Average " + (starters.length ? lpToRank(avg) : "—")).toUpperCase(), P, 112 + 104);
     g.textAlign = "right"; g.fillStyle = css("--magenta"); g.font = `700 44px ${DISP}`; g.fillText("TPE " + tpe, W - P, 112 + 104); g.textAlign = "left";
     ps.forEach(({ p, r }, i) => {
@@ -1788,7 +1802,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     na2: { id: "1dKNYmI-ajc0hnAEgVu2an2o5Ou0DKx2BP4hiTdlofeg", gid: "1986969386" },
     na3: { id: "1fPaDo9-rhjkt2myIjoxwtCz-c_3VwvEBr3s7QDrbI4Q", gid: "1986969386" },
     eu1: { id: "1MkH4bBLV6RElAQr51MiylvNCK1QR-QwhVPxtiSi6dQA", gid: "1986969386" },
-    eu2: { id: "18zmTA8IUMrQEJ0J5Ztsblu1Vw-KHpAES8dAOmISsBpM", gid: "1986969386" },
   };
   const STARTERS = ["top", "jungle", "mid", "adc", "support"];
   const ROLE_WORDS = new Set([...STARTERS, "role", "top sub", "jgl sub", "jungle sub", "mid sub", "adc sub", "sup sub", "support sub", "sub", "substitute", "substitue", "manager", "coach"]);
@@ -2241,7 +2254,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const checks = [];
     const add = (ok, text) => checks.push(`<li><span class="tag ${ok ? "ok" : "warn"}">${ok ? "OK" : "Check"}</span><span>${text}</span></li>`);
     add(starters.length === 5, `Exactly 5 starters (${starters.length} listed)`);
-    add(inRange, `TPE ${tpe} within ${esc(L.name)} limit of ${lo}–${hi} (2.3.1)`);
+    add(inRange, `TPE ${tpe} within ${esc(L.name)} limit of ${tpeText(L)} (2.3.1)`);
     add(all.length >= 5 && all.length <= 10, `Roster of 5–10 player slots (${all.length} used, 2.1.1)`);
     const bad = subs.filter(s => { const st = starters[STARTERS.indexOf(s.subFor)]; return s.subFor && st && num(s) != null && num(st) != null && num(s) > num(st); });
     if (subs.length) add(!bad.length, bad.length ? `Sub above their starter: ${bad.map(s => esc(s.name)).join(", ")} (2.3.2)` : "Every sub is at or below their starter’s points (2.3.2)");
@@ -2254,9 +2267,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="tdlg-body">
         ${statusBox(t)}
         <div class="tpe">
-          <div><div class="eyebrow">TPE (5 starters)</div><div class="big">${tpe}<small> / ${lo}–${hi}</small></div></div>
+          <div><div class="eyebrow">TPE (5 starters)</div><div class="big">${tpe}<small> / ${tpeText(L)}</small></div></div>
           <div class="meter">
-            <div class="meter-track" role="img" aria-label="TPE ${tpe} against limit ${lo} to ${hi}">
+            <div class="meter-track" role="img" aria-label="TPE ${tpe} against limit ${tpeText(L)}">
               <div class="meter-band" style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%"></div>
               <div class="meter-mark" style="left:${pct(tpe)}%"></div>
             </div>
@@ -2606,7 +2619,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return [sa, sb];
   }
   // Match times: default is the Friday of the week (rule 5.5.4), 8 pm Eastern for NA and 7 pm CET for EU.
-  // Captains can move it inside the week with the bot's /schedule (5.5.4.1); the latest row in the "Schedule" tab wins.
+  // Captains can move it inside the week with the bot's /schedule; the latest row in the "Schedule" tab wins.
   // WTL First Stand 2027 (WTL Championship Circuit 2027 doc): play-in Feb 1 (9-10 sign-ups only), groups Feb 8 / 15 / 22, semis Mar 1, Final + Lower Final Mar 8
   const WEEK_START = { pi: "2027-02-01", g1: "2027-02-08", g2: "2027-02-15", g3: "2027-02-22", semi: "2027-03-01", third: "2027-03-08" };
   const DIV_TZ = key => key.startsWith("eu") ? { tz: "Europe/Paris", hm: "19:00" } : { tz: "America/New_York", hm: "20:00" };
@@ -2735,7 +2748,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
               else if (sa >= need) { stA = "win"; stC = "lose"; }
               else if (sc >= need) { stC = "win"; stA = "lose"; }
             }
-            const whenHtml = stage === "final" ? `<div class="when"><span>Preset time (rule 5.5.5)</span></div>` : matchTime(key, stage, a, c, tlist, weeks);
+            const whenHtml = stage === "final" ? `<div class="when"><span>Preset time</span></div>` : matchTime(key, stage, a, c, tlist, weeks);
             rows += `<div class="mt">${whenHtml}${schedSlot(a0, sa, stA)}<div class="vs">vs</div>${schedSlot(c0, sc, stC)}${matchDraft(list, stage, a, c)}${matchPenalties(key, stage, a, c, plist)}</div>`;
           }
           return `<div class="bkt"><h4>${esc(b.label)}</h4>${b.note ? `<p class="bnote">${esc(b.note)}</p>` : ""}${rows}</div>`;
@@ -4233,7 +4246,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return `<li class="req-item" data-id="${esc(t.id)}">
       <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span><b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}${t.prev ? ` · returning team: ${esc(t.prev)}` : ""}</span></div>
       <div class="apps-roster">${(t.starters || []).map(s => `<span>${esc(s.role)}: <b>${esc(nm(s.fa))}</b> ${conf(s.fa)}</span>`).join("")}${(t.subs || []).map((id, i) => `<span>Sub ${i + 1}: <b>${esc(nm(id))}</b> ${conf(id)}</span>`).join("")}</div>
-      ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? L.tpe.join("–") : "?"})`} · from ${esc(t.email)}</div>` : ""}
+      ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? tpeText(L) : "?"})`} · from ${esc(t.email)}</div>` : ""}
       ${mode === "invite" && t.status === "pending" && mine !== true ? `<div class="req-act"><span>You've been added to this team.</span><button type="button" class="btn small" data-inv="yes">Accept</button><button type="button" class="btn ghost small" data-inv="no">Decline</button></div>` : ""}
       ${mode === "mine" && t.status === "pending" ? `<div class="req-act"><span class="wl-sm">${all ? "Everyone confirmed: waiting for an admin." : "Waiting for players to confirm."}</span><button type="button" class="btn ghost small" data-tw="1">Withdraw</button></div>` : ""}
       ${hits.length ? `<div class="req-meta">${hits.map(blockBadge).join(" ")} This team includes a blacklisted player or captain: deny it.</div>` : ""}
@@ -4858,7 +4871,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         if (t.kind === "disband") return "after this: the team is removed from the division; its players keep their stats";
         const x = teams.find(y => norm(y.name) === norm(t.team)); if (!x) return "team not found on the roster";
         const real = x.starters.filter(p => !p.vacant), L = LEAGUES[t.div];
-        return `after this: ${real.length}/5 starters${5 - real.length ? ` (${5 - real.length} vacant)` : ""} · TPE ${x.total == null ? "unknown" : `${x.total} (limit ${L.tpe.join("–")})`} · ${x.subs.length} sub${x.subs.length === 1 ? "" : "s"}`;
+        return `after this: ${real.length}/5 starters${5 - real.length ? ` (${5 - real.length} vacant)` : ""} · TPE ${x.total == null ? "unknown" : `${x.total} (limit ${tpeText(L)})`} · ${x.subs.length} sub${x.subs.length === 1 ? "" : "s"}`;
       };
       const checks = await Promise.all(T.map(check));
       $("txQueue").innerHTML = T.length ? `<ul class="req-list">${T.map((t, i) => txItem(t, "admin", `<div class="req-meta">From ${esc(t.email)} · ${esc(checks[i])}</div>
