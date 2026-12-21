@@ -2811,12 +2811,35 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const [r, teams] = await Promise.all([standingsOrder(key, out || 0, hold), loadStatTeams(key)]);
     return { ...r, teams };
   }
+  // Archived stat rows carry no role: a starter's role comes from their slot on the archived roster; a sub's from the
+  // starter of their team missing from that game (else their first sub role); an Esub not on the roster, the starter they replaced.
+  function archiveRoles(A) {
+    const R = { top: "Top", jungle: "Jungle", mid: "Mid", adc: "ADC", support: "Support" }, rk = r => (String(r || "").toLowerCase().match(/\b(top|jungle|mid|adc|support)\b/) || [])[1] || "";
+    const keys = n => [norm(n), norm(String(n || "").split("#")[0])].filter(Boolean), teams = new Map();
+    Object.entries(A.rosters || {}).forEach(([div, list]) => (list || []).forEach(t => {
+      const st = new Map(), sb = new Map();
+      (t.starters || []).forEach(p => { const r = rk(p.role); if (r) keys(p.name).forEach(k => st.has(k) || st.set(k, r)); });
+      (t.subs || []).forEach(p => { const r = rk(p.subFor || p.role); if (r) keys(p.name).forEach(k => sb.set(k, [...(sb.get(k) || []), r])); });
+      teams.set(`${div}|${norm(t.name)}`, { st, sb, starters: (t.starters || []).map(p => ({ r: rk(p.role), k: new Set(keys(p.name)) })) });
+    }));
+    const inGame = new Map(); (A.stats || []).forEach(x => { const g = `${x.msg}|${norm(x.team)}`; if (!inGame.has(g)) inGame.set(g, new Set()); [...keys(x.name), ...keys(x.ign)].forEach(k => inGame.get(g).add(k)); });
+    return x => {
+      const t = teams.get(`${x.div}|${norm(x.team)}`); if (!t) return "";
+      const ks = [...keys(x.name), ...keys(x.ign)], s = ks.map(k => t.st.get(k)).find(Boolean); if (s) return R[s];
+      const subs = ks.map(k => t.sb.get(k)).find(Boolean);
+      const here = inGame.get(`${x.msg}|${norm(x.team)}`) || new Set(), miss = t.starters.filter(p => p.r && ![...p.k].some(k => here.has(k))).map(p => p.r);
+      if (!subs) return miss.length === 1 ? R[miss[0]] : ""; // not on the roster (e.g. an Esub): the starter they replaced
+      const c = subs.filter(r => miss.includes(r));
+      return R[c.length === 1 ? c[0] : miss.length === 1 ? miss[0] : subs[0]];
+    };
+  }
   function loadArchive() { // may be called while the page script is still starting: wait a tick before reading the constants above
     if (loadArchive.p) return loadArchive.p;
     return (loadArchive.p = Promise.resolve().then(() => Promise.all(Object.entries(ARCHIVE_FILES).filter(([ev]) => ev !== DATA_EVENT).map(async ([ev, url]) => {
       try {
         const A = await (await fetch(url, { cache: "no-store" })).json(), event = A.event || ev;
-        (A.stats || []).forEach(x => PAST_STATS.push({ ...x, event, champ: !x.champ || x.champ.includes("?") ? "Unknown" : x.champ, win: /^(w|win|victory)/i.test(x.result || ""), shot: "" }));
+        const archRole = archiveRoles(A); // the role each game was played in, from the event's final rosters (stat rows have none)
+        (A.stats || []).forEach(x => PAST_STATS.push({ ...x, role: x.role || archRole(x), event, champ: !x.champ || x.champ.includes("?") ? "Unknown" : x.champ, win: /^(w|win|victory)/i.test(x.result || ""), shot: "" }));
         (A.results || []).forEach(x => PAST_RESULTS.push({ ...x, event }));
         (A.drafts || []).forEach(d => PAST_DRAFTS.push({ ...d, event, p1: splitChamps(d.p1), p2: splitChamps(d.p2), b1: splitChamps(d.b1), b2: splitChamps(d.b2), link: "" }));
         (A.penalties || []).forEach(x => PAST_PENS.push({ ...x, event }));
@@ -3014,6 +3037,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const cand = slots.filter(r => missing.includes(r));
       x.prole = cand.length === 1 ? cand[0] : missing.length === 1 ? missing[0] : slots[0];
     }));
+    // Players not on a current roster: listed under every role they played (e.g. "Top / Mid")
+    players.filter(pl => pl.order >= 1e6).forEach(pl => { const rs = [...new Set(pl.games.map(x => x.prole).filter(Boolean))]; if (rs.length) pl.role = rs.map(r => SUB_LABEL[r]).join(" / "); });
     return players.map(pl => {
       const g = pl.games, K = g.reduce((s, x) => s + x.k, 0), D = g.reduce((s, x) => s + x.d, 0), A = g.reduce((s, x) => s + x.a, 0);
       const TK = g.reduce((s, x) => s + (x.tKills || 0), 0);
