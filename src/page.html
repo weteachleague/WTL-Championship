@@ -1077,7 +1077,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h3>How it reads</h3>
         <p>Only ranked solo/duo games count. Ranks use the apex-tier scale with Master 0 LP as the zero point, so Diamond 4 0 LP is −400 LP, Emerald 4 0 LP is −800 LP, and so on. Apex players who decayed recently use their rank from before the decay.</p>
         <p>Your current rank is the base. It is pulled toward your peak by a weight of <span class="mono">150/z + ¼</span>, so the more games you play, the more the result leans toward your current rank. At 600 games the result sits halfway between peak and current. The peak never fully disappears: the weight never drops below a quarter.</p>
-        <p>The penalty terms account for one-trick players and players off their main role. <span class="mono">q</span> scales from 0 at 50% on one champion to 1 at 100%; below 50% there is no OTP adjustment. The <span class="mono">qb</span> term in Division 1 covers players who are both one-tricks and off-role.</p>
+        <p>The penalty terms account for one-trick players and players off their main role. <span class="mono">q</span> scales from 0 at 50% on one champion to 1 at 100%; below 50% there is no OTP adjustment.</p>
         <p>With fewer than 200 games it is hard to estimate your level, so your SLOPE starts from your highest peak of the last two seasons instead of your current rank. The one-trick and role adjustments still apply.</p>
         <div class="doc-links">
           <a class="btn" href="https://drive.google.com/file/d/1ss4DqESf0VN2vPcBvnPUsJRWD0nqzJhL/view" target="_blank" rel="noopener">Read SLOPE.pdf</a>
@@ -1086,18 +1086,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       </div>
 
       <div class="formula-card">
-        <div class="eyebrow">The formula · Division 1</div>
-        <div class="formula">f = <var>x</var> + (<var>y</var> − <var>x</var>)(<span class="frac"><span>150</span><span><var>z</var></span></span> + <span class="frac"><span>1</span><span>4</span></span>) − 300<var>q</var> − 400<var>b</var> − 300<var>qb</var></div>
+        <div class="eyebrow">The formula · NA Division 1</div>
+        <div class="formula">f = <var>x</var> + (<var>y</var> − <var>x</var>)(<span class="frac"><span>150</span><span><var>z</var></span></span> + <span class="frac"><span>1</span><span>4</span></span>) − 300<var>q</var> − 600<var>b</var></div>
         <div class="formula">q(<var>a</var>) = 2<var>a</var><sup>4(k−1)<var>a</var> + 3 − 2k</sup> − 1, &nbsp; k = ln 0.7 / ln 0.75</div>
-        <div class="formula">if <var>a</var> &lt; 0.50 → <var>q</var> = 0 &nbsp;·&nbsp; if <var>z</var> &lt; 200 → f = <var>y′</var> − 300<var>q</var> − 400<var>b</var> − 300<var>qb</var></div>
+        <div class="formula">if <var>a</var> &lt; 0.50 → <var>q</var> = 0 &nbsp;·&nbsp; if <var>z</var> &lt; 200 → f = <var>y′</var> − 300<var>q</var> − 600<var>b</var></div>
         <div class="eyebrow">Penalty terms by formula</div>
         <div class="tablebox">
           <table class="data pen-table">
-            <thead><tr><th>Formula</th><th class="n">OTP (q)</th><th class="n">Role (b)</th><th class="n">q·b</th></tr></thead>
+            <thead><tr><th>Divisions</th><th class="n">OTP (q)</th><th class="n">Role (b)</th></tr></thead>
             <tbody>
-              <tr><td>Division 1</td><td class="n">−300</td><td class="n">−400</td><td class="n">−300</td></tr>
-              <tr><td>Division 2</td><td class="n">−150</td><td class="n">−200</td><td class="n">—</td></tr>
-              <tr><td>Division 3</td><td class="n">−100</td><td class="n">−100</td><td class="n">—</td></tr>
+              <tr><td>NA Division 1</td><td class="n">−300</td><td class="n">−600</td></tr>
+              <tr><td>NA D2 · NA D3 · EU D1</td><td class="n">−200</td><td class="n">−400</td></tr>
             </tbody>
           </table>
         </div>
@@ -1363,12 +1362,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return 2 * Math.pow(a, 4 * (K - 1) * a + 3 - 2 * K) - 1;
   }
   const ROLE_B = { on: 0, secondary: 0.5, off: 1 };
-  const PEN = { 1: [300, 400, 300], 2: [150, 200, 0], 3: [100, 100, 0] };
+  // [q, b] penalties (SLOPE.pdf, Dec 2026): NA D1 −300q −600b; NA D2, NA D3 and EU D1 −200q −400b. The qb term was removed.
+  const PEN = { 1: [300, 600], 2: [200, 400], 3: [200, 400] };
   function slope(fd, x, y, z, a, role) {
     const q = qOfA(a), b = ROLE_B[role], peakOnly = z < 200, w = peakOnly ? 0 : 150 / z + 0.25;
     const base = peakOnly ? y : x + (y - x) * w;
-    const [pq, pb, pqb] = PEN[fd];
-    return { value: base - pq * q - pb * b - pqb * q * b, peakOnly, q, b, w, base, penQ: pq * q, penB: pb * b, penQB: pqb * q * b };
+    const [pq, pb] = PEN[fd];
+    return { value: base - pq * q - pb * b, peakOnly, q, b, w, base, penQ: pq * q, penB: pb * b };
   }
 
   // ---------- Divisions & point tables (rulebook 1.2 / 2.3.1) ----------
@@ -1535,7 +1535,6 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!r.peakOnly)
       rows.push(["Peak weight (150/z + ¼)", (r.w * 100).toFixed(1) + "%"], ["Blend of current and peak", signed(r.base).replace("+", "")]);
     rows.push([`One-trick penalty (q = ${r.q.toFixed(3)})`, signed(-r.penQ), true], [`Role penalty (b = ${r.b})`, signed(-r.penB), true]);
-    if (L.formula === 1) rows.push(["One-trick and role combined", signed(-r.penQB), true]);
     rows.push(["SLOPE", lpToRank(r.value)], [`Points (Division ${L.formula} table)`, `${r.pt.pts} pts`]);
     return rows;
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Sanity checks for the calculator in index.html (run ./build.sh first).
 // - the page script parses
-// - SLOPE values match the original Colab Python (reference values below)
+// - SLOPE values match SLOPE.pdf (reference values below, computed from its formulas)
 // - point values match WD Maverick's calculator logic (POINT_TABLES copied from his slope_calculator.html)
 // If the creator changes his formula or tables, update REF / CREATOR_TABLES here to his new values.
 const fs = require("fs");
@@ -16,8 +16,9 @@ let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.log("FAIL", msg); } };
 
 // Reference: Diamond 2 45 LP current, Master 180 LP peak, 412 games, 62% main champion (from the Colab Python)
-const REF = { "1 on": -1.3662, "1 secondary": -227.4073, "1 off": -453.4484, "2 on": 24.6749, "2 secondary": -75.3251,
-  "2 off": -175.3251, "3 on": 33.3553, "3 secondary": -16.6447, "3 off": -66.6447 };
+// Penalties from SLOPE.pdf (Dec 2026): formula 1 −300q −600b; formulas 2 and 3 −200q −400b; no qb term.
+const REF = { "1 on": -1.3662, "1 secondary": -301.3662, "1 off": -601.3662, "2 on": 15.9946, "2 secondary": -184.0054,
+  "2 off": -384.0054, "3 on": 15.9946, "3 secondary": -184.0054, "3 off": -384.0054 };
 const x = T.rankToLp("diamond", 2, 45), y = T.rankToLp("master", 4, 180);
 for (const [k, want] of Object.entries(REF)) {
   const [fd, role] = k.split(" ");
