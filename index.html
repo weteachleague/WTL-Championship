@@ -1087,7 +1087,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <p>Your current rank is the base. It is pulled toward your peak by a weight of <span class="mono">150/z + ¼</span>, so the more games you play, the more the result leans toward your current rank. At 600 games the result sits halfway between peak and current. The peak never fully disappears: the weight never drops below a quarter.</p>
         <p>The penalty terms account for one-trick players and players off their main role. <span class="mono">q</span> scales from 0 at 50% on one champion to 1 at 100%; below 50% there is no OTP adjustment.</p>
         <p>With fewer than 200 games it is hard to estimate your level, so your SLOPE starts from your highest peak of the last two seasons instead of your current rank. The one-trick and role adjustments still apply.</p>
-        <p class="note"><b>WTL First Stand 2027</b> (rules 1.2.4.2–1.2.4.4): the current rank <span class="mono">x</span> is your 2026 end-of-season rank and the peak (<span class="mono">y</span>, and <span class="mono">y′</span> under 200 games) is your 2026 peak. Master+ accounts with fewer than 200 games in 2026 aren't considered. Returning players from the WTL Championship 2026 can't be rated lower than their Championship evaluation.</p>
+        <p class="note"><b>WTL First Stand 2027</b> (rules 1.2.4.2–1.2.4.4): the current rank <span class="mono">x</span> is your 2026 end-of-season rank and the peak <span class="mono">y</span> is your 2026 peak. With fewer than 200 games, <span class="mono">y′</span> is still your highest peak since January 2025. Master+ accounts with fewer than 200 games in 2026 aren't considered. Returning players from the WTL Championship 2026 can't be rated lower than their Championship evaluation.</p>
         <div class="doc-links">
           <a class="btn" href="https://drive.google.com/file/d/1ss4DqESf0VN2vPcBvnPUsJRWD0nqzJhL/view" target="_blank" rel="noopener">Read SLOPE.pdf</a>
           <a class="btn ghost" href="#calculator">Use the calculator</a>
@@ -1555,11 +1555,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     syncApex("peakTier", "peakDiv", "peakLp", "peakLpLab");
     const L = LEAGUES[p.league];
     const few = p.games < 200;
-    $("peakLegend").textContent = "Peak rank in 2026"; // WTL First Stand 2027: the peak is always the 2026 peak (rule 1.2.4.4)
+    $("peakLegend").textContent = few ? "Peak rank since January 2025" : "Peak rank in 2026";
     $("champHint").textContent = Number.isFinite(p.champ) && p.games > 0 && p.champ <= p.games
       ? `That's ${pctOf(p)}% of your games.${p.champ / p.games < 0.5 ? " Below 50%: no one-trick penalty." : ""}`
       : "Below 50% of your games there is no one-trick penalty.";
-    $("peakHint").textContent = few ? "Under 200 games in 2026: your SLOPE starts from your 2026 peak (rule 1.2.4.4). Master+ accounts with under 200 games in 2026 aren't considered (1.2.4.2)." : "At least 200 games in 2026: use your 2026 peak.";
+    $("peakHint").textContent = few ? "Under 200 games in 2026: your SLOPE starts from your peak since January 2025. Master+ accounts with under 200 games in 2026 aren't considered (1.2.4.2)." : "At least 200 games in 2026: use your 2026 peak.";
     $("formulaHint").textContent = `Uses the Division ${L.formula} SLOPE formula and point table. TPE limit ${tpeText(L)} points.`;
     const err = validate(p);
     $("calcErr").textContent = err;
