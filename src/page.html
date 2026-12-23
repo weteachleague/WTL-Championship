@@ -2393,11 +2393,30 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }).join("")}</tbody></table></div>`;
     box.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => { const d = document.createElement("div"); d.className = "rteam-mono"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d); }, { once: true }));
   }
+  // The teams of one division at a past event, in the roster shape the Stats code uses: the archived final rosters
+  // (starters, subs, points) when the event was archived, else the players HISTORY lists for it (starters only).
+  function pastEventTeams(ev, key) {
+    const A = ARCHIVE_ROSTERS[ev], p0 = p => ({ ...p, raw: p.name });
+    if (A && A[key]) return A[key].filter(t => t.name).map(t => ({ name: t.name, st: "ok", staff: [], starters: (t.starters || []).map(p0), subs: (t.subs || []).map(p0) }));
+    const E = HISTORY.find(e => e.name === ev), d = E && E.divisions[key]; if (!d) return [];
+    return [d.winner, d.runnerUp, d.third, ...(d.others || [])].filter(t => t && t.players)
+      .map(t => ({ name: t.team, sep: !!t.sep, st: "ok", staff: [], starters: t.players.map(p => ({ role: p.role, name: p.name, raw: p.name })), subs: [] }));
+  }
+  // This team (or one of its old names) at a past event, in whichever division it played: { key, t } or null
+  function findPastTeam(ev, team) {
+    const ns = new Set(teamAliases(team).map(norm)), E = HISTORY.find(e => e.name === ev);
+    for (const key of [...new Set([...Object.keys(ARCHIVE_ROSTERS[ev] || {}), ...Object.keys(E ? E.divisions : {})])]) {
+      const t = pastEventTeams(ev, key).find(x => !x.sep && ns.has(norm(x.name))); if (t) return { key, t };
+    }
+    return null;
+  }
   const strengthCache = {};
-  async function rosterStrength(team, key) {
-    if (!strengthCache[key]) strengthCache[key] = (async () => {
-      const [rows, teams] = await Promise.all([loadStats(), loadStatTeams(key)]);
-      const all = aggregate(rows.filter(x => x.div === key && evOf(x) === DATA_EVENT), teams).map(q => subsetPlayer(q, DATA_EVENT)), byRaw = new Map();
+  // Roster strength: average player rating of a team's starters for one event (the current one unless a past event is given)
+  async function rosterStrength(team, key, ev) {
+    const past = ev && ev !== "all" && ev !== DATA_EVENT, evName = past ? ev : DATA_EVENT, ck = `${key}|${evName}`;
+    if (!strengthCache[ck]) strengthCache[ck] = (async () => {
+      const [rows, teams] = await Promise.all([loadStats(), past ? loadArchive().then(() => pastEventTeams(ev, key)) : loadStatTeams(key)]);
+      const all = aggregate(rows.filter(x => x.div === key && evOf(x) === evName), teams).map(q => subsetPlayer(q, evName)), byRaw = new Map();
       ["top", "jungle", "mid", "adc", "support"].forEach(role => {
         const grp = all.filter(q => new RegExp(`\\b${role}\\b`).test(roleOf(q))).map(q => forRole(q, role));
         rateStats(grp, role); grp.forEach(q => { if (q.rating != null && !String(q.role).toLowerCase().includes("sub")) byRaw.set(norm(q.raw || q.name), q.rating); });
@@ -2405,9 +2424,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const out = teams.filter(t => t.name).map(t => { const r = t.starters.filter(p => !p.vacant).map(p => byRaw.get(norm(p.raw || p.name))).filter(v => v != null);
         return { name: t.name, avg: r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length) : null }; });
       const ranked = out.filter(o => o.avg != null).sort((a, b) => b.avg - a.avg);
-      return new Map(out.map(o => [norm(o.name), { avg: o.avg, rank: ranked.indexOf(o) + 1, of: ranked.length }]));
+      const m = new Map(out.map(o => [norm(o.name), { avg: o.avg, rank: ranked.indexOf(o) + 1, of: ranked.length }])); m.players = byRaw;
+      return m;
     })();
-    try { return (await strengthCache[key]).get(norm(team)) || { avg: null }; } catch { return { avg: null }; }
+    try { const m = await strengthCache[ck], names = past ? teamAliases(team) : [team];
+      const hit = names.map(n => m.get(norm(n))).find(Boolean);
+      return { ...(hit || { avg: null }), players: m.players }; } catch { return { avg: null }; }
   }
   async function fillTeamStats(root, team, key, ev) {
     const el = root.querySelector(".tstats"); if (!el || !team) return;
@@ -2420,7 +2442,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const allGames = everyRes.filter(x => isMe(x.winner) || isMe(x.loser));
     const allRes = everyRes.filter(inEv);
     const games = allRes.filter(x => isMe(x.winner) || isMe(x.loser));
-    const [tr, rs] = await Promise.all([teamRating(team), rosterStrength(team, key)]);
+    // A past event: the roster the team had then (in the division it played), and its roster strength for that event
+    const pastEv = ev !== "all" && ev !== DATA_EVENT;
+    if (pastEv) await loadArchive().catch(() => {});
+    const then = pastEv ? findPastTeam(ev, team) : null;
+    const [tr, rs] = await Promise.all([teamRating(team), then ? rosterStrength(then.t.name, then.key, ev) : pastEv ? { avg: null } : rosterStrength(team, key)]);
+    const numPts = p => p.pts !== "" && p.pts != null && Number.isFinite(+p.pts) ? +p.pts : null;
+    const rosterThen = !pastEv ? "" : !then ? `<p class="hint">Not on a roster in ${esc(ev)}.</p>` : (() => {
+      const st = then.t.starters, hasPts = [...st, ...then.t.subs].some(p => numPts(p) != null), rt = p => (rs.players && rs.players.get(norm(p.raw || p.name)));
+      const tpe = st.reduce((s, p) => s + (numPts(p) || 0), 0);
+      const row = (p, slot) => `<tr><td class="role">${esc(p.subFor ? `${SUB_LABEL[p.subFor]} sub` : p.role)}</td><td class="who">${esc(p.name)}${starsHtml(p.name)}</td><td class="slot">${slot}</td><td class="n">${slot === "Starter" && rt(p) != null ? Math.round(rt(p)) : "—"}</td>${hasPts ? `<td class="n pt">${numPts(p) ?? "—"}<span class="pt-unit"> pts</span></td>` : ""}</tr>`;
+      return `<h4 class="pdlg-h">Roster · ${esc(ev)}${then.key !== key && LEAGUES[then.key] ? ` · ${esc(LEAGUES[then.key].name)}` : ""}${norm(then.t.name) !== norm(team) ? ` · as ${esc(then.t.name)}` : ""}</h4>
+        <div class="tablebox"><table class="data tdlg-table"><thead><tr><th>Role</th><th>Player</th><th class="slot">Slot</th><th class="n" title="Player rating in ${esc(ev)} (starters with games)">Rating</th>${hasPts ? `<th class="n">Pts</th>` : ""}</tr></thead>
+        <tbody>${st.map(p => row(p, "Starter")).join("")}${mergeSubs(then.t.subs).map(p => row(p, "Sub")).join("")}</tbody></table></div>
+        ${hasPts ? `<p class="hint">TPE ${tpe} (5 starters) at ${esc(ev)}.</p>` : ""}`;
+    })();
     const pair = (a, b) => [norm(a), norm(b)].sort().join("|");
     const seen = new Set(), G = [];
     games.forEach(x => { const id = `${evOf(x)}|${x.stage}|${x.game}|${pair(x.winner, x.loser)}`; if (seen.has(id)) return; seen.add(id);
@@ -2435,8 +2471,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       G.push({ ev: evOf(x), stage: x.stage, game: x.game, pairId: pair(x.winner, x.loser), win, opp, picks, oppPicks, bansAgainst, banned, drafted: !!d }); });
     const topTiles = `
         <div class="ptile" title="${esc(tr.tip)}"><div class="eyebrow">Team rating</div><b>${tr.rating == null ? "—" : tr.rating}</b><small>${esc(tr.sub)}</small></div>
-        <div class="ptile" title="Average player rating of the starters (this event), ranked against the other teams of the division"><div class="eyebrow">Roster strength</div><b>${rs.avg == null ? "—" : rs.avg}</b><small>${rs.avg == null ? "no rated starters yet" : `${ordinal(String(rs.rank))} of ${rs.of} in division`}</small></div>`;
-    if (!G.length) { el.innerHTML = `<div class="ptiles">${topTiles}</div><p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
+        <div class="ptile" title="Average player rating of the starters (${esc(pastEv ? ev : "this event")}), ranked against the other teams of the division"><div class="eyebrow">Roster strength</div><b>${rs.avg == null ? "—" : rs.avg}</b><small>${rs.avg == null ? (pastEv ? "no rated starters" : "no rated starters yet") : `${ordinal(String(rs.rank))} of ${rs.of} in division${pastEv ? ` · ${esc(ev)}` : ""}`}</small></div>`;
+    if (!G.length) { el.innerHTML = `${rosterThen}<div class="ptiles">${topTiles}</div><p class="hint">No games for this team${ev === "all" ? "" : " in this event"}.</p>`; return; }
     // fearless: champions out for a game = everything picked in earlier games of the same series
     G.forEach(g => { g.out = new Set(G.filter(h => h.ev === g.ev && h.stage === g.stage && h.pairId === g.pairId && h.game < g.game).flatMap(h => [...h.picks, ...h.oppPicks]).map(ckey)); });
     const wins = G.filter(g => g.win).length, losses = G.length - wins;
@@ -2454,7 +2490,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const picks = [...pickMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availOf(k)), av: availOf(k) })).sort((a, b) => b.prio - a.prio || b.n - a.n || b.w - a.w || a.c.localeCompare(b.c));
     const bans = [...banMap.entries()].map(([k, o]) => ({ ...o, prio: o.n / Math.max(1, availD(k)), av: availD(k) })).sort((a, b) => b.n - a.n || b.prio - a.prio || a.c.localeCompare(b.c));
     const pct = v => `${Math.round(v * 100)}%`;
-    el.innerHTML = `<div class="ptiles">${topTiles}
+    el.innerHTML = `${rosterThen}<div class="ptiles">${topTiles}
         <div class="ptile"><div class="eyebrow">Games</div><b>${wins}–${losses}</b><small>wins–losses</small></div>
         <div class="ptile"><div class="eyebrow">Win rate</div><b>${pct(wins / G.length)}</b><small>${G.length} game${G.length === 1 ? "" : "s"}</small></div>
         <div class="ptile"><div class="eyebrow">Series</div><b>${sw}–${sl}</b><small>won–lost</small></div>
