@@ -102,6 +102,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .rr-lim { color: #A1A1A1; font-weight: 400; display: block; font-size: 12.5px; }
 .rr-table td:nth-child(2) { white-space: nowrap; }
 select.rr-badsel { border-color: #ff4d5e !important; box-shadow: 0 0 0 1px #ff4d5e; }
+.tx-row.rr-badrow { outline: 1.5px solid #ff4d5e; outline-offset: 2px; border-radius: 6px; background: rgba(255,77,94,.07); }
 .req-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .req-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 .rul-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 6px; }
@@ -4304,9 +4305,13 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const poolOfFa = x => { const ev = x && x.ev; if (!ev) return null;
     if (ev.slope != null && ev.slope !== "") return pointsFor("na1", +ev.slope).rejected ? "rejected" : pointsFor("na1", +ev.slope).pool;
     const p = ev.pts == null ? null : +ev.pts; return p == null ? null : p <= 1 ? "below" : p <= 4 ? "low" : p <= 7 ? "high" : p <= 11 ? "gm" : "chal"; };
-  function rosterChecklist(div, F, pool) {
-    const L = LEAGUES[div], pools = !!L.pools, max = L.tpe[1], byId = new Map(pool.map(x => [x.id, x]));
-    const st = ROLES5.map(r => ({ slot: r, x: byId.get(F.picks[r]) })).filter(o => o.x), sb = [1, 2, 3, 4, 5].map(i => ({ slot: "sub" + i, x: byId.get(F.picks["sub" + i]) })).filter(o => o.x);
+  function rosterChecklist(div, F, pool) { // team application: the players picked in the form
+    const byId = new Map(pool.map(x => [x.id, x]));
+    return rosterChecklistOf(div, ROLES5.map(r => ({ slot: r, x: byId.get(F.picks[r]) })).filter(o => o.x), [1, 2, 3, 4, 5].map(i => ({ slot: "sub" + i, x: byId.get(F.picks["sub" + i]) })).filter(o => o.x), true);
+  }
+  // st / sb: [{ slot, x }] with x a free-agent-like record { riot, discord, ev: { slope, pts }, wtl }; application: the form's picks
+  function rosterChecklistOf(div, st, sb, application) {
+    const L = LEAGUES[div], pools = !!L.pools, max = L.tpe[1];
     const pts = o => o.x.ev && o.x.ev.pts != null && o.x.ev.pts !== "" ? +o.x.ev.pts : null, tpe = st.reduce((t, o) => t + (pts(o) || 0), 0);
     const names = list => list.map(o => esc(o.x.riot || o.x.discord)).join(", "), bad = new Set();
     const item = (state, h, t, ref, culprits) => { if (state === "bad") (culprits || []).forEach(o => bad.add(o.slot));
@@ -4317,12 +4322,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const maxSt = st.length ? Math.max(...st.map(o => pts(o) || 0)) : null, badSubs = maxSt == null ? [] : sb.filter(o => (pts(o) || 0) > maxSt);
     const belowMax = 1, belowOk = below.length <= belowMax;
     const items = [
-      item(st.length === 5 ? "ok" : "todo", "5 starters", `${st.length} of 5 picked${st.length < 5 ? ": empty roles can be filled later with transactions" : ""}. ${st.length + sb.length} of 10 player slots used.`, "2.1.1"),
+      item(st.length === 5 ? "ok" : "todo", "5 starters", `${st.length} of 5 ${application ? "picked" : "filled"}${st.length < 5 ? (application ? ": empty roles can be filled later with transactions" : ": sign a free agent for each vacant role") : ""}. ${st.length + sb.length} of 10 player slots used.`, "2.1.1"),
       item(tpe > max ? "bad" : st.length ? "ok" : "todo", `TPE ${max} points max`, `Starters' total: <b>${tpe}</b> of ${max}${tpe > max ? ` (${tpe - max} over)` : ` (${max - tpe} left)`}.`, "2.3.1"),
       item(nonMem.length > 1 ? "bad" : st.length ? "ok" : "todo", "4 of 5 starters in the WTL academies", nonMem.length ? `Non-members: ${names(nonMem)}${nonMem.length > 1 ? " (only 1 allowed)" : ""}.` : "Every game needs at least 4 members, subs included.", "2.3.3", nonMem),
       item(!belowOk ? "bad" : st.length + sb.length ? "ok" : "todo", "Up to 1 below bracket player", below.length ? `${names(below)} ${below.length > 1 ? "are" : "is"} below the bracket (1 point each)${!belowOk ? ` (only ${belowMax} allowed)` : ""}.` : "None so far.", "1.2.4", below),
       item(badSubs.length ? "bad" : sb.length ? "ok" : "todo", "Subs at or below a starter", badSubs.length ? `${names(badSubs)} rated above every starter.` : "Each sub is evaluated on their main role and can sub where that rating is at or below the starter's.", "2.2.4 · 2.3.2", badSubs),
-      item("ok", "One team per player", "Only free agents who aren't on another team can be picked.", "3.4.2"),
+      item("ok", "One team per player", `Only free agents who aren't on another team can be ${application ? "picked" : "signed"}.`, "3.4.2"),
       ...(pools ? [
         item(rej.length ? "bad" : st.length + sb.length ? "ok" : "todo", "Master 0 LP minimum", rej.length ? `${names(rej)} below Master 0 LP: not accepted.` : "No player below a Master 0 LP SLOPE. At most 1 WTL coach per roster.", "1.2.4.1", rej),
         item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Everest: up to 1, no Summit or Climbers", chal.length ? (chal.length > 1 ? `${chal.length} Everest players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Everest) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Everest): the other starters must be Base Camp or Below Bracket (up to 1).`) : "No Everest player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
@@ -4334,7 +4339,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (pools) {
       const n = 5 - st.length, budget = max - tpe, used = k => [...st, ...sb].filter(o => poolOfFa(o.x) === k).length;
       let left;
-      if (!n) left = `All 5 starters picked · ${budget >= 0 ? `${budget} point${budget === 1 ? "" : "s"} under` : `${-budget} point${budget === -1 ? "" : "s"} over`} the TPE limit.`;
+      if (!n) left = `All 5 starters ${application ? "picked" : "filled"} · ${budget >= 0 ? `${budget} point${budget === 1 ? "" : "s"} under` : `${-budget} point${budget === -1 ? "" : "s"} over`} the TPE limit.`;
       else {
         const opts = chal.length ? ["Base Camp"] : gm.length ? [`up to ${Math.max(0, 2 - high.length)} Climbers`, "Base Camp"] : high.length ? [`up to ${Math.max(0, 3 - high.length)} Climbers`, "up to 1 Summit", "Base Camp"] : ["up to 1 Everest", "up to 1 Summit", "up to 3 Climbers", "Base Camp"];
         const bl = 1 - below.length, belowTxt = bl > 0 ? `, or up to ${bl} Below Bracket` : "";
@@ -4345,7 +4350,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           return `<tr><td><b>${p.name}</b>${p.limit ? `<span class="rr-lim">(${p.limit})</span>` : ""}</td><td>${tier} ${a[1]}–${z[2]} LP</td><td class="n">${a[3] === z[3] ? a[3] : `${a[3]}–${z[3]}`}</td><td class="n">${used(p.key) || "—"}</td></tr>`; }).join("")}</tbody></table></div>`;
     }
     rosterChecklist.bad = bad;
-    return `<div class="panel rr-panel"><h3>Roster checklist · ${esc(L.name)}</h3><ul class="rr-list">${items.join("")}</ul>${table}
+    return `<div class="panel rr-panel"><h3>Roster checklist · ${esc(L.name)}</h3>${application ? "" : `<p class="hint">Your roster as it is now, plus any free agent chosen in a Sign box (not sent yet). Admins review every transaction and can make exceptions.</p>`}<ul class="rr-list">${items.join("")}</ul>${table}
       <p class="hint">Full rules: <a href="#r2">Rulebook 2.0 Divisions</a> and <a href="#r1-3">1.2 Point Brackets</a>. Check your team in the <a href="#calculator">SLOPE Calculator</a>.</p></div>`;
   }
   async function drawTeamApp(body, pub) {
@@ -5055,18 +5060,34 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const pool = pub.fa.filter(x => x.div === link.div && !x.team), dis = open ? "" : " disabled";
     const faOpts = `<option value="">Choose a free agent</option>${pool.map(x => `<option value="${esc(x.id)}">${esc(faLabel(x))}</option>`).join("")}`;
     const starters = ROLES5.map((r, i) => t.starters.find(p => normRole(p.role) === normRole(r)) || vacantP(r, i));
-    const row = (p, i, isSub) => `<li class="tx-row" data-raw="${esc(p.raw)}" data-role="${esc(p.role)}"><span class="role">${esc(isSub ? `Sub ${i + 1}` : p.role)}</span>
+    const row = (p, i, isSub) => `<li class="tx-row" data-raw="${esc(p.raw)}" data-role="${esc(p.role)}"${p.vacant ? ' data-vacant="1"' : ""}${isSub ? ' data-sub="1"' : ""}><span class="role">${esc(isSub ? `Sub ${i + 1}` : p.role)}</span>
         <span class="who">${p.vacant ? `<span class="tag">Vacant</span>` : `${esc(p.name)}<span class="tag">${esc(p.tag)}</span>`}${p.pts ? ` <span class="wl-sm">${esc(p.pts)} pts</span>` : ""}</span>
         <span class="tx-acts">${p.vacant ? `<select data-addfa>${faOpts}</select><button type="button" class="btn small" data-tx="add"${dis}>Sign</button>`
           : isSub ? `<select data-prole>${ROLES5.map(r => `<option>${r}</option>`).join("")}</select><button type="button" class="btn small" data-tx="promote"${dis}>Promote</button><button type="button" class="btn ghost small" data-tx="remove"${dis}>Remove</button>`
           : `<button type="button" class="btn ghost small" data-tx="toSub"${dis}>Move to subs</button><button type="button" class="btn ghost small" data-tx="remove"${dis}>Remove</button>`}</span></li>`;
-    body.innerHTML = `<div class="req-grid"><div class="panel"><h3>${esc(t.name)}</h3><p class="hint" style="margin:0">${esc(LEAGUES[link.div].name)} · captain ${esc(t.captain || "?")}${open ? "" : " · transfers are closed"}</p>
+    body.innerHTML = `<div class="ta-grid"><div class="panel"><h3>${esc(t.name)}</h3><p class="hint" style="margin:0">${esc(LEAGUES[link.div].name)} · captain ${esc(t.captain || "?")}${open ? "" : " · transfers are closed"}</p>
         <h4 class="pdlg-h">Starters</h4><ul class="tx-list">${starters.map((p, i) => row(p, i, false)).join("")}</ul>
         <h4 class="pdlg-h">Subs</h4><ul class="tx-list">${t.subs.filter(p => !p.vacant).map((p, i) => row(p, i, true)).join("") || `<li class="wl-sm">No subs.</li>`}</ul>
         <div class="tx-add"><select id="txAddSub">${faOpts}</select><button type="button" class="btn small" id="txAddSubBtn"${dis}>Sign as sub</button></div>
         <h4 class="pdlg-h">Captain handover</h4><div class="tx-add"><input type="text" id="txCap" maxlength="40" placeholder="New captain's Discord username"><button type="button" class="btn ghost small" id="txCapBtn"${dis}>Hand over</button></div>
         <h4 class="pdlg-h">Disband the team</h4><div class="tx-add"><span class="wl-sm">Removes ${esc(t.name)} from the division. Players keep their stats and titles.</span><button type="button" class="btn ghost small tx-danger" id="txDisband"${dis}>Disband team</button></div>
-        <p class="req-msg" id="txMsg" aria-live="polite"></p>${pool.length ? "" : `<p class="hint">No free agents in this division right now.</p>`}</div>${mineHtml}</div>`;
+        <p class="req-msg" id="txMsg" aria-live="polite"></p>${pool.length ? "" : `<p class="hint">No free agents in this division right now.</p>`}</div><div id="txCheck"></div></div>
+      <div class="ta-mine">${mineHtml}</div>`;
+    // Roster checklist: the team's current players (free agent profile when linked) plus any free agent chosen in a Sign box
+    const asFa = p => (p.fa && pub.faById.get(p.fa)) || { riot: p.raw, ev: { pts: p.pts === "" || p.pts == null ? null : +p.pts } };
+    const drawCheck = () => {
+      const st = [], sb = [];
+      body.querySelectorAll(".tx-row").forEach((li, i) => {
+        const p = li.dataset.vacant ? null : [...starters, ...t.subs].find(q => !q.vacant && q.raw === li.dataset.raw), sel = li.querySelector("[data-addfa]");
+        const x = p ? asFa(p) : sel && sel.value ? pub.faById.get(sel.value) : null; if (!x) return;
+        (li.dataset.sub ? sb : st).push({ slot: "r" + i, x });
+      });
+      const ns = $("txAddSub").value && pub.faById.get($("txAddSub").value); if (ns) sb.push({ slot: "new", x: ns });
+      $("txCheck").innerHTML = rosterChecklistOf(link.div, st, sb, false);
+      body.querySelectorAll(".tx-row").forEach((li, i) => li.classList.toggle("rr-badrow", rosterChecklist.bad.has("r" + i)));
+      $("txAddSub").classList.toggle("rr-badsel", rosterChecklist.bad.has("new"));
+    };
+    body.querySelectorAll("[data-addfa]").forEach(s => s.addEventListener("change", drawCheck)); $("txAddSub").addEventListener("change", drawCheck); drawCheck();
     const msg = $("txMsg"), base = { div: link.div, team: t.name };
     body.querySelectorAll("[data-tx]").forEach(b => b.addEventListener("click", async () => {
       const li = b.closest(".tx-row"), kind = b.dataset.tx;
