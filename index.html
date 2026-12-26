@@ -115,6 +115,14 @@ select.rr-badsel { border-color: #ff4d5e !important; box-shadow: 0 0 0 1px #ff4d
 .tx-row.rr-badrow { outline: 1.5px solid #ff4d5e; outline-offset: 2px; border-radius: 6px; background: rgba(255,77,94,.07); }
 .req-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .req-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.adm-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: var(--magenta); color: #010F19; font-size: 12px; font-weight: 700; }
+.adm-sum { margin-bottom: 24px; }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-chip { font: inherit; font-size: 14px; color: #A1A1A1; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.adm-chip b { color: #D5D5D5; margin-right: 4px; }
+.adm-chip.on { color: #fff; border-color: var(--magenta); } .adm-chip.on b { color: var(--magenta); }
+.adm-sec + .adm-sec { margin-top: 24px; }
+.adm-sec { scroll-margin-top: 80px; }
 .rul-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 6px; }
 input[type="date"] { color-scheme: dark; }
 .rul-form .lab { margin-bottom: 10px; }
@@ -1332,19 +1340,25 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <button type="button" class="seg" data-sub="req-apps" aria-pressed="false">Applications</button>
       <button type="button" class="seg" data-sub="req-tx" aria-pressed="false">Transactions</button>
       <button type="button" class="seg" data-sub="req-link" aria-pressed="false">Link Google account</button>
+      <button type="button" class="seg" data-sub="req-adm" aria-pressed="false" id="admSubBtn" hidden>Requests <span class="adm-count" id="admCount" hidden></span></button>
       <button type="button" class="seg" data-sub="req-reg" aria-pressed="false" id="regSubBtn" hidden>Registered players</button>
       <button type="button" class="seg" data-sub="req-rul" aria-pressed="false" id="rulSubBtn" hidden>Rulings log</button>
     </div>
     <div class="subpanel" id="req-ign">
       <div id="reqBox"></div>
-      <div id="reqAdmin"></div>
+    </div>
+    <div class="subpanel" id="req-adm" hidden>
+      <div id="admSummary"></div>
+      <div id="appsAdmin" class="adm-sec"></div>
+      <div id="reqAdmin" class="adm-sec"></div>
+      <div id="linkAdmin" class="adm-sec"></div>
+      <div id="txAdmin" class="adm-sec"></div>
     </div>
     <div class="subpanel" id="req-tx" hidden>
       <div id="txBox"></div>
     </div>
     <div class="subpanel" id="req-link" hidden>
       <div id="linkBox"></div>
-      <div id="linkAdmin"></div>
     </div>
     <div class="subpanel" id="req-reg" hidden>
       <div id="regBox"></div>
@@ -3996,11 +4010,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       reqInit = true; auth.textContent = "Loading sign-in…";
       try {
         const f = await firebase();
-        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; store.set("wtl-admin", isReqAdmin(u) ? "1" : "0"); drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); drawRulings(); });
+        f.auth.onAuthStateChanged(f.a, u => { reqUser = u; store.set("wtl-admin", isReqAdmin(u) ? "1" : "0"); drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); drawRulings(); drawAdmSummary(); });
       } catch { auth.textContent = "Sign-in couldn't load. Check your connection and reload the page."; }
       return;
     }
-    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); drawRulings();
+    drawReqAuth(); drawReqForm(); drawMyRequests(); drawReqAdmin(); drawApps(); drawLink(); drawTx(); drawReg(); drawRulings(); drawAdmSummary();
   }
   function drawReqAuth() {
     const auth = $("reqAuth");
@@ -4093,6 +4107,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   async function drawReqAdmin() {
     const el = $("reqAdmin");
+    if (isReqAdmin(reqUser)) { clearTimeout(drawAdmSummary.t); drawAdmSummary.t = setTimeout(drawAdmSummary, 300); } // refresh the Requests counts
     if (!isReqAdmin(reqUser)) { el.innerHTML = ""; return; }
     el.innerHTML = `<div class="panel"><h3>Admin · requests to review</h3><div id="reqQueue"><p class="hint">Loading…</p></div></div>`;
     try {
@@ -4201,7 +4216,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (!admin && !(appsSub === "team" ? pub.teamOpen : pub.open)) appsSub = pub.open ? "player" : "team";
     box.innerHTML = `${admin ? `<div class="apps-admin-bar"><span>Player applications are <b>${pub.open ? "open" : "closed"}</b> · team applications are <b>${pub.teamOpen ? "open" : "closed"}</b>${pub.open && pub.teamOpen ? "" : " (you see every form because you're the admin)"}.</span><button type="button" class="btn ghost small" id="appsToggle">${pub.open ? "Close player applications" : "Open player applications"}</button><button type="button" class="btn ghost small" id="appsToggleT">${pub.teamOpen ? "Close team applications" : "Open team applications"}</button></div>` : ""}
       <div class="seg-row roles" id="appsSubs" aria-label="Application type">${admin || pub.teamOpen ? `<button type="button" class="seg" data-as="team" aria-pressed="${appsSub === "team"}">Team</button>` : ""}${admin || pub.open ? `<button type="button" class="seg" data-as="player" aria-pressed="${appsSub === "player"}">Player</button>` : ""}</div>
-      <div id="appsBody"></div>${admin ? `<div id="appsAdmin"></div>` : ""}`;
+      <div id="appsBody"></div>${admin ? `<p class="hint adm-moved">Admin: applications to review are in <a href="#req-adm" data-adm-go>Requests</a>.</p>` : ""}`;
     $("appsSubs").addEventListener("click", e => { const b = e.target.closest("[data-as]"); if (!b) return; appsSub = b.dataset.as; store.set("wtl-apps-sub", appsSub); drawApps(); });
     if (admin) $("appsToggle").addEventListener("click", async () => {
       const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "apps"), { open: !pub.open, updatedAt: new Date().toISOString() }, { merge: true });
@@ -4467,6 +4482,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   async function drawAppsAdmin(pub) {
     const el = $("appsAdmin"); if (!el) return;
+    if (isReqAdmin(reqUser)) { clearTimeout(drawAdmSummary.t); drawAdmSummary.t = setTimeout(drawAdmSummary, 300); } // refresh the Requests counts
     el.innerHTML = `<div class="panel"><h3>Admin · applications</h3><div id="appsQueue"><p class="hint">Loading…</p></div></div>`;
     try {
       const f = await firebase();
@@ -4685,6 +4701,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const box = $("linkBox"); if (!box) return;
     if (!reqUser) { box.innerHTML = `<p class="hint">Players who apply on the website are linked automatically: the Google account they apply with is their profile. This form is only for players on a roster sheet who didn't apply here. Sign in with Google (above) with the account you want to link.</p>`; if (isReqAdmin(reqUser)) drawLinkAdmin(); return; }
     if (await amBlocked()) { box.innerHTML = BLOCK_MSG; return; }
+    if (box.id === "linkBox" && isReqAdmin(reqUser)) drawLinkAdmin();
     const f = await firebase(), ref = f.fs.doc(f.db, "links", reqUser.uid);
     let mine = null; try { const s = await f.fs.getDoc(ref); mine = s.exists() ? s.data() : null; } catch {}
     await loadPublic().catch(() => {});
@@ -4736,10 +4753,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         msg.className = "req-msg ok"; msg.textContent = "Link request sent. An admin will confirm it."; setTimeout(drawLink, 600);
       } catch { msg.className = "req-msg bad"; msg.textContent = "The request couldn't be sent. Try again in a moment."; $("lkSend").disabled = false; }
     });
-    if (isReqAdmin(reqUser)) drawLinkAdmin();
   }
   async function drawLinkAdmin() {
     let el = $("linkAdmin"); if (!el) return;
+    if (isReqAdmin(reqUser)) { clearTimeout(drawAdmSummary.t); drawAdmSummary.t = setTimeout(drawAdmSummary, 300); } // refresh the Requests counts
     el.innerHTML = `<div class="panel"><h3>Admin · Google account links</h3><div id="linkQueue"><p class="hint">Loading…</p></div></div>`;
     try {
       const f = await firebase(), snap = await f.fs.getDocs(f.fs.collection(f.db, "links"));
@@ -4768,6 +4785,26 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Player Portal → Registered players (admins only): every Google account link (links/{uid}) with its captain marker
   // (moves/cap-{uid}). Remove one link, take away a captain flag, or remove them all (start of a new event: players link again).
   let regQ = "", regSt = "all", regData = null;
+  // ---------- Requests (admins only): everything waiting for an admin, in one place ----------
+  // The four admin queues (applications + blacklist, name/account requests, Google account links, transactions) draw into
+  // #appsAdmin, #reqAdmin, #linkAdmin and #txAdmin, which live in this sub-tab. The summary on top counts what's waiting.
+  async function drawAdmSummary() {
+    const btn = $("admSubBtn"), box = $("admSummary"), cnt = $("admCount"); if (!btn || !box) return;
+    const admin = isReqAdmin(reqUser); btn.hidden = !admin;
+    if (!admin) { box.innerHTML = ""; cnt.hidden = true; if (!$("req-adm").hidden) showSub("req-ign"); return; }
+    try {
+      const f = await firebase(), q = (c, ...w) => f.fs.getDocs(w.length ? f.fs.query(f.fs.collection(f.db, c), ...w) : f.fs.collection(f.db, c));
+      const [pa, ta, rq, lk, tx] = await Promise.all([q("playerApps", f.fs.where("status", "==", "pending")), q("teamApps", f.fs.where("status", "==", "pending")),
+        q("requests", f.fs.where("status", "==", "pending")), q("links", f.fs.where("status", "==", "pending")), q("transactions", f.fs.where("status", "in", ["pending", "awaiting"]))]);
+      const items = [["appsAdmin", "Player applications", pa.size], ["appsAdmin", "Team applications", ta.size], ["reqAdmin", "Name / account requests", rq.size], ["linkAdmin", "Google account links", lk.size], ["txAdmin", "Transactions", tx.size]];
+      const total = items.reduce((t, i) => t + i[2], 0);
+      cnt.hidden = !total; cnt.textContent = total;
+      box.innerHTML = `<div class="panel adm-sum"><h3>Waiting for an admin · ${total}</h3><div class="adm-chips">${items.map(([id, label, n]) => `<button type="button" class="adm-chip${n ? " on" : ""}" data-adm-to="${id}"><b>${n}</b> ${label}</button>`).join("")}</div>
+        <p class="hint">Approve or deny each one below. Transactions also wait for the free agent to accept a signing.</p></div>`;
+      box.querySelectorAll("[data-adm-to]").forEach(b => b.addEventListener("click", () => { const el = $(b.dataset.admTo); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    } catch (e) { box.innerHTML = `<div class="panel adm-sum"><h3>Requests</h3><p class="req-msg bad">The counts couldn't load (${esc((e && e.code) || "error")}). The queues below may still work.</p></div>`; }
+  }
+  document.addEventListener("click", e => { const a = e.target.closest("[data-adm-go]"); if (!a) return; e.preventDefault(); showSub("req-adm"); try { history.replaceState(null, "", "#req-adm"); } catch {} window.scrollTo({ top: 0 }); });
   // ---------- Rulings log (admins only): rulings/{id} in Firestore, private (admin read/write) ----------
   // Each ruling: date (YYYY-MM-DD), div (league key or "all"), team, ruling, notes, by (admin email), addedAt
   let rulDiv = "", rulQ = "";
@@ -5012,7 +5049,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <label class="lab tx-dl">Deadline<input type="datetime-local" id="txDl" value="${dl ? new Date(dl.getTime() - dl.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ""}"></label><button type="button" class="btn ghost small" id="txDlSave">Save deadline</button></div>`
         : `<p class="hint">${open ? `Transfers are open${dl ? ` until ${esc(dl.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}` : ""}.` : "Transfers are closed."}</p>`}
       <div class="seg-row roles" id="txSubs" aria-label="Transactions"><button type="button" class="seg" data-ts="members" aria-pressed="${txSub === "members"}">Members</button><button type="button" class="seg" data-ts="captains" aria-pressed="${txSub === "captains"}">Captains</button></div>
-      <div id="txBody"></div>${admin ? `<div id="txAdmin"></div>` : ""}`;
+      <div id="txBody"></div>${admin ? `<p class="hint adm-moved">Admin: transactions to review are in <a href="#req-adm" data-adm-go>Requests</a>.</p>` : ""}`;
     $("txSubs").addEventListener("click", e => { const b = e.target.closest("[data-ts]"); if (!b) return; txSub = b.dataset.ts; store.set("wtl-tx-sub", txSub); drawTx(); });
     if (admin) {
       const save = async data => { const f = await firebase(); await f.fs.setDoc(f.fs.doc(f.db, "settings", "transfers"), data, { merge: true }); loadPublic(true); drawTx(); };
@@ -5149,6 +5186,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   async function drawTxAdmin(pub) {
     const el = $("txAdmin"); if (!el) return;
+    if (isReqAdmin(reqUser)) { clearTimeout(drawAdmSummary.t); drawAdmSummary.t = setTimeout(drawAdmSummary, 300); } // refresh the Requests counts
     el.innerHTML = `<div class="panel"><h3>Admin · transactions</h3><div id="txQueue"><p class="hint">Loading…</p></div></div>`;
     try {
       const f = await firebase(), snap = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, "transactions"), f.fs.where("status", "in", ["pending", "awaiting"])));
