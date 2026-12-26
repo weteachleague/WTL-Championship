@@ -90,6 +90,12 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .ta-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 980px) { .ta-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ta-mine { margin-top: 24px; }
+.ta-logo > span { display: block; margin-bottom: 6px; }
+.ta-logo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ta-logo-row img { width: 56px; height: 56px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.ta-logo-row label.btn { cursor: pointer; }
+.ta-logo-row input:focus-visible + * , .ta-logo-row label.btn:focus-within { outline: 2px solid var(--magenta); }
+.ta-logo-sm { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; vertical-align: middle; }
 .rr-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .rr-card { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1.5px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.03); }
 .rr-card h5 { margin: 0 0 3px; font: 600 13px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
@@ -1884,6 +1890,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // ---------- Roster ----------
   // One Google Sheet tab per division (must be shared "Anyone with the link can view").
   // Logos: put a file at assets/logos/<team-name-slug>.png (e.g. "Wire Dolves" -> wire-dolves.png); otherwise initials are shown.
+  // A logo uploaded with a team application (teams/{id}.logo, a small data URL) wins over the file: logoSrc(name).
+  const TEAM_LOGO = new Map();
+  const logoSrc = name => TEAM_LOGO.get(norm(name)) || `assets/logos/${slugify(name)}.png`;
   const ROSTER_SHEETS = {
     na1: { id: "1VPBhyHO9gfJoDSdn0Auwagev2X0EbTnxkpbKAA_RQUY", gid: "1986969386" },
     na2: { id: "1dKNYmI-ajc0hnAEgVu2an2o5Ou0DKx2BP4hiTdlofeg", gid: "1986969386" },
@@ -2180,7 +2189,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const group = (label, ps) => ps.length ? `<div class="rteam-group">${label}</div><ul class="rteam-list">${ps.map(li).join("")}</ul>` : "";
     return `<article class="rteam-card${t.st ? ` st-${t.st}` : ""}"${t.fsId ? ` data-fsid="${esc(t.fsId)}" data-confirmed="${t.confirmed ? 1 : 0}"` : ""}>
       <button type="button" class="rteam-head" data-team="${ti}" aria-haspopup="dialog">
-        ${t.name ? `<img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">` : `<div class="rteam-mono" aria-hidden="true">?</div>`}
+        ${t.name ? `<img class="rteam-logo" src="${logoSrc(t.name)}" alt="" data-initials="${esc(initials)}">` : `<div class="rteam-mono" aria-hidden="true">?</div>`}
         <div class="rteam-title"><h3>${esc(t.name || "Unnamed team")}${cupsHtml(t.name)}</h3><div class="rteam-pts">${t.total != null ? `Team TPE <b>${t.total}</b> pts · ` : ""}<span class="rteam-more">View details</span></div></div>
       </button>
       ${rosterFull ? "" : statusBox(t)}
@@ -2347,7 +2356,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (subs.length) add(!bad.length, bad.length ? `Sub above their starter: ${bad.map(s => esc(s.name)).join(", ")} (2.3.2)` : "Every sub is at or below their starter’s points (2.3.2)");
     return `
       <header class="tdlg-head">
-        ${t.name ? `<img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">` : `<div class="rteam-mono" aria-hidden="true">?</div>`}
+        ${t.name ? `<img class="rteam-logo" src="${logoSrc(t.name)}" alt="" data-initials="${esc(initials)}">` : `<div class="rteam-mono" aria-hidden="true">?</div>`}
         <div><div class="eyebrow">${esc(L.name)}</div><h3 id="tdlgTitle">${esc(t.name || "Unnamed team")}${cupsHtml(t.name)}</h3>${t.captain ? `<p class="tdlg-cap"><span>Captain</span> <b>${esc(t.captain)}</b> <span class="tdlg-cap-d">on Discord</span></p>` : ""}</div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
@@ -2461,7 +2470,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
       const bestF = t.finishes.slice().sort((a, b) => a.place - b.place)[0];
       return `<tr title="${esc(t.tip)}"><td class="n"><b>${t.rating == null ? "–" : rank}</b></td>
-        <td><button type="button" class="pwr-team" data-pid="${esc(t.id)}" aria-haspopup="dialog" title="Open the team card"><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}"><span class="pwr-tn">${esc(t.name)}</span>${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></button></td>
+        <td><button type="button" class="pwr-team" data-pid="${esc(t.id)}" aria-haspopup="dialog" title="Open the team card"><span class="fs-team"><img class="rteam-logo" src="${logoSrc(t.logo === "none" ? "-none-" : t.logo)}" alt="" data-initials="${esc(ini)}"><span class="pwr-tn">${esc(t.name)}</span>${t.id.endsWith("|sep") ? "" : cupsHtml(t.name, 1)}</span></button></td>
         <td class="n"><b class="pwr-r">${t.rating == null ? "—" : t.rating}</b></td>
         <td class="n">${t.evs}</td><td class="n">${t.fin == null ? "—" : Math.round(t.fin * 100)}</td>
         <td class="n">${t.w + t.l ? `${t.w}–${t.l}` : "—"}</td><td class="n">${t.wr == null ? "—" : `${Math.round(t.wr * 100)}%`}</td>
@@ -2602,7 +2611,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const L = LEAGUES[key] || { name: "" }, ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase(), sep = t.id.endsWith("|sep");
     return `
       <header class="tdlg-head">
-        <img class="rteam-logo" src="assets/logos/${slugify(t.logo === "none" ? "-none-" : t.logo)}.png" alt="" data-initials="${esc(ini)}">
+        <img class="rteam-logo" src="${logoSrc(t.logo === "none" ? "-none-" : t.logo)}" alt="" data-initials="${esc(ini)}">
         <div><div class="eyebrow">${esc(L.name)}</div><h3 id="tdlgTitle">${esc(t.name)}${sep ? "" : cupsHtml(t.name)}</h3></div>
         <button type="button" class="tdlg-x" data-close aria-label="Close">×</button>
       </header>
@@ -2828,7 +2837,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     if (!name) return `<div class="slot tbd"><span class="tbd-mark" aria-hidden="true">?</span><span class="t">TBD</span></div>`;
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    return `<div class="slot${state ? " " + state : ""}"><img class="rteam-logo" src="assets/logos/${slugify(name)}.png" alt="" data-initials="${esc(initials)}"><span class="t">${esc(name)}</span>${cupsHtml(name)}${score != null ? `<span class="sc" aria-label="${score} games won">${score}</span>` : ""}</div>`;
+    return `<div class="slot${state ? " " + state : ""}"><img class="rteam-logo" src="${logoSrc(name)}" alt="" data-initials="${esc(initials)}"><span class="t">${esc(name)}</span>${cupsHtml(name)}${score != null ? `<span class="sc" aria-label="${score} games won">${score}</span>` : ""}</div>`;
   }
   // Event filter: the current event (live from the Results sheet) and every archived event (data/*.json). Events without
   // a saved schedule (WTL Fall Cup 2026) aren't listed.
@@ -3788,7 +3797,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         const cls = [started && t.seed <= 4 ? "q" : "", started && i === 3 && n > 4 ? "cut" : ""].filter(Boolean).join(" ");
         return `<tr${cls ? ` class="${cls}"` : ""}>
           <td class="n seed">${started ? t.seed : "–"}</td>
-          <td class="tm"><div class="tmw"><img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}"><span class="tmn">${esc(t.name)}${cupsHtml(t.name)}${started && t.tied && t.seed <= 4 ? `<span class="tie" title="Still tied after the first 4 tie breakers: Top Lane Death Match (5.6)">Tie</span>` : ""}</span></div></td>
+          <td class="tm"><div class="tmw"><img class="rteam-logo" src="${logoSrc(t.name)}" alt="" data-initials="${esc(initials)}"><span class="tmn">${esc(t.name)}${cupsHtml(t.name)}${started && t.tied && t.seed <= 4 ? `<span class="tie" title="Still tied after the first 4 tie breakers: Top Lane Death Match (5.6)">Tie</span>` : ""}</span></div></td>
           <td class="n rec">${t.w}–${t.l}</td>
           <td class="n">${t.gw}–${t.gl}</td>
           <td class="n">${sgn(t.gd)}</td>
@@ -3813,7 +3822,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return `<div class="podium">${step(2, d.runnerUp)}${step(1, d.winner)}${step(3, d.third)}</div>`;
   }
   const histName = t => `${esc(t.team)}${t.now ? ` <small class="hnow">(${esc(t.now)})</small>` : ""}`;
-  const histLogo = (name, logo) => `<img class="rteam-logo" src="assets/logos/${slugify(logo || name)}.png" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
+  const histLogo = (name, logo) => `<img class="rteam-logo" src="${logoSrc(logo || name)}" alt="" data-initials="${esc(name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}">`;
   const histMono = root => root.querySelectorAll("img.rteam-logo").forEach(img => img.addEventListener("error", () => {
     const d = document.createElement("div"); d.className = img.className.replace("rteam-logo", "rteam-mono"); d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.initials; img.replaceWith(d);
   }, { once: true }));
@@ -3884,14 +3893,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   }
   function standingsHtml(order, fin, podiumOnly) {
     const logo = (t, cls) => { const ini = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-      return `<img class="rteam-logo ${cls || ""}" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(ini)}">`; };
+      return `<img class="rteam-logo ${cls || ""}" src="${logoSrc(t.name)}" alt="" data-initials="${esc(ini)}">`; };
     const step = (place, list) => list.length ? `<div class="pod pod${place}">${list.map(o => `<div class="pod-team">${logo(o.t, "pod-logo")}<span class="pod-name">${esc(o.t.name)}</span></div>`).join("")}
       <div class="pod-step"><span>${place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}</span></div></div>` : "";
     const podium = fin ? `<div class="podium">${step(2, order.filter(o => o.label === "2"))}${step(1, order.filter(o => o.label === "1"))}${step(3, order.filter(o => /^3/.test(o.label)))}</div>` : "";
     if (podiumOnly) return podium;
     return `${podium}<div class="tablebox"><table class="data ptbl"><thead><tr><th class="n">Place</th><th>Team</th><th class="n">Swiss</th><th>Result</th></tr></thead><tbody>${order.map(({ t, note, label }) => {
       const initials = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-      return `<tr><td class="n"><b>${label}</b></td><td><span class="fs-team"><img class="rteam-logo" src="assets/logos/${slugify(t.name)}.png" alt="" data-initials="${esc(initials)}">${esc(t.name)}</span></td><td class="n">${t.w}–${t.l}</td><td class="wl-sm">${esc(note)}</td></tr>`;
+      return `<tr><td class="n"><b>${label}</b></td><td><span class="fs-team"><img class="rteam-logo" src="${logoSrc(t.name)}" alt="" data-initials="${esc(initials)}">${esc(t.name)}</span></td><td class="n">${t.w}–${t.l}</td><td class="wl-sm">${esc(note)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   // A finished event with computed standings, laid out like the past events: podium at the top, then every team's
@@ -4141,7 +4150,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         } catch { return new Map(); } })()]);
       fa.forEach(f => { f.ev = ev.get(f.id) || null; });
       PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
-      TEAM_LINKS.clear(); TEAM_NOW.clear();
+      TEAM_LINKS.clear(); TEAM_NOW.clear(); TEAM_LOGO.clear();
+      teams.forEach(t => { if (t.name && typeof t.logo === "string" && t.logo.startsWith("data:image/")) TEAM_LOGO.set(norm(t.name), t.logo); });
       teams.forEach(t => { if (!t.name || !t.prev) return; if (t.prevId) TEAM_NOW.set(t.prevId, t.name);
         if (norm(t.prev) !== norm(t.name)) TEAM_LINKS.set(norm(t.name), [...(TEAM_LINKS.get(norm(t.name)) || []), t.prev]); });
       const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
@@ -4374,6 +4384,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     body.innerHTML = `${invites.length ? `<div class="panel apps-inv"><h3>Team invitations</h3><ul class="req-list">${invites.map(t => teamItem(t, pub, "invite")).join("")}</ul></div>` : ""}
       <div class="ta-grid"><form class="panel req-form" id="taForm" autocomplete="off"><h3>Team application</h3>
       <label class="lab">Team name<input type="text" id="taName" maxlength="40" value="${esc(F.name)}" required></label>
+      <div class="lab ta-logo"><span>Team logo · optional</span><div class="ta-logo-row"><img id="taLogoPrev" alt="" ${F.logo ? `src="${F.logo}"` : "hidden"}><label class="btn ghost small" for="taLogo">${F.logo ? "Change logo" : "Add logo"}</label><input type="file" id="taLogo" accept="image/png,image/jpeg,image/webp" class="sr-only">${F.logo ? `<button type="button" class="btn ghost small" id="taLogoX">Remove</button>` : ""}</div>
+        <p class="hint">PNG, JPG or WebP. It's shrunk to 256 px and must be appropriate (rule 0.1.5); admins see it before approving.</p></div>
       <label class="lab">Returning team?<select id="taPrev"><option value="">No, this is a new team</option>${pastTeams.map(t => `<option value="${esc(t.id)}"${t.id === F.prev ? " selected" : ""}>${esc(t.name)}${t.div ? ` · ${esc(t.div)}` : ""}</option>`).join("")}</select></label>
       <p class="hint">If this team played a past WTL event (even under another name), pick it: its history, titles and team rating carry over once the team is approved.</p>
       <label class="lab">Division<select id="taDiv">${Object.entries(PLAYING).map(([k, L]) => `<option value="${k}"${k === F.div ? " selected" : ""}>${esc(L.name)}</option>`).join("")}</select></label>
@@ -4386,6 +4398,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="panel ta-mine"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div>`;
     body.querySelectorAll("select[data-slot]").forEach(s => s.classList.toggle("rr-badsel", rosterChecklist.bad.has(s.dataset.slot)));
     $("taName").addEventListener("input", e => { F.name = e.target.value; });
+    $("taLogo").addEventListener("change", async e => { const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { F.logo = await shrinkLogo(file); } catch { const m = $("taMsg"); m.className = "req-msg bad"; m.textContent = "That image couldn't be read. Try a PNG or JPG."; return; }
+      drawApps(); });
+    if ($("taLogoX")) $("taLogoX").addEventListener("click", () => { F.logo = ""; drawApps(); });
     $("taPrev").addEventListener("change", e => { F.prev = e.target.value; const t = pastTeams.find(x => x.id === F.prev); if (t && !F.name.trim()) { F.name = t.name; $("taName").value = t.name; } });
     $("taCaptain").addEventListener("input", e => { F.captain = e.target.value; });
     $("taDiv").addEventListener("change", e => { F.div = e.target.value; F.picks = {}; drawApps(); });
@@ -4410,10 +4426,21 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       $("taSend").disabled = true; msg.className = "req-msg"; msg.textContent = "Sending…";
       try {
         const pt = pastTeams.find(x => x.id === F.prev);
-        await f.fs.addDoc(col, { uid: reqUser.uid, email: reqUser.email, teamName: name, div: F.div, captain, starters, subs, members, confirms, ...(pt ? { prev: pt.name, prevId: pt.id } : {}), status: "pending", createdAt: f.fs.serverTimestamp() });
-        drawTeamApp.form = null; msg.className = "req-msg ok"; msg.textContent = "Team application sent. Your players will be asked to confirm."; setTimeout(drawApps, 600);
+        const app = { uid: reqUser.uid, email: reqUser.email, teamName: name, div: F.div, captain, starters, subs, members, confirms, ...(pt ? { prev: pt.name, prevId: pt.id } : {}), status: "pending", createdAt: f.fs.serverTimestamp() };
+        let noLogo = false;
+        try { await f.fs.addDoc(col, F.logo ? { ...app, logo: F.logo } : app); }
+        catch (err) { if (!F.logo) throw err; await f.fs.addDoc(col, app); noLogo = true; } // the logo was refused (e.g. by the rules): send without it
+        drawTeamApp.form = null; msg.className = "req-msg ok"; msg.textContent = noLogo ? "Team application sent, but without the logo (it couldn't be saved). Send it to an admin on Discord." : "Team application sent. Your players will be asked to confirm."; setTimeout(drawApps, 600);
       } catch { bad("The application couldn't be sent. Try again in a moment."); $("taSend").disabled = false; }
     });
+  }
+  // An uploaded logo, shrunk to fit 256x256 (transparency kept) and stored as a data URL (PNG, or WebP if the PNG is large)
+  function shrinkLogo(file) {
+    return new Promise((res, rej) => { const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const k = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+        const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+        let d = c.toDataURL("image/png"); if (d.length > 300000) d = c.toDataURL("image/webp", 0.85); if (d.length > 700000) return rej(new Error("too big")); res(d); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); }; img.src = url; });
   }
   function teamItem(t, pub, mode, B) {
     const hits = mode === "admin" ? [blockHit(B, { uid: t.uid, discord: t.captain }), ...(t.members || []).map(id => { const x = pub.faById.get(id); return blockHit(B, { uid: id, discord: x && x.discord, riots: x ? [x.riot, ...opggNames(x.opgg)] : [] }); })].filter(Boolean) : [];
@@ -4424,7 +4451,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const tpe = pts.every(v => v != null) ? pts.reduce((a, v) => a + v, 0) : null, L = LEAGUES[t.div];
     const me = reqUser && reqUser.uid, mine = me && t.confirms && t.confirms[me];
     return `<li class="req-item" data-id="${esc(t.id)}">
-      <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span><b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}${t.prev ? ` · returning team: ${esc(t.prev)}` : ""}</span></div>
+      <div class="req-top"><span class="req-st ${esc(t.status)}">${esc(t.status)}</span>${typeof t.logo === "string" && t.logo.startsWith("data:image/") ? `<img class="ta-logo-sm" src="${t.logo}" alt="${esc(t.teamName)} logo">` : ""}<b>${esc(t.teamName)}</b><span>${esc(L ? L.name : t.div)} · captain ${esc(t.captain)}${t.prev ? ` · returning team: ${esc(t.prev)}` : ""}</span></div>
       <div class="apps-roster">${(t.starters || []).map(s => `<span>${esc(s.role)}: <b>${esc(nm(s.fa))}</b> ${conf(s.fa)}</span>`).join("")}${(t.subs || []).map((id, i) => `<span>Sub ${i + 1}: <b>${esc(nm(id))}</b> ${conf(id)}</span>`).join("")}</div>
       ${mode === "admin" ? `<div class="req-meta">TPE ${tpe == null ? "not known yet (some starters not evaluated)" : `${tpe} (limit ${L ? tpeText(L) : "?"})`} · from ${esc(t.email)}</div>` : ""}
       ${mode === "invite" && t.status === "pending" && mine !== true ? `<div class="req-act"><span>You've been added to this team.</span><button type="button" class="btn small" data-inv="yes">Accept</button><button type="button" class="btn ghost small" data-inv="no">Decline</button></div>` : ""}
@@ -4486,7 +4513,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "teamApps", t.id);
           if (b.dataset.ta === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
-            batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], ...(t.prev ? { prev: t.prev, prevId: t.prevId || "" } : {}), approvedAt: new Date().toISOString() });
+            batch.set(f.fs.doc(f.db, "teams", t.id), { name: t.teamName, div: t.div, captain: t.captain, starters: t.starters, subs: t.subs || [], ...(t.prev ? { prev: t.prev, prevId: t.prevId || "" } : {}), ...(typeof t.logo === "string" && t.logo.startsWith("data:image/") ? { logo: t.logo } : {}), approvedAt: new Date().toISOString() });
             batch.set(f.fs.doc(f.db, "moves", `team-${t.id}`), { kind: "team", div: t.div, team: t.teamName, player: "", role: "", fa: "", riot: "", next: "", captain: "", at: new Date().toISOString() });
             (t.members || []).forEach(id => batch.update(f.fs.doc(f.db, "freeAgents", id), { team: t.teamName }));
             // members' links follow the team; the captain is the member whose Discord matches the application's captain, else the applicant
