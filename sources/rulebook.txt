@@ -94,7 +94,7 @@ High Masters bracket
 | Master 1000-1249LP | 6 |
 | Master 1250-1499LP | 7 |
 
-GM Bracket
+Grand Master Bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
@@ -116,7 +116,7 @@ Challenger Bracket
 * If you have 1 player from the challenger pool, the other 4 must be either below bracket, or from the low master pool
 * If you have 1 GM player, you may have up to 2 players from the high masters pool
 * Teams may have up to 3 players from the high masters pool
-* Teams may have up to 1 below bracket player, except if that team has a player from the Challenger pool, in which case, they may have 2
+* Teams may have up to 1 below bracket player
 
 NA - Division 2 (Emerald 4 - Master 250LP):
 
@@ -186,7 +186,7 @@ EU - Division 1 (Emerald 4 - Masters 500LP)
 ## 2.3 Teams’ Point Evaluation limits
 
 **[2.3.1]** TPE maximum limits are as follows :   
-	NA - Division 1: 30 points  
+	NA - Division 1: 26 points  
 	NA - Division 2: 30 points  
 	NA - Division 3: 38 points  
 	EU - Division 1: 35 points

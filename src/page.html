@@ -1424,10 +1424,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // NA Division 1 point brackets (2027 rulebook 1.2, updated 2026-12-26): five pools, each with its own limit.
   // rows: [label, lowest LP, highest LP, points]. The pool rules are checked in the calculator and the Player Portal.
   const NA1_POOLS = [
-    { key: "below", name: "Below Bracket", limit: "Up to 1, 2 with a Challenger", rows: [["Master 0–249 LP", 0, 249, 1]] },
+    { key: "below", name: "Below Bracket", limit: "Up to 1", rows: [["Master 0–249 LP", 0, 249, 1]] },
     { key: "low", name: "Low Masters", rows: [["Master 250–499 LP", 250, 499, 3], ["Master 500–749 LP", 500, 749, 4]] },
     { key: "high", name: "High Masters", limit: "Up to 3", rows: [["Master 750–999 LP", 750, 999, 5], ["Master 1000–1249 LP", 1000, 1249, 6], ["Master 1250–1499 LP", 1250, 1499, 7]] },
-    { key: "gm", name: "GM", limit: "Up to 1", rows: [["Grand Master 1500–1624 LP", 1500, 1624, 8], ["Grand Master 1625–1749 LP", 1625, 1749, 9], ["Grand Master 1750–1874 LP", 1750, 1874, 10], ["Grand Master 1875–1999 LP", 1875, 1999, 11]] },
+    { key: "gm", name: "Grand Master", limit: "Up to 1", rows: [["Grand Master 1500–1624 LP", 1500, 1624, 8], ["Grand Master 1625–1749 LP", 1625, 1749, 9], ["Grand Master 1750–1874 LP", 1750, 1874, 10], ["Grand Master 1875–1999 LP", 1875, 1999, 11]] },
     { key: "chal", name: "Challenger", limit: "Up to 1", rows: [["Challenger 2000–2099 LP", 2000, 2099, 12], ["Challenger 2100–2199 LP", 2100, 2199, 13], ["Challenger 2200–2299 LP", 2200, 2299, 14], ["Challenger 2300–2399 LP", 2300, 2399, 15], ["Challenger 2400–2500 LP", 2400, 2500, 16]] },
   ];
   const NA1_ROWS = NA1_POOLS.flatMap(p => p.rows.map(([label, lo, hi, pts]) => ({ label, lo, hi, pts, pool: p.key })));
@@ -1435,7 +1435,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     "If you have 1 player from the challenger pool, the other 4 must be either below bracket, or from the low master pool",
     "If you have 1 GM player, you may have up to 2 players from the high masters pool",
     "Teams may have up to 3 players from the high masters pool",
-    "Teams may have up to 1 below bracket player, except if that team has a player from the Challenger pool, in which case, they may have 2",
+    "Teams may have up to 1 below bracket player",
   ];
   const POOL_NAME = Object.fromEntries(NA1_POOLS.map(p => [p.key, p.name]));
   // formula: which SLOPE formula (1-3) applies. EU mappings follow rank bands; confirm with staff.
@@ -1712,8 +1712,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const acad = starters.filter(o => o.p.academy).length;
     add(acad >= 4, `At least 4 of 5 starters are WTL academy members (${acad}, 2.3.3)`);
     const below = ps.filter(o => o.r.pt.below).length;
-    const chalTeam = L.pools && starters.some(o => o.r.pt.pool === "chal");
-    add(below <= (chalTeam ? 2 : 1), chalTeam ? `At most two players below the point bracket with a Challenger player (${below}, 1.2)` : `At most one player below the point bracket (${below}, 1.2.4)`);
+    add(below <= 1, `At most one player below the point bracket (${below}, 1.2.4)`);
     if (L.pools) { // NA D1 pool rules (starters)
       const P = k => starters.filter(o => o.r.pt.pool === k), names = list => list.map(o => esc(o.p.pname)).join(", "), chal = P("chal"), gm = P("gm"), high = P("high");
       add(true, `Pools: ${["chal", "gm", "high", "low", "below"].map(k => `${POOL_NAME[k]} ${P(k).length}`).join(" · ")}`);
@@ -4308,17 +4307,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const P = k => st.filter(o => poolOfFa(o.x) === k), chal = pools ? P("chal") : [], gm = pools ? P("gm") : [], high = pools ? P("high") : [];
     const nonMem = st.filter(o => o.x.wtl === false), below = [...st, ...sb].filter(isBelow), rej = pools ? [...st, ...sb].filter(o => poolOfFa(o.x) === "rejected") : [];
     const maxSt = st.length ? Math.max(...st.map(o => pts(o) || 0)) : null, badSubs = maxSt == null ? [] : sb.filter(o => (pts(o) || 0) > maxSt);
-    const belowMax = pools && chal.length ? 2 : 1, belowOk = below.length <= belowMax;
+    const belowMax = 1, belowOk = below.length <= belowMax;
     const items = [
       item(st.length === 5 ? "ok" : "todo", "5 starters", `${st.length} of 5 picked${st.length < 5 ? ": empty roles can be filled later with transactions" : ""}. ${st.length + sb.length} of 10 player slots used.`, "2.1.1"),
       item(tpe > max ? "bad" : st.length ? "ok" : "todo", `TPE ${max} points max`, `Starters' total: <b>${tpe}</b> of ${max}${tpe > max ? ` (${tpe - max} over)` : ` (${max - tpe} left)`}.`, "2.3.1"),
       item(nonMem.length > 1 ? "bad" : st.length ? "ok" : "todo", "4 of 5 starters in the WTL academies", nonMem.length ? `Non-members: ${names(nonMem)}${nonMem.length > 1 ? " (only 1 allowed)" : ""}.` : "Every game needs at least 4 members, subs included.", "2.3.3", nonMem),
-      item(!belowOk ? "bad" : st.length + sb.length ? "ok" : "todo", pools ? "Up to 1 below bracket player (2 with a Challenger)" : "Up to 1 below bracket player", below.length ? `${names(below)} ${below.length > 1 ? "are" : "is"} below the bracket (1 point each)${!belowOk ? ` (only ${belowMax} allowed)` : below.length > 1 ? ": allowed with a Challenger player" : ""}.` : "None so far.", "1.2.4", below),
+      item(!belowOk ? "bad" : st.length + sb.length ? "ok" : "todo", "Up to 1 below bracket player", below.length ? `${names(below)} ${below.length > 1 ? "are" : "is"} below the bracket (1 point each)${!belowOk ? ` (only ${belowMax} allowed)` : ""}.` : "None so far.", "1.2.4", below),
       item(badSubs.length ? "bad" : sb.length ? "ok" : "todo", "Subs at or below a starter", badSubs.length ? `${names(badSubs)} rated above every starter.` : "Each sub is evaluated on their main role and can sub where that rating is at or below the starter's.", "2.2.4 · 2.3.2", badSubs),
       item("ok", "One team per player", "Only free agents who aren't on another team can be picked.", "3.4.2"),
       ...(pools ? [
         item(rej.length ? "bad" : st.length + sb.length ? "ok" : "todo", "Master 0 LP minimum", rej.length ? `${names(rej)} below Master 0 LP: not accepted.` : "No player below a Master 0 LP SLOPE. At most 1 WTL coach per roster.", "1.2.4.1", rej),
-        item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Challenger: up to 1, no GM or High Masters", chal.length ? (chal.length > 1 ? `${chal.length} Challenger players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Challenger) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Challenger): the other starters must be Low Masters or Below Bracket (up to 2).`) : "No Challenger player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
+        item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Challenger: up to 1, no GM or High Masters", chal.length ? (chal.length > 1 ? `${chal.length} Challenger players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Challenger) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Challenger): the other starters must be Low Masters or Below Bracket (up to 1).`) : "No Challenger player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
         item(gm.length > 1 || (gm.length && high.length > 2) ? "bad" : gm.length ? "ok" : "todo", "GM: up to 1, with up to 2 High Masters", gm.length ? (gm.length > 1 ? `${gm.length} GM players: only 1 allowed.` : `${names(gm)} (GM) with ${high.length} High Masters player${high.length === 1 ? "" : "s"} (up to 2).`) : "No GM player.", "1.2", gm.length > 1 ? gm : high),
         item(high.length > 3 ? "bad" : high.length ? "ok" : "todo", "Up to 3 High Masters", `${high.length} High Masters player${high.length === 1 ? "" : "s"}.`, "1.2", high),
       ] : []),
@@ -4330,7 +4329,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       if (!n) left = `All 5 starters picked · ${budget >= 0 ? `${budget} point${budget === 1 ? "" : "s"} under` : `${-budget} point${budget === -1 ? "" : "s"} over`} the TPE limit.`;
       else {
         const opts = chal.length ? ["Low Masters"] : gm.length ? [`up to ${Math.max(0, 2 - high.length)} High Masters`, "Low Masters"] : high.length ? [`up to ${Math.max(0, 3 - high.length)} High Masters`, "up to 1 GM", "Low Masters"] : ["up to 1 Challenger", "up to 1 GM", "up to 3 High Masters", "Low Masters"];
-        const bl = (chal.length ? 2 : 1) - below.length, belowTxt = bl > 0 ? `, or up to ${bl} Below Bracket` : "";
+        const bl = 1 - below.length, belowTxt = bl > 0 ? `, or up to ${bl} Below Bracket` : "";
         left = `<b>${n} remaining starter${n === 1 ? "" : "s"}:</b> ${opts.join(", ")}${belowTxt} · ${budget} point${budget === 1 ? "" : "s"} left of ${max}.`;
       }
       table = `<h4 class="pdlg-h">NA Division 1 brackets</h4><p class="rr-left">${left}</p><div class="tablebox"><table class="data rr-table"><thead><tr><th>Bracket</th><th>SLOPE</th><th class="n">Points</th><th class="n">Picked</th></tr></thead>
