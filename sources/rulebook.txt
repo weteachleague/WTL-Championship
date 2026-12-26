@@ -73,28 +73,50 @@ Please note that captains are encouraged to enforce these punishments to incenti
 
 NA - Division 1 (Master 250LP - Challenger 2500LP):
 
+Below Bracket
+
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
-| Master 0-124LP | 1 |
-| Master 125-249LP | 2 |
-| Master 250-374LP | 3 |
-| Master 375-499LP | 4 |
-| Master 500-624LP | 5 |
-| Master 625-749LP | 6 |
-| Master 750-874LP | 7 |
-| Master 875-999LP | 8 |
-| Master 1000-1124LP | 9 |
-| Master 1125-1249LP | 10 |
-| Master 1250-1374LP | 11 |
-| Master 1375-1499LP | 12 |
-| Master 1500-1624LP | 13 |
-| Master 1625-1749LP | 14 |
-| Master 1750-1874LP | 15 |
-| Master 1875-1999LP | 16 |
-| Master 2000-2124LP | 17 |
-| Master 2125-2249LP | 18 |
-| Master 2250-2374LP | 19 |
-| Master 2375-2500LP | 20 |
+| Master 0-249LP | 1 |
+
+Low Masters bracket
+
+| SLOPE Evaluation | Point value |
+| :---: | :---: |
+| Master 250-499LP | 3 |
+| Master 500-749LP | 4 |
+
+High Masters bracket
+
+| SLOPE Evaluation | Point value |
+| :---: | :---: |
+| Master 750-999LP | 5 |
+| Master 1000-1249LP | 6 |
+| Master 1250-1499LP | 7 |
+
+GM Bracket
+
+| SLOPE Evaluation | Point value |
+| :---: | :---: |
+| Grand Master 1500-1624LP | 8 |
+| Grand Master 1625-1749LP | 9 |
+| Grand Master 1750-1874LP | 10 |
+| Grand Master 1875-1999LP | 11 |
+
+Challenger Bracket
+
+| SLOPE Evaluation | Point value |
+| :---: | :---: |
+| Challenger 2000-2099LP | 12 |
+| Challenger 2100-2199LP | 13 |
+| Challenger 2200-2299LP | 14 |
+| Challenger 2300-2399LP | 15 |
+| Challenger 2400-2500LP | 16 |
+
+* If you have 1 player from the challenger pool, the other 4 must be either below bracket, or from the low master pool
+* If you have 1 GM player, you may have up to 2 players from the high masters pool
+* Teams may have up to 3 players from the high masters pool
+* Teams may have up to 1 below bracket player, except if that team has a player from the Challenger pool, in which case, they may have 2
 
 NA - Division 2 (Emerald 4 - Master 250LP):
 
