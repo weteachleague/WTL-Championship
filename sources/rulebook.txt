@@ -94,7 +94,7 @@ Climbers bracket
 | Master 1000-1249LP | 6 |
 | Master 1250-1499LP | 7 |
 
-Peak Bracket
+Summit Bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
@@ -103,7 +103,7 @@ Peak Bracket
 | Grand Master 1750-1874LP | 10 |
 | Grand Master 1875-1999LP | 11 |
 
-Summit Bracket
+Everest Bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |

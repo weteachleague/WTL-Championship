@@ -1435,8 +1435,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     { key: "below", name: "Below Bracket", limit: "Up to 1", rows: [["Master 0–249 LP", 0, 249, 1]] },
     { key: "low", name: "Base Camp", rows: [["Master 250–499 LP", 250, 499, 3], ["Master 500–749 LP", 500, 749, 4]] },
     { key: "high", name: "Climbers", limit: "Up to 3", rows: [["Master 750–999 LP", 750, 999, 5], ["Master 1000–1249 LP", 1000, 1249, 6], ["Master 1250–1499 LP", 1250, 1499, 7]] },
-    { key: "gm", name: "Peak", limit: "Up to 1", rows: [["Grand Master 1500–1624 LP", 1500, 1624, 8], ["Grand Master 1625–1749 LP", 1625, 1749, 9], ["Grand Master 1750–1874 LP", 1750, 1874, 10], ["Grand Master 1875–1999 LP", 1875, 1999, 11]] },
-    { key: "chal", name: "Summit", limit: "Up to 1", rows: [["Challenger 2000–2099 LP", 2000, 2099, 12], ["Challenger 2100–2199 LP", 2100, 2199, 13], ["Challenger 2200–2299 LP", 2200, 2299, 14], ["Challenger 2300–2399 LP", 2300, 2399, 15], ["Challenger 2400–2500 LP", 2400, 2500, 16]] },
+    { key: "gm", name: "Summit", limit: "Up to 1", rows: [["Grand Master 1500–1624 LP", 1500, 1624, 8], ["Grand Master 1625–1749 LP", 1625, 1749, 9], ["Grand Master 1750–1874 LP", 1750, 1874, 10], ["Grand Master 1875–1999 LP", 1875, 1999, 11]] },
+    { key: "chal", name: "Everest", limit: "Up to 1", rows: [["Challenger 2000–2099 LP", 2000, 2099, 12], ["Challenger 2100–2199 LP", 2100, 2199, 13], ["Challenger 2200–2299 LP", 2200, 2299, 14], ["Challenger 2300–2399 LP", 2300, 2399, 15], ["Challenger 2400–2500 LP", 2400, 2500, 16]] },
   ];
   const NA1_ROWS = NA1_POOLS.flatMap(p => p.rows.map(([label, lo, hi, pts]) => ({ label, lo, hi, pts, pool: p.key })));
   const NA1_RULES = [
@@ -1724,8 +1724,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     if (L.pools) { // NA D1 pool rules (starters)
       const P = k => starters.filter(o => o.r.pt.pool === k), names = list => list.map(o => esc(o.p.pname)).join(", "), chal = P("chal"), gm = P("gm"), high = P("high");
       add(true, `Pools: ${["chal", "gm", "high", "low", "below"].map(k => `${POOL_NAME[k]} ${P(k).length}`).join(" · ")}`);
-      if (chal.length) add(chal.length === 1 && !gm.length && !high.length, chal.length > 1 ? `${chal.length} Summit players: only 1 allowed` : gm.length || high.length ? `Summit player (${names(chal)}) with ${names([...gm, ...high])}: no Peak or Climbers players allowed` : `Summit player (${names(chal)}): no Peak or Climbers players`);
-      if (gm.length) add(gm.length === 1 && high.length <= 2, gm.length > 1 ? `${gm.length} Peak players: only 1 allowed` : `1 Peak player with ${high.length} Climbers player${high.length === 1 ? "" : "s"} (up to 2)`);
+      if (chal.length) add(chal.length === 1 && !gm.length && !high.length, chal.length > 1 ? `${chal.length} Everest players: only 1 allowed` : gm.length || high.length ? `Everest player (${names(chal)}) with ${names([...gm, ...high])}: no Summit or Climbers players allowed` : `Everest player (${names(chal)}): no Summit or Climbers players`);
+      if (gm.length) add(gm.length === 1 && high.length <= 2, gm.length > 1 ? `${gm.length} Summit players: only 1 allowed` : `1 Summit player with ${high.length} Climbers player${high.length === 1 ? "" : "s"} (up to 2)`);
       add(high.length <= 3, `${high.length} Climbers player${high.length === 1 ? "" : "s"} (up to 3)`);
     }
     const rejected = ps.filter(o => o.r.pt.rejected);
@@ -4325,8 +4325,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       item("ok", "One team per player", "Only free agents who aren't on another team can be picked.", "3.4.2"),
       ...(pools ? [
         item(rej.length ? "bad" : st.length + sb.length ? "ok" : "todo", "Master 0 LP minimum", rej.length ? `${names(rej)} below Master 0 LP: not accepted.` : "No player below a Master 0 LP SLOPE. At most 1 WTL coach per roster.", "1.2.4.1", rej),
-        item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Summit: up to 1, no Peak or Climbers", chal.length ? (chal.length > 1 ? `${chal.length} Summit players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Summit) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Summit): the other starters must be Base Camp or Below Bracket (up to 1).`) : "No Summit player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
-        item(gm.length > 1 || (gm.length && high.length > 2) ? "bad" : gm.length ? "ok" : "todo", "Peak: up to 1, with up to 2 Climbers", gm.length ? (gm.length > 1 ? `${gm.length} Peak players: only 1 allowed.` : `${names(gm)} (Peak) with ${high.length} Climbers player${high.length === 1 ? "" : "s"} (up to 2).`) : "No Peak player.", "1.2", gm.length > 1 ? gm : high),
+        item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Everest: up to 1, no Summit or Climbers", chal.length ? (chal.length > 1 ? `${chal.length} Everest players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Everest) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Everest): the other starters must be Base Camp or Below Bracket (up to 1).`) : "No Everest player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
+        item(gm.length > 1 || (gm.length && high.length > 2) ? "bad" : gm.length ? "ok" : "todo", "Summit: up to 1, with up to 2 Climbers", gm.length ? (gm.length > 1 ? `${gm.length} Summit players: only 1 allowed.` : `${names(gm)} (Summit) with ${high.length} Climbers player${high.length === 1 ? "" : "s"} (up to 2).`) : "No Summit player.", "1.2", gm.length > 1 ? gm : high),
         item(high.length > 3 ? "bad" : high.length ? "ok" : "todo", "Up to 3 Climbers", `${high.length} Climbers player${high.length === 1 ? "" : "s"}.`, "1.2", high),
       ] : []),
     ];
@@ -4336,7 +4336,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       let left;
       if (!n) left = `All 5 starters picked · ${budget >= 0 ? `${budget} point${budget === 1 ? "" : "s"} under` : `${-budget} point${budget === -1 ? "" : "s"} over`} the TPE limit.`;
       else {
-        const opts = chal.length ? ["Base Camp"] : gm.length ? [`up to ${Math.max(0, 2 - high.length)} Climbers`, "Base Camp"] : high.length ? [`up to ${Math.max(0, 3 - high.length)} Climbers`, "up to 1 Peak", "Base Camp"] : ["up to 1 Summit", "up to 1 Peak", "up to 3 Climbers", "Base Camp"];
+        const opts = chal.length ? ["Base Camp"] : gm.length ? [`up to ${Math.max(0, 2 - high.length)} Climbers`, "Base Camp"] : high.length ? [`up to ${Math.max(0, 3 - high.length)} Climbers`, "up to 1 Summit", "Base Camp"] : ["up to 1 Everest", "up to 1 Summit", "up to 3 Climbers", "Base Camp"];
         const bl = 1 - below.length, belowTxt = bl > 0 ? `, or up to ${bl} Below Bracket` : "";
         left = `<b>${n} remaining starter${n === 1 ? "" : "s"}:</b> ${opts.join(", ")}${belowTxt} · ${budget} point${budget === 1 ? "" : "s"} left of ${max}.`;
       }
