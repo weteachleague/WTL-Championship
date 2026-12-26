@@ -4654,7 +4654,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           <div class="ptile"><div class="eyebrow">Current rank</div><b class="sm">${esc(x.cur || "—")}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">Peak rank</div><b class="sm">${esc(x.peak || "—")}</b><small>self-reported</small></div>
           <div class="ptile"><div class="eyebrow">SLOPE</div><b class="sm">${sl ? esc(sl) : "—"}</b><small>${ev && ev.pts != null ? `${ev.pts} points${ev.date ? ` · evaluated ${esc(ev.date)}` : ""}` : "not evaluated yet"}</small></div>
-        </div>${faTitles(x)}${ev && ev.notes ? `<p class="hint pdlg-note">${esc(ev.notes)}</p>` : ""}
+        </div>${faTitles(x)}
         <div id="faStats"><p class="hint">Loading stats from past events…</p></div></div>`;
   }
   // Role a player had at past events (archived rosters, then roles on hand-entered stats), for profiles without a main role
