@@ -4167,7 +4167,10 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           const t = r.ok ? await r.text() : ""; if (/^\s*</.test(t)) return new Map();
           return new Map(parseCsv(t).filter(([id]) => id && id.trim().toLowerCase() !== "id").map(([id, riot, sl, pts, date, notes]) => [id.trim(), { slope: sl === "" || sl == null ? null : +sl, pts: pts === "" || pts == null ? null : +pts, date: (date || "").trim(), notes: (notes || "").trim() }]));
         } catch { return new Map(); } })()]);
-      fa.forEach(f => { f.ev = ev.get(f.id) || null; });
+      // Admin-set SLOPE (settings/evals, public: { <uid>: { slope, date } }, no emails) wins over the FreeAgents tab; points follow the division's table
+      const evo = settings.find(s => s.id === "evals") || {};
+      fa.forEach(f => { f.ev = ev.get(f.id) || null; const o = evo[f.id];
+        if (o && o.slope != null && o.slope !== "" && Number.isFinite(+o.slope) && LEAGUES[f.div]) f.ev = { ...(f.ev || {}), slope: +o.slope, pts: pointsFor(f.div, +o.slope).pts, date: o.date || "", admin: true }; });
       PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
       TEAM_LINKS.clear(); TEAM_NOW.clear(); TEAM_LOGO.clear();
       teams.forEach(t => { if (t.name && typeof t.logo === "string" && t.logo.startsWith("data:image/")) TEAM_LOGO.set(norm(t.name), t.logo); });
@@ -4605,13 +4608,20 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <label class="lab">Peak rank<input type="text" id="faePeak" maxlength="40" value="${esc(x.peak || "")}"></label>
         <label class="lab">WTL member<select id="faeWtl"><option value=""${typeof x.wtl !== "boolean" ? " selected" : ""}>Not said</option><option value="yes"${x.wtl === true ? " selected" : ""}>Yes</option><option value="no"${x.wtl === false ? " selected" : ""}>No</option></select></label>
         <label class="lab">Team<input type="text" id="faeTeam" maxlength="40" value="${esc(x.team || "")}" placeholder="Empty = free agent"></label>
+        <label class="lab">SLOPE (LP)<input type="number" id="faeSlope" step="1" value="${x.ev && x.ev.slope != null ? Math.round(x.ev.slope) : ""}" placeholder="e.g. 151 = Master 151 LP"></label>
       </div>
+      <p class="hint" id="faeSlopeHint"></p>
       <label class="lab">OP.GG link(s)<input type="text" id="faeOpgg" maxlength="600" value="${esc(x.opgg || "")}"></label>
       <div><span class="lab">Secondary roles</span><div class="seg-group">${ROLES5.map(r => `<input type="checkbox" id="faeSec${r}" value="${r}"${(x.secondary || []).includes(r) ? " checked" : ""}><label for="faeSec${r}">${r}</label>`).join("")}</div></div>
       <div class="req-act"><button type="submit" class="btn small" id="faeSave">Save changes</button>${x.team ? `<button type="button" class="btn ghost small" id="faeFree">Release to the market</button>` : ""}<button type="button" class="btn ghost small" id="faeDel">Remove from the market</button></div>
       <p class="req-msg" id="faeMsg" aria-live="polite"></p>`;
     body.appendChild(el);
     const msg = el.querySelector("#faeMsg"), $e = id => el.querySelector("#" + id);
+    const slope0 = $e("faeSlope").value;
+    const slopeHint = () => { const v = $e("faeSlope").value, d = $e("faeDiv").value, L = LEAGUES[d];
+      if (v === "") { $e("faeSlopeHint").textContent = "Empty: no rating."; return; }
+      const r = pointsFor(d, +v); $e("faeSlopeHint").textContent = `= ${lpToRank(+v)} · ${r.pts} pt${r.pts === 1 ? "" : "s"} in ${L.name}${r.pool ? ` · ${POOL_NAME[r.pool]}` : ""}${r.rejected ? " · below Master 0 LP: not accepted (1.2.4.1)" : r.above ? " · above the division's bracket" : r.below && !r.pool ? " · below the bracket" : ""}${x.ev && x.ev.admin ? " · set by an admin" : x.ev && x.ev.slope != null ? " · from the FreeAgents tab" : ""}.`; };
+    $e("faeSlope").addEventListener("input", slopeHint); $e("faeDiv").addEventListener("change", slopeHint); slopeHint();
     const after = async text => { await loadPublic(true); Object.keys(rosterCache).forEach(k => delete rosterCache[k]); Object.keys(statTeams).forEach(k => delete statTeams[k]);
       msg.className = "req-msg ok"; msg.textContent = text; renderFreeAgents(); };
     const failed = () => { msg.className = "req-msg bad"; msg.textContent = "That didn't save. Check that the Firestore rules let admins edit free agents, then try again."; el.querySelectorAll("button").forEach(b => { b.disabled = false; }); };
@@ -4623,7 +4633,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         cur: $e("faeCur").value.trim(), peak: $e("faePeak").value.trim(), opgg: $e("faeOpgg").value.trim(), team: $e("faeTeam").value.trim(), updatedAt: new Date().toISOString() };
       if (wtl) upd.wtl = wtl === "yes";
       $e("faeSave").disabled = true; msg.className = "req-msg"; msg.textContent = "Saving…";
-      try { const f = await firebase(); await f.fs.updateDoc(f.fs.doc(f.db, "freeAgents", x.id), upd); Object.assign(x, upd); $e("faeSave").disabled = false; await after("Saved."); } catch { failed(); }
+      try { const f = await firebase(); await f.fs.updateDoc(f.fs.doc(f.db, "freeAgents", x.id), upd); Object.assign(x, upd);
+        const sv = $e("faeSlope").value;
+        if (sv !== slope0) // SLOPE changed: store it in settings/evals (admins only); emptied = no admin rating (the FreeAgents tab's, if any, applies)
+          await f.fs.setDoc(f.fs.doc(f.db, "settings", "evals"), { [x.id]: sv === "" ? null : { slope: Math.round(+sv), date: new Date().toISOString().slice(0, 10) } }, { merge: true });
+        $e("faeSave").disabled = false; await after("Saved."); } catch { failed(); }
     });
     const free = $e("faeFree");
     if (free) free.addEventListener("click", async () => {
