@@ -79,14 +79,14 @@ Below Bracket
 | :---: | :---: |
 | Master 0-249LP | 1 |
 
-Low Masters bracket
+Base Camp bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
 | Master 250-499LP | 3 |
 | Master 500-749LP | 4 |
 
-High Masters bracket
+Climbers bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
@@ -94,7 +94,7 @@ High Masters bracket
 | Master 1000-1249LP | 6 |
 | Master 1250-1499LP | 7 |
 
-Grand Master Bracket
+Peak Bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
@@ -103,7 +103,7 @@ Grand Master Bracket
 | Grand Master 1750-1874LP | 10 |
 | Grand Master 1875-1999LP | 11 |
 
-Challenger Bracket
+Summit Bracket
 
 | SLOPE Evaluation | Point value |
 | :---: | :---: |
