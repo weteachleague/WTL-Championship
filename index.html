@@ -4150,12 +4150,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return pubP;
   }
   // Approved team applications become roster teams (same shape as parseTeams) for the Roster and Stats tabs
+  // A free agent's evaluation (Results sheet, FreeAgents tab) in the shape the team card reads from a roster sheet's Eval tab
+  const faEv = f => f && f.ev && f.ev.slope != null ? { slope: f.ev.slope, date: f.ev.date || "" } : null;
   async function fsTeamsFor(key) {
     const { teams, faById } = await loadPublic();
     const confirmedOrder = teams.filter(t => t.div === key && t.name && t.confirmed).sort((a, b) => String(a.confirmedAt).localeCompare(String(b.confirmedAt))).map(t => t.id);
     return teams.filter(t => t.div === key && t.name).map(t => {
       const mk = (id, role, idx) => { const f = faById.get(id); if (!f) return null; const raw = f.riot || f.discord, h = raw.lastIndexOf("#");
-        return { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx, subFor: null, url: f.opgg || "", fa: id }; };
+        return { role, raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx, subFor: null, url: f.opgg || "", fa: id, ev: faEv(f) }; };
       const given = (t.starters || []).map((s, i) => mk(s.fa, s.role, i)).filter(Boolean), subs = (t.subs || []).map((id, i) => mk(id, "Sub", 5 + i)).filter(Boolean);
       // a team registered without all five starters: each missing role is a Vacant slot (filled later by a transaction)
       const starters = ROLES5.map((r, i) => given.find(p => normRole(p.role) === normRole(r)) || vacantP(r, i));
@@ -4944,7 +4946,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       else if (m.kind === "promote") { const p = find(m.player); if (p && t.subs.includes(p)) { t.subs.splice(t.subs.indexOf(p), 1); into(p, m.role); } }
       else if (m.kind === "add") {
         const f = faById && faById.get(m.fa), raw = (f && f.riot) || m.riot || ""; if (!raw) return;
-        const h = raw.lastIndexOf("#"), p = { role: m.role || "Sub", raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f && f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx: 0, subFor: null, url: (f && f.opgg) || "", fa: m.fa };
+        const h = raw.lastIndexOf("#"), p = { role: m.role || "Sub", raw, name: h > 0 ? raw.slice(0, h) : raw, tag: h > 0 ? raw.slice(h) : "", pts: f && f.ev && f.ev.pts != null ? String(f.ev.pts) : "", idx: 0, subFor: null, url: (f && f.opgg) || "", fa: m.fa, ev: faEv(f) };
         if (m.role) into(p, m.role); else t.subs.push(p);
       } else if (m.kind === "handover") t.captain = m.captain || t.captain;
       else if (m.kind === "disband") {
