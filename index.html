@@ -95,6 +95,10 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .ta-logo-row img { width: 56px; height: 56px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
 .ta-logo-row label.btn { cursor: pointer; }
 .ta-logo-row input:focus-visible + * , .ta-logo-row label.btn:focus-within { outline: 2px solid var(--magenta); }
+.tx-logo img, .tx-logo-ini { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.tx-logo-ini { display: inline-grid; place-items: center; font: 600 16px var(--font-display); color: #A1A1A1; }
+.tx-logo label.btn { cursor: pointer; } .tx-logo-arrow { color: #A1A1A1; }
+.req-meta.tx-logo img { vertical-align: middle; margin-left: 6px; }
 .ta-logo-sm { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; vertical-align: middle; }
 .rr-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .rr-card { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1.5px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.03); }
@@ -4152,6 +4156,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       PLAYER_NAMES.clear(); names.forEach(n => { if (n.player && n.display) PLAYER_NAMES.set(nameKey(n.player), String(n.display)); });
       TEAM_LINKS.clear(); TEAM_NOW.clear(); TEAM_LOGO.clear();
       teams.forEach(t => { if (t.name && typeof t.logo === "string" && t.logo.startsWith("data:image/")) TEAM_LOGO.set(norm(t.name), t.logo); });
+      moves.filter(m => m.kind === "logo" && m.team && typeof m.logo === "string" && m.logo.startsWith("data:image/")).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(m => TEAM_LOGO.set(norm(m.team), m.logo));
       teams.forEach(t => { if (!t.name || !t.prev) return; if (t.prevId) TEAM_NOW.set(t.prevId, t.name);
         if (norm(t.prev) !== norm(t.name)) TEAM_LINKS.set(norm(t.name), [...(TEAM_LINKS.get(norm(t.name)) || []), t.prev]); });
       const apps = settings.find(s => s.id === "apps") || {}, transfers = settings.find(s => s.id === "transfers") || {};
@@ -4993,7 +4998,8 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     return { leave: `${who} left ${m.team}${m.next === "fa" ? " and joined the free agent market" : m.next === "retire" ? " and retired" : ""}`,
       remove: `${m.team} removed ${who} from the roster`, toSub: `${m.team} moved ${who} to the subs`, promote: `${m.team} promoted ${who} to starting ${m.role}`,
       add: `${who} signed with ${m.team}${m.role ? ` as starting ${m.role}` : " as a sub"}`, handover: `${m.team}: captain is now ${m.captain}`,
-      fa: `${who} joined the free agent market`, team: `${m.team} was approved (team application)`, disband: `${m.team} was disbanded`, unlist: `${who} left the free agent market` }[m.kind] + (withDiv ? ` · ${D}` : "");
+      fa: `${who} joined the free agent market`, team: `${m.team} was approved (team application)`, disband: `${m.team} was disbanded`, unlist: `${who} left the free agent market`,
+      logo: `${m.team} changed their logo` }[m.kind] + (withDiv ? ` · ${D}` : "");
   };
   let txSub = store.get("wtl-tx-sub") === "captains" ? "captains" : "members";
   async function myLink() { if (!reqUser) return null; try { const f = await firebase(), s = await f.fs.getDoc(f.fs.doc(f.db, "links", reqUser.uid)); return s.exists() ? s.data() : null; } catch { return null; } }
@@ -5041,6 +5047,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   const txLabel = t => moveText({ ...t, player: t.player || t.riot }, false);
   const txItem = (t, mode, extra = "") => `<li class="req-item" data-id="${esc(t.id)}">
       <div class="req-top"><span class="req-st ${t.status === "awaiting" ? "pending" : esc(t.status)}">${t.status === "awaiting" ? "waiting for player" : esc(t.status)}</span><b>${esc(txLabel(t))}</b><span>${esc(LEAGUES[t.div] ? LEAGUES[t.div].name : t.div)}</span></div>
+      ${t.kind === "logo" && typeof t.logo === "string" && t.logo.startsWith("data:image/") ? `<div class="req-meta tx-logo">New logo: <img src="${t.logo}" alt="New ${esc(t.team)} logo"></div>` : ""}
       ${t.kind === "leave" && t.next === "fa" ? `<div class="req-meta">Free agent profile: ${esc(t.profile ? `${t.profile.discord} · ${rankLabel(t.profile.curTier, t.profile.curDiv, t.profile.curLp)} · ${t.profile.main}` : "")} · SLOPE to be re-evaluated</div>` : ""}
       ${t.reason ? `<div class="req-meta">Admin: ${esc(t.reason)}</div>` : ""}${extra}
       ${mode === "offer" ? `<div class="req-act"><span>${esc(t.team)} wants to sign you.</span><button type="button" class="btn small" data-offer="yes">Accept</button><button type="button" class="btn ghost small" data-offer="no">Decline</button></div>` : ""}
@@ -5098,6 +5105,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         <h4 class="pdlg-h">Starters</h4><ul class="tx-list">${starters.map((p, i) => row(p, i, false)).join("")}</ul>
         <h4 class="pdlg-h">Subs</h4><ul class="tx-list">${t.subs.filter(p => !p.vacant).map((p, i) => row(p, i, true)).join("") || `<li class="wl-sm">No subs.</li>`}</ul>
         <div class="tx-add"><select id="txAddSub">${faOpts}</select><button type="button" class="btn small" id="txAddSubBtn"${dis}>Sign as sub</button></div>
+        <h4 class="pdlg-h">Team logo</h4><div class="tx-add tx-logo"><img id="txLogoNow" src="${logoSrc(t.name)}" alt="Current ${esc(t.name)} logo" data-initials="${esc((t.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase())}"><span class="tx-logo-arrow" id="txLogoArrow" hidden>→</span><img id="txLogoNew" alt="New logo" hidden>
+          <label class="btn ghost small" for="txLogoFile">Choose new logo</label><input type="file" id="txLogoFile" accept="image/png,image/jpeg,image/webp" class="sr-only"><button type="button" class="btn small" id="txLogoBtn" disabled>Request logo change</button></div>
+        <p class="hint">PNG, JPG or WebP, shrunk to 256 px. The new logo shows on the site once an admin approves it (rule 0.1.5).</p>
         <h4 class="pdlg-h">Captain handover</h4><div class="tx-add"><input type="text" id="txCap" maxlength="40" placeholder="New captain's Discord username"><button type="button" class="btn ghost small" id="txCapBtn"${dis}>Hand over</button></div>
         <h4 class="pdlg-h">Disband the team</h4><div class="tx-add"><span class="wl-sm">Removes ${esc(t.name)} from the division. Players keep their stats and titles.</span><button type="button" class="btn ghost small tx-danger" id="txDisband"${dis}>Disband team</button></div>
         <p class="req-msg" id="txMsg" aria-live="polite"></p>${pool.length ? "" : `<p class="hint">No free agents in this division right now.</p>`}</div><div id="txCheck"></div></div>
@@ -5127,6 +5137,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }));
     $("txAddSubBtn").addEventListener("click", () => { const fa = $("txAddSub").value; if (!fa) { msg.className = "req-msg bad"; msg.textContent = "Choose a free agent to sign."; return; }
       const x = pub.faById.get(fa); sendTx({ ...base, kind: "add", fa, riot: x ? x.riot : "", role: "", status: "awaiting", faConfirm: null }, msg); });
+    let newLogo = "";
+    $("txLogoNow").addEventListener("error", e => { const im = e.target; if (im.dataset.failed) return; im.dataset.failed = "1"; im.replaceWith(Object.assign(document.createElement("span"), { className: "tx-logo-ini", id: "txLogoNow", textContent: im.dataset.initials })); });
+    $("txLogoFile").addEventListener("change", async e => { const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { newLogo = await shrinkLogo(file); } catch { msg.className = "req-msg bad"; msg.textContent = "That image couldn't be read. Try a PNG or JPG."; return; }
+      const im = $("txLogoNew"); im.src = newLogo; im.hidden = false; $("txLogoArrow").hidden = false; $("txLogoBtn").disabled = false; });
+    $("txLogoBtn").addEventListener("click", () => { if (!newLogo) return; $("txLogoBtn").disabled = true; sendTx({ ...base, kind: "logo", logo: newLogo, status: "pending" }, msg); });
     $("txDisband").addEventListener("click", () => { if (confirm(`Ask to disband ${t.name}? An admin reviews it before the team is removed.`)) sendTx({ ...base, kind: "disband", status: "pending" }, msg); });
     $("txCapBtn").addEventListener("click", () => { const c = $("txCap").value.trim(); if (!c) { msg.className = "req-msg bad"; msg.textContent = "Enter the new captain's Discord username."; return; }
       sendTx({ ...base, kind: "handover", captain: c, status: "pending" }, msg); });
@@ -5141,6 +5157,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
         const teams = (await loadStatTeams(t.div)).map(x => ({ ...x, starters: [...x.starters], subs: [...x.subs] }));
         applyMoves(teams, t.div, [{ ...t }], pub.faById);
         if (t.kind === "disband") return "after this: the team is removed from the division; its players keep their stats";
+        if (t.kind === "logo") return "after this: the new logo replaces the team's current logo everywhere on the site";
         const x = teams.find(y => norm(y.name) === norm(t.team)); if (!x) return "team not found on the roster";
         const real = x.starters.filter(p => !p.vacant), L = LEAGUES[t.div];
         return `after this: ${real.length}/5 starters${5 - real.length ? ` (${5 - real.length} vacant)` : ""} · TPE ${x.total == null ? "unknown" : `${x.total} (limit ${tpeText(L)})`} · ${x.subs.length} sub${x.subs.length === 1 ? "" : "s"}`;
@@ -5156,7 +5173,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
           const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "transactions", t.id), now = new Date().toISOString();
           if (b.dataset.txa === "approve") {
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
-            batch.set(f.fs.doc(f.db, "moves", t.id), { kind: t.kind, div: t.div, team: t.team, player: t.player || "", role: t.role || "", fa: t.fa || "", riot: t.riot || "", next: t.next || "", captain: t.captain || "", at: now });
+            batch.set(f.fs.doc(f.db, "moves", t.id), { kind: t.kind, div: t.div, team: t.team, player: t.player || "", role: t.role || "", fa: t.fa || "", riot: t.riot || "", next: t.next || "", captain: t.captain || "", ...(t.kind === "logo" && t.logo ? { logo: t.logo } : {}), at: now });
             if (t.kind === "add") { batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
               const x = pub.faById.get(t.fa); appLink(batch, f, t.fa, { div: t.div, team: t.team, player: x ? (x.riot || x.discord) : (t.riot || ""), captain: false }); }
             if (t.kind === "leave" && t.next === "fa" && t.profile) { const P = t.profile;
