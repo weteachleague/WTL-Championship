@@ -79,6 +79,21 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-transform: uppercase; te
 .req-auth { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 20px; color: var(--soft); font-size: 15px; }
 .req-auth b { color: #fff; font-weight: 600; }
 .req-g { width: 18px; height: 18px; }
+.ta-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .ta-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ta-mine { margin-top: 24px; }
+.rr-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.rr-card { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1.5px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.03); }
+.rr-card h5 { margin: 0 0 3px; font: 600 13px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
+.rr-card p { margin: 0; font-size: 14px; line-height: 1.45; color: #D5D5D5; }
+.rr-ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.08); color: #A1A1A1; }
+.rr-ok { border-color: #2fbf71; } .rr-ok .rr-ic { background: #2fbf71; color: #04160c; }
+.rr-bad { border-color: #ff4d5e; background: rgba(255,77,94,.07); } .rr-bad .rr-ic { background: #ff4d5e; color: #2a0006; }
+.rr-ref { font: 500 11px/1.3 var(--font-mono, monospace); color: #A1A1A1; letter-spacing: 0; white-space: nowrap; }
+.rr-left { margin: 0 0 8px; font-size: 14px; }
+.rr-lim { color: #A1A1A1; font-weight: 400; display: block; font-size: 12.5px; }
+.rr-table td:nth-child(2) { white-space: nowrap; }
+select.rr-badsel { border-color: #ff4d5e !important; box-shadow: 0 0 0 1px #ff4d5e; }
 .req-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .req-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 .rul-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 6px; }
@@ -206,6 +221,10 @@ section.band { padding-block: 40px 56px; }
   .signup-fab .su-main { font-size: 20px; }
   .signup-fab .su-sub { font-size: 10px; }
 }
+.pt-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 14px; }
+.pt-group h5 { margin: 0 0 6px; font: 600 13px/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--magenta); }
+.pt-lim { color: #A1A1A1; letter-spacing: .04em; text-transform: none; font-weight: 400; }
+.pt-rules { margin: 0; padding: 4px 18px 16px 34px; display: grid; gap: 6px; font-size: 14px; color: #D5D5D5; }
 .note.disclaimer { margin: 0 0 24px; border-left-color: var(--magenta, #FF60FF); max-width: 90ch; }
 .note { margin: 0; padding: 12px 16px; background: var(--sunk); border-left: 3px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; color: var(--soft); font-size: 15px; }
 .tablebox { overflow-x: auto; }
@@ -898,7 +917,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
               <table class="data" style="max-width: 420px">
                 <thead><tr><th>Division</th><th class="n">TPE maximum</th></tr></thead>
                 <tbody>
-                  <tr><td>NA · Division 1</td><td class="n">30 points</td></tr>
+                  <tr><td>NA · Division 1</td><td class="n">26 points</td></tr>
                   <tr><td>NA · Division 2</td><td class="n">30 points</td></tr>
                   <tr><td>NA · Division 3</td><td class="n">38 points</td></tr>
                   <tr><td>EU · Division 1</td><td class="n">35 points</td></tr>
@@ -1402,12 +1421,29 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     }
     return out;
   }
+  // NA Division 1 point brackets (2027; Mav's bracket proposal, applied 2026-12-26): five pools, each with its own limit.
+  // rows: [label, lowest LP, highest LP, points]. The pool rules are checked in the calculator and the Player Portal.
+  const NA1_POOLS = [
+    { key: "below", name: "Below Bracket", limit: "Up to 1, more with a Challenger", rows: [["Master 0–249 LP", 0, 249, 1]] },
+    { key: "low", name: "Low Masters", rows: [["Master 250–499 LP", 250, 499, 3], ["Master 500–749 LP", 500, 749, 4]] },
+    { key: "high", name: "High Masters", limit: "Up to 3", rows: [["Master 750–999 LP", 750, 999, 5], ["Master 1000–1249 LP", 1000, 1249, 6], ["Master 1250–1499 LP", 1250, 1499, 7]] },
+    { key: "gm", name: "GM", limit: "Up to 1", rows: [["Grand Master 1500–1624 LP", 1500, 1624, 8], ["Grand Master 1625–1749 LP", 1625, 1749, 9], ["Grand Master 1750–1874 LP", 1750, 1874, 10], ["Grand Master 1875–1999 LP", 1875, 1999, 11]] },
+    { key: "chal", name: "Challenger", limit: "Up to 1", rows: [["Challenger 2000–2099 LP", 2000, 2099, 12], ["Challenger 2100–2199 LP", 2100, 2199, 13], ["Challenger 2200–2299 LP", 2200, 2299, 14], ["Challenger 2300–2399 LP", 2300, 2399, 15], ["Challenger 2400–2500 LP", 2400, 2500, 16]] },
+  ];
+  const NA1_ROWS = NA1_POOLS.flatMap(p => p.rows.map(([label, lo, hi, pts]) => ({ label, lo, hi, pts, pool: p.key })));
+  const NA1_RULES = [
+    "If you have 1 player from the challenger pool, you may not have any GM players or high masters players",
+    "If you have 1 GM player, you may have up to 2 players from the high masters pool",
+    "Teams may have up to 3 players from the high masters pool",
+    "Teams may have up to 1 below bracket player, except if that team has a player from the Challenger pool",
+  ];
+  const POOL_NAME = Object.fromEntries(NA1_POOLS.map(p => [p.key, p.name]));
   // formula: which SLOPE formula (1-3) applies. EU mappings follow rank bands; confirm with staff.
   // tpe: [minimum, maximum] (2027 rulebook 2.3.1: maximums only, so the minimum is 0).
   // bottom / cap: the league's own point table where it differs from its formula's (NA D1 2027: Master 0 LP = 1 point, up to 20).
   // floor: LP below which a player counts as below the point bracket (1.2.4.1: NA D1 floor 250 LP); minLp: lowest SLOPE accepted.
   const LEAGUES = {
-    na1: { name: "NA · Division 1", range: "Master 250 LP – Challenger 2500 LP", formula: 1, bottom: 0, cap: 20, floor: 250, minLp: 0, tpe: [0, 30], table: masters(20, 2500) },
+    na1: { name: "NA · Division 1", range: "Master 250 LP – Challenger 2500 LP", formula: 1, pools: true, floor: 250, minLp: 0, tpe: [0, 26], table: NA1_ROWS.map(r => ({ label: r.label, min: r.lo, max: r.hi + 1 })) },
     na2: { name: "NA · Division 2", range: "Emerald 4 – Master 250 LP", formula: 2, cap: 10, tpe: [0, 30], table: [...tierDivs("emerald", "diamond"), ...masters(2)] },
     na3: { name: "NA · Division 3", range: "Silver 4 – Platinum 1", formula: 3, tpe: [0, 38], table: tierDivs("silver", "platinum") },
     eu1: { name: "EU · Division 1", range: "Emerald 4 – Master 500 LP", formula: 2, cap: 12, tpe: [0, 35], table: [...tierDivs("emerald", "diamond"), ...masters(4, 500)] },
@@ -1421,6 +1457,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // bottom = LP value of the lowest listed rank (1 point), cap = highest point value
   const POINT_TABLES = { 1: { bottom: -400, cap: 16 }, 2: { bottom: -800, cap: 11 }, 3: { bottom: -2000, cap: 12 } };
   function pointsFor(leagueKey, value) {
+    if (LEAGUES[leagueKey].pools) { // NA D1 pools: points and pool from NA1_ROWS
+      const v = Math.round(value), r = NA1_ROWS.find(x => v >= x.lo && v <= x.hi), last = NA1_ROWS[NA1_ROWS.length - 1];
+      if (v < 0) return { pts: 1, below: true, rejected: true, above: false, outOfTable: false, label: "Below Master 0 LP", pool: "below" };
+      if (!r) return { pts: last.pts, below: false, rejected: false, above: true, outOfTable: false, label: `Above ${last.label}`, pool: "chal" };
+      return { pts: r.pts, below: r.pool === "below", rejected: false, above: false, outOfTable: false, label: r.label, pool: r.pool };
+    }
     const L = LEAGUES[leagueKey], t = { ...POINT_TABLES[L.formula], ...(L.bottom != null ? { bottom: L.bottom } : {}) }, v = Math.round(value);
     const raw = v < 0 ? Math.floor((v - t.bottom) / 100) + 1 : (-t.bottom / 100 + 1) + Math.floor(v / 125);
     const top = L.cap || t.cap; // a league may list more brackets than its formula's table (EU D1 goes to 12)
@@ -1455,6 +1497,12 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     $("ptTabs").innerHTML = Object.entries(LEAGUES).map(([k, L]) =>
       `<button type="button" class="seg" role="tab" aria-selected="${k === ptKey}" data-k="${k}">${L.name}</button>`).join("");
     const L = LEAGUES[ptKey];
+    if (L.pools) {
+      $("ptTable").innerHTML = `<div class="pt-card"><header><strong>${L.name}</strong><span>4 sub brackets: 250 – 749 | 750 – 1499 | 1500 – 1999 | 2000 – 2500 · Cap: ${L.tpe[1]} pts</span></header>
+        <div class="pt-groups">${NA1_POOLS.map(p => `<section class="pt-group"><h5>${p.name}${p.key === "below" ? "" : " bracket"}${p.limit ? ` <span class="pt-lim">(${p.limit})</span>` : ""}</h5>${p.rows.map(([l, , , pts]) => `<div class="pt-row"><span>${l}</span><b>${pts}</b></div>`).join("")}</section>`).join("")}</div>
+        <ul class="pt-rules">${NA1_RULES.map(r => `<li>${r}</li>`).join("")}</ul></div>`;
+      return;
+    }
     $("ptTable").innerHTML = `<div class="pt-card"><header><strong>${L.name}</strong><span>${L.range} · ${L.table.length} brackets</span></header>
       <div class="pt-cols">${L.table.map((r, i) => `<div class="pt-row"><span>${r.label}</span><b>${i + 1}</b></div>`).join("")}</div></div>`;
   }
@@ -1664,7 +1712,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const acad = starters.filter(o => o.p.academy).length;
     add(acad >= 4, `At least 4 of 5 starters are WTL academy members (${acad}, 2.3.3)`);
     const below = ps.filter(o => o.r.pt.below).length;
-    add(below <= 1, `At most one player below the point bracket (${below}, 1.2.4)`);
+    const chalTeam = L.pools && starters.some(o => o.r.pt.pool === "chal");
+    add(below <= 1 || chalTeam, chalTeam && below > 1 ? `${below} players below the point bracket: allowed with a Challenger player (1.2.4)` : `At most one player below the point bracket (${below}, 1.2.4)`);
+    if (L.pools) { // NA D1 pool rules (starters)
+      const P = k => starters.filter(o => o.r.pt.pool === k), names = list => list.map(o => esc(o.p.pname)).join(", "), chal = P("chal"), gm = P("gm"), high = P("high");
+      add(true, `Pools: ${["chal", "gm", "high", "low", "below"].map(k => `${POOL_NAME[k]} ${P(k).length}`).join(" · ")}`);
+      if (chal.length) add(chal.length === 1 && !gm.length && !high.length, chal.length > 1 ? `${chal.length} Challenger players: only 1 allowed` : gm.length || high.length ? `Challenger player (${names(chal)}) with ${names([...gm, ...high])}: no GM or High Masters players allowed` : `Challenger player (${names(chal)}): no GM or High Masters players`);
+      if (gm.length) add(gm.length === 1 && high.length <= 2, gm.length > 1 ? `${gm.length} GM players: only 1 allowed` : `1 GM player with ${high.length} High Masters player${high.length === 1 ? "" : "s"} (up to 2)`);
+      add(high.length <= 3, `${high.length} High Masters player${high.length === 1 ? "" : "s"} (up to 3)`);
+    }
     const rejected = ps.filter(o => o.r.pt.rejected);
     if (L.minLp != null) add(!rejected.length, rejected.length ? `Below Master 0 LP, not accepted: ${rejected.map(o => esc(o.p.pname)).join(", ")} (1.2.4.1)` : "Every player is at Master 0 LP or above (1.2.4.1)");
     const above = ps.filter(o => o.r.pt.above);
@@ -4236,6 +4292,55 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <div class="req-meta"><a href="${esc(a.opgg)}" target="_blank" rel="noopener">OP.GG</a> · ${(opggAccounts(a.opgg) || { names: [] }).names.length} account(s)${admin ? ` · Google: ${esc(a.name ? `${a.name} (${a.email})` : a.email)}` : ""}${a.reason ? ` · Admin: ${esc(a.reason)}` : ""}</div>
       ${admin && a.status === "pending" ? `<div class="req-act"><button type="button" class="btn small" data-pa="approve"${hit ? ' disabled title="Blacklisted players can\'t be approved"' : ""}>Approve</button><button type="button" class="btn ghost small" data-pa="deny">Deny</button>${hit ? `<span class="wl-sm">On the blacklist: deny this application.</span>` : ""}</div>` : ""}
     </li>`; };
+  // The roster rules for a division as a live checklist beside the team application: each item is green (met),
+  // red (broken) or grey (can't be judged yet) for the players picked so far. Sets rosterChecklist.bad = the form slots to outline.
+  const poolOfFa = x => { const ev = x && x.ev; if (!ev) return null;
+    if (ev.slope != null && ev.slope !== "") return pointsFor("na1", +ev.slope).rejected ? "rejected" : pointsFor("na1", +ev.slope).pool;
+    const p = ev.pts == null ? null : +ev.pts; return p == null ? null : p <= 1 ? "below" : p <= 4 ? "low" : p <= 7 ? "high" : p <= 11 ? "gm" : "chal"; };
+  function rosterChecklist(div, F, pool) {
+    const L = LEAGUES[div], pools = !!L.pools, max = L.tpe[1], byId = new Map(pool.map(x => [x.id, x]));
+    const st = ROLES5.map(r => ({ slot: r, x: byId.get(F.picks[r]) })).filter(o => o.x), sb = [1, 2, 3, 4, 5].map(i => ({ slot: "sub" + i, x: byId.get(F.picks["sub" + i]) })).filter(o => o.x);
+    const pts = o => o.x.ev && o.x.ev.pts != null && o.x.ev.pts !== "" ? +o.x.ev.pts : null, tpe = st.reduce((t, o) => t + (pts(o) || 0), 0);
+    const names = list => list.map(o => esc(o.x.riot || o.x.discord)).join(", "), bad = new Set();
+    const item = (state, h, t, ref, culprits) => { if (state === "bad") (culprits || []).forEach(o => bad.add(o.slot));
+      return `<li class="rr-card rr-${state}"><span class="rr-ic" aria-hidden="true">${state === "ok" ? "✓" : state === "bad" ? "✕" : "○"}</span><div><h5>${h}${ref ? `<span class="rr-ref">${ref}</span>` : ""}</h5><p>${t}</p></div><span class="sr-only">${state === "ok" ? "Met" : state === "bad" ? "Not met" : "Not checked yet"}</span></li>`; };
+    const isBelow = o => pools ? poolOfFa(o.x) === "below" : !!(o.x.ev && o.x.ev.slope != null && o.x.ev.slope !== "" && pointsFor(div, +o.x.ev.slope).below);
+    const P = k => st.filter(o => poolOfFa(o.x) === k), chal = pools ? P("chal") : [], gm = pools ? P("gm") : [], high = pools ? P("high") : [];
+    const nonMem = st.filter(o => o.x.wtl === false), below = [...st, ...sb].filter(isBelow), rej = pools ? [...st, ...sb].filter(o => poolOfFa(o.x) === "rejected") : [];
+    const maxSt = st.length ? Math.max(...st.map(o => pts(o) || 0)) : null, badSubs = maxSt == null ? [] : sb.filter(o => (pts(o) || 0) > maxSt);
+    const belowOk = below.length <= 1 || (pools && chal.length);
+    const items = [
+      item(st.length === 5 ? "ok" : "todo", "5 starters", `${st.length} of 5 picked${st.length < 5 ? ": empty roles can be filled later with transactions" : ""}. ${st.length + sb.length} of 10 player slots used.`, "2.1.1"),
+      item(tpe > max ? "bad" : st.length ? "ok" : "todo", `TPE ${max} points max`, `Starters' total: <b>${tpe}</b> of ${max}${tpe > max ? ` (${tpe - max} over)` : ` (${max - tpe} left)`}.`, "2.3.1"),
+      item(nonMem.length > 1 ? "bad" : st.length ? "ok" : "todo", "4 of 5 starters in the WTL academies", nonMem.length ? `Non-members: ${names(nonMem)}${nonMem.length > 1 ? " (only 1 allowed)" : ""}.` : "Every game needs at least 4 members, subs included.", "2.3.3", nonMem),
+      item(!belowOk ? "bad" : st.length + sb.length ? "ok" : "todo", pools ? "Up to 1 below bracket player (more with a Challenger)" : "Up to 1 below bracket player", below.length ? `${names(below)} ${below.length > 1 ? "are" : "is"} below the bracket (1 point each)${below.length > 1 && belowOk ? ": allowed with a Challenger player" : ""}.` : "None so far.", "1.2.4", below),
+      item(badSubs.length ? "bad" : sb.length ? "ok" : "todo", "Subs at or below a starter", badSubs.length ? `${names(badSubs)} rated above every starter.` : "Each sub is evaluated on their main role and can sub where that rating is at or below the starter's.", "2.2.4 · 2.3.2", badSubs),
+      item("ok", "One team per player", "Only free agents who aren't on another team can be picked.", "3.4.2"),
+      ...(pools ? [
+        item(rej.length ? "bad" : st.length + sb.length ? "ok" : "todo", "Master 0 LP minimum", rej.length ? `${names(rej)} below Master 0 LP: not accepted.` : "No player below a Master 0 LP SLOPE. At most 1 WTL coach per roster.", "1.2.4.1", rej),
+        item(chal.length > 1 || (chal.length && (gm.length || high.length)) ? "bad" : chal.length ? "ok" : "todo", "Challenger: up to 1, no GM or High Masters", chal.length ? (chal.length > 1 ? `${chal.length} Challenger players: only 1 allowed.` : gm.length || high.length ? `${names(chal)} (Challenger) with ${names([...gm, ...high])}: not allowed.` : `${names(chal)} (Challenger): the other starters must be Low Masters or Below Bracket.`) : "No Challenger player.", "1.2", [...(chal.length > 1 ? chal : []), ...gm, ...high]),
+        item(gm.length > 1 || (gm.length && high.length > 2) ? "bad" : gm.length ? "ok" : "todo", "GM: up to 1, with up to 2 High Masters", gm.length ? (gm.length > 1 ? `${gm.length} GM players: only 1 allowed.` : `${names(gm)} (GM) with ${high.length} High Masters player${high.length === 1 ? "" : "s"} (up to 2).`) : "No GM player.", "1.2", gm.length > 1 ? gm : high),
+        item(high.length > 3 ? "bad" : high.length ? "ok" : "todo", "Up to 3 High Masters", `${high.length} High Masters player${high.length === 1 ? "" : "s"}.`, "1.2", high),
+      ] : []),
+    ];
+    let table = "";
+    if (pools) {
+      const n = 5 - st.length, budget = max - tpe, used = k => [...st, ...sb].filter(o => poolOfFa(o.x) === k).length;
+      let left;
+      if (!n) left = `All 5 starters picked · ${budget >= 0 ? `${budget} point${budget === 1 ? "" : "s"} under` : `${-budget} point${budget === -1 ? "" : "s"} over`} the TPE limit.`;
+      else {
+        const opts = chal.length ? ["Low Masters"] : gm.length ? [`up to ${Math.max(0, 2 - high.length)} High Masters`, "Low Masters"] : high.length ? [`up to ${Math.max(0, 3 - high.length)} High Masters`, "up to 1 GM", "Low Masters"] : ["up to 1 Challenger", "up to 1 GM", "up to 3 High Masters", "Low Masters"];
+        const belowTxt = chal.length ? " or Below Bracket" : below.length ? "" : ", or up to 1 Below Bracket";
+        left = `<b>${n} remaining starter${n === 1 ? "" : "s"}:</b> ${opts.join(", ")}${belowTxt} · ${budget} point${budget === 1 ? "" : "s"} left of ${max}.`;
+      }
+      table = `<h4 class="pdlg-h">NA Division 1 brackets</h4><p class="rr-left">${left}</p><div class="tablebox"><table class="data rr-table"><thead><tr><th>Bracket</th><th>SLOPE</th><th class="n">Points</th><th class="n">Picked</th></tr></thead>
+        <tbody>${NA1_POOLS.map(p => { const a = p.rows[0], z = p.rows[p.rows.length - 1], tier = a[0].replace(/ \d.*$/, "");
+          return `<tr><td><b>${p.name}</b>${p.limit ? `<span class="rr-lim">(${p.limit})</span>` : ""}</td><td>${tier} ${a[1]}–${z[2]} LP</td><td class="n">${a[3] === z[3] ? a[3] : `${a[3]}–${z[3]}`}</td><td class="n">${used(p.key) || "—"}</td></tr>`; }).join("")}</tbody></table></div>`;
+    }
+    rosterChecklist.bad = bad;
+    return `<div class="panel rr-panel"><h3>Roster checklist · ${esc(L.name)}</h3><ul class="rr-list">${items.join("")}</ul>${table}
+      <p class="hint">Full rules: <a href="#r2">Rulebook 2.0 Divisions</a> and <a href="#r1-3">1.2 Point Brackets</a>. Check your team in the <a href="#calculator">SLOPE Calculator</a>.</p></div>`;
+  }
   async function drawTeamApp(body, pub) {
     const f = await firebase(), col = f.fs.collection(f.db, "teamApps");
     let mineT = [], invites = [];
@@ -4253,7 +4358,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const opt = (slot, label) => { const cur = F.picks[slot] || ""; const usedElse = new Set(Object.entries(F.picks).filter(([k, v]) => k !== slot && v).map(([, v]) => v));
       return `<label class="lab">${label}<select data-slot="${slot}"><option value="">${slot.startsWith("sub") ? "No sub" : "Choose a free agent"}</option>${pool.filter(x => !usedElse.has(x.id)).map(x => `<option value="${esc(x.id)}"${x.id === cur ? " selected" : ""}>${esc(faLabel(x))}</option>`).join("")}</select></label>`; };
     body.innerHTML = `${invites.length ? `<div class="panel apps-inv"><h3>Team invitations</h3><ul class="req-list">${invites.map(t => teamItem(t, pub, "invite")).join("")}</ul></div>` : ""}
-      <div class="req-grid"><form class="panel req-form" id="taForm" autocomplete="off"><h3>Team application</h3>
+      <div class="ta-grid"><form class="panel req-form" id="taForm" autocomplete="off"><h3>Team application</h3>
       <label class="lab">Team name<input type="text" id="taName" maxlength="40" value="${esc(F.name)}" required></label>
       <label class="lab">Returning team?<select id="taPrev"><option value="">No, this is a new team</option>${pastTeams.map(t => `<option value="${esc(t.id)}"${t.id === F.prev ? " selected" : ""}>${esc(t.name)}${t.div ? ` · ${esc(t.div)}` : ""}</option>`).join("")}</select></label>
       <p class="hint">If this team played a past WTL event (even under another name), pick it: its history, titles and team rating carry over once the team is approved.</p>
@@ -4263,7 +4368,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       <label class="lab">Captain's Discord username<input type="text" id="taCaptain" maxlength="40" value="${esc(F.captain)}" required></label>
       <p class="hint">Only approved free agents of this division who aren't on a team are listed. A team can register with fewer than 5 starters: empty roles show as Vacant and can be filled later with transactions. Each player you pick is asked to confirm before an admin reviews the team.${pool.length ? "" : " There are no free agents in this division yet."}</p>
       <button type="submit" class="btn" id="taSend">Send team application</button><p class="req-msg" id="taMsg" aria-live="polite"></p></form>
-      <div class="panel"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div></div>`;
+      ${rosterChecklist(F.div, F, pool)}</div>
+      <div class="panel ta-mine"><h3>Your team applications</h3>${mineT.length ? `<ul class="req-list">${mineT.map(t => teamItem(t, pub, "mine")).join("")}</ul>` : `<p class="hint">None yet.</p>`}</div>`;
+    body.querySelectorAll("select[data-slot]").forEach(s => s.classList.toggle("rr-badsel", rosterChecklist.bad.has(s.dataset.slot)));
     $("taName").addEventListener("input", e => { F.name = e.target.value; });
     $("taPrev").addEventListener("change", e => { F.prev = e.target.value; const t = pastTeams.find(x => x.id === F.prev); if (t && !F.name.trim()) { F.name = t.name; $("taName").value = t.name; } });
     $("taCaptain").addEventListener("input", e => { F.captain = e.target.value; });

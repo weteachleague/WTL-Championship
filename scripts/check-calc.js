@@ -10,7 +10,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const script = src.match(/<script>([\s\S]*?)<\/script>/)[1];
 new Function(script); // throws on a syntax error
 const core = src.slice(src.indexOf("// ---------- Rank scale"), src.indexOf("// ---------- Storage"));
-const T = new Function(core + "; return { rankToLp, lpToRank, slope, pointsFor, LEAGUES };")();
+const T = new Function(core + "; return { rankToLp, lpToRank, slope, pointsFor, LEAGUES, NA1_ROWS };")();
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.log("FAIL", msg); } };
@@ -36,8 +36,8 @@ for (const [k, want] of Object.entries(REF)) {
 // Creator's point logic
 const CREATOR_TABLES = { 1: { bottom: -400, cap: 16 }, 2: { bottom: -800, cap: 11 }, 3: { bottom: -2000, cap: 12 } };
 // League-specific tables from the 2027 rulebook where they differ from the formula's table:
-// EU D1 Master 375-500 LP = 12; NA D2 runs to Master 125-249 LP = 10; NA D1 starts at Master 0 LP = 1 and runs to 20.
-const LEAGUE_TABLES = { eu1: { cap: 12 }, na2: { cap: 10 }, na1: { bottom: 0, cap: 20 } };
+// EU D1 Master 375-500 LP = 12; NA D2 runs to Master 125-249 LP = 10. NA D1 uses its own pool brackets (checked below).
+const LEAGUE_TABLES = { eu1: { cap: 12 }, na2: { cap: 10 } };
 const creatorPoints = (div, value, league) => {
   const t = { ...CREATOR_TABLES[div], ...(league || {}) }, v = Math.round(value);
   const p = v < 0 ? Math.floor((v - t.bottom) / 100) + 1 : (-t.bottom / 100 + 1) + Math.floor(v / 125);
@@ -45,12 +45,21 @@ const creatorPoints = (div, value, league) => {
 };
 let n = 0;
 for (const [k, L] of Object.entries(T.LEAGUES))
-  for (let v = -2600; v <= 2700; v += 0.7, n++)
+  if (!L.pools) for (let v = -2600; v <= 2700; v += 0.7, n++)
     check(T.pointsFor(k, v).pts === creatorPoints(L.formula, v, LEAGUE_TABLES[k]), `points ${k} @ ${v.toFixed(1)}`);
 // Each league's point table on the page matches its points: bracket i (from 0) is worth i + 1
-for (const [k, L] of Object.entries(T.LEAGUES)) L.table.forEach((r, i) => {
+for (const [k, L] of Object.entries(T.LEAGUES)) if (!L.pools) L.table.forEach((r, i) => {
   check(T.pointsFor(k, r.min).pts === i + 1 && T.pointsFor(k, r.max - 1).pts === i + 1, `table ${k} row ${i + 1} (${r.label})`); n++;
 });
+// NA D1 pool brackets (Mav's proposal, 2026-12-26): every LP from -50 to 2600 against the bracket list, written out here
+const NA1_REF = [[0, 249, 1, "below"], [250, 499, 3, "low"], [500, 749, 4, "low"], [750, 999, 5, "high"], [1000, 1249, 6, "high"], [1250, 1499, 7, "high"],
+  [1500, 1624, 8, "gm"], [1625, 1749, 9, "gm"], [1750, 1874, 10, "gm"], [1875, 1999, 11, "gm"],
+  [2000, 2099, 12, "chal"], [2100, 2199, 13, "chal"], [2200, 2299, 14, "chal"], [2300, 2399, 15, "chal"], [2400, 2500, 16, "chal"]];
+for (let v = -50; v <= 2600; v++, n++) {
+  const r = T.pointsFor("na1", v), b = NA1_REF.find(([lo, hi]) => v >= lo && v <= hi);
+  const want = v < 0 ? { pts: 1, pool: "below", rejected: true } : b ? { pts: b[2], pool: b[3], rejected: false } : { pts: 16, pool: "chal", rejected: false, above: true };
+  check(r.pts === want.pts && r.pool === want.pool && r.rejected === want.rejected && (!!r.above) === (!!want.above) && r.below === (v < 250), `na1 pools @ ${v}`);
+}
 
 console.log(fail ? `${fail} check(s) failed` : `All checks passed (${Object.keys(REF).length * 2} formula, ${n} point samples)`);
 process.exit(fail ? 1 : 0);
