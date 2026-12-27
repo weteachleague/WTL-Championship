@@ -4715,8 +4715,11 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     const all = aggregate(own, [...(await loadStatTeams(div)), { name: mine[mine.length - 1].team || "", st: "ok", starters: [me], subs: [], staff: [] }]);
     const r = role.toLowerCase(), grp = all.filter(q => new RegExp(`\\b${r}\\b`).test(roleOf(q))).map(q => forRole(q, r));
     rateStats(grp, r);
-    const p = grp.find(q => norm(q.raw) === norm(raw)) || all.find(q => norm(q.raw) === norm(raw));
-    if (!p) return null;
+    // The rating compares the player in their registered role; the card lists every game they played (other roles too,
+    // e.g. a registered Mid who played Jungle at the Fall Cup)
+    const rated = grp.find(q => norm(q.raw) === norm(raw)), whole = all.find(q => norm(q.raw) === norm(raw));
+    if (!rated && !whole) return null;
+    const p = whole ? { ...whole, ...(rated ? { rating: rated.rating, _role: rated._role, _w: rated._w, _ranks: rated._ranks } : {}) } : rated;
     const other = mine.filter(r2 => r2.div !== div);
     if (other.length) { const extra = aggregate(other.map(r2 => ({ ...r2, name: raw })), [{ name: "", st: "ok", starters: [me], subs: [], staff: [] }]).find(q => norm(q.raw) === norm(raw));
       if (extra) p.games = p.games.concat(extra.games); }
