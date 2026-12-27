@@ -1996,7 +1996,17 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   // Same player under another account name at a past event (organizer-confirmed): current name -> names used before
   const PLAYER_ALIASES = { "sufficient#777": ["Medduh", "meduh#001"] }; // Cowboy Kitties ADC = Medduh (Multi Role Superstars, Fall Cup 2026)
   // OP.GG link <-> accounts: { region, names: ["Name#Tag", …] }
+  // Every account in an OP.GG field: one or more links (summoner pages and/or multi-searches), separated by commas or spaces
   function opggAccounts(url) {
+    const parts = String(url || "").split(/(?=https?:\/\/)/i).map(x => x.trim().replace(/[,;\s]+$/, "")).filter(x => /op\.gg\//i.test(x));
+    if (parts.length > 1) {
+      const all = parts.map(opggAccount).filter(Boolean); if (!all.length) return null;
+      const seen = new Set(), names = all.flatMap(a => a.names).filter(n => { const k = n.toLowerCase().replace(/\s+/g, ""); if (seen.has(k)) return false; seen.add(k); return true; });
+      return { region: all[0].region, names };
+    }
+    return opggAccount(parts[0] || url);
+  }
+  function opggAccount(url) {
     const m = String(url || "").match(/op\.gg\/(?:[a-z]{2}\/)?(?:lol\/)?(summoners|multisearch)\/([a-z0-9]+)(?:\/([^?#]+))?/i);
     if (!m) return null;
     const region = m[2].toLowerCase();
@@ -3376,9 +3386,14 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
   function playerOpgg(p) {
     if (!p.url) p = { ...p, url: ARCHIVE_LINKS.get(norm(p.raw || p.name)) || ARCHIVE_LINKS.get(norm(p.name)) || "" };
     if (!p.url) return "";
-    const m = p.url.match(/[?&]summoners=([^&]+)/), multi = /multisearch/i.test(p.url);
-    const n = m ? decodeURIComponent(m[1].replace(/\+/g, " ")).split(",").filter(x => x.trim()).length : 1;
-    return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">${multi ? "OP.GG multi-search" : "OP.GG"}<span class="ms-n">${n} account${n === 1 ? "" : "s"}</span></a></div>`;
+    // One button per region: every link in the field (summoner pages and multi-searches) merged into one multi-search per region
+    const byRegion = new Map();
+    String(p.url).split(/(?=https?:\/\/)/i).map(x => x.trim().replace(/[,;\s]+$/, "")).filter(Boolean).forEach(u => {
+      const a = opggAccount(u); if (!a || !a.names.length) return;
+      const list = byRegion.get(a.region) || []; a.names.forEach(n => { if (!list.some(x => x.toLowerCase() === n.toLowerCase())) list.push(n); }); byRegion.set(a.region, list);
+    });
+    if (!byRegion.size) return `<div class="ms-row"><a class="ms-link" href="${esc(p.url)}" target="_blank" rel="noopener">OP.GG</a></div>`;
+    return `<div class="ms-row">${[...byRegion].map(([region, names]) => `<a class="ms-link" href="${esc(opggUrl(region, names))}" target="_blank" rel="noopener">${names.length > 1 ? "OP.GG multi-search" : "OP.GG"}${byRegion.size > 1 ? ` · ${esc(region.toUpperCase())}` : ""}<span class="ms-n">${names.length} account${names.length === 1 ? "" : "s"}</span></a>`).join("")}</div>`;
   }
   // A player's games from every division and from every account in their OP.GG link (multi-search, comma-separated links),
   // not only the card's division and roster account. Other accounts match on the full Riot ID; a stats row without a tag,
