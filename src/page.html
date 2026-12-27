@@ -739,6 +739,9 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
 .tdlg-x:hover { color: #fff; }
 .tdlg-x:focus-visible { outline: 2px solid var(--magenta); }
 .tdlg-body { display: grid; gap: 18px; padding: 20px; }
+#faStats { display: grid; gap: 18px; } /* the free agent card's stats: same spacing as the card's other sections */
+#faStats > .pdlg-h + .pdlg-note, .tdlg-body > .pdlg-h + .pdlg-note { margin-top: -12px; } /* a note stays close under its heading */
+#faStats > .pdlg-h:not(:first-child) { margin-top: 6px; }
 .tdlg-table td.role { font: 600 12px/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--magenta); white-space: nowrap; }
 .tdlg-table td.who { overflow-wrap: break-word; }
 .tdlg-table .tag { color: var(--muted); }
@@ -4711,7 +4714,7 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
     // e.g. a registered Mid who played Jungle at the Fall Cup)
     const rated = grp.find(q => norm(q.raw) === norm(raw)), whole = all.find(q => norm(q.raw) === norm(raw));
     if (!rated && !whole) return null;
-    const p = whole ? { ...whole, ...(rated ? { rating: rated.rating, _role: rated._role, _w: rated._w, _ranks: rated._ranks } : {}) } : rated;
+    const p = whole ? { ...whole, ...(rated ? { rating: rated.rating, rank: rated.rank, _role: rated._role, _w: rated._w, _ranks: rated._ranks } : {}) } : rated;
     const other = mine.filter(r2 => r2.div !== div);
     if (other.length) { const extra = aggregate(other.map(r2 => ({ ...r2, name: raw })), [{ name: "", st: "ok", starters: [me], subs: [], staff: [] }]).find(q => norm(q.raw) === norm(raw));
       if (extra) p.games = p.games.concat(extra.games); }
