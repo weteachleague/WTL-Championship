@@ -5237,14 +5237,15 @@ button.rteam-head:hover .rteam-more { color: #fff; text-decoration-color: var(--
       };
       const checks = await Promise.all(T.map(check));
       $("txQueue").innerHTML = T.length ? `<ul class="req-list">${T.map((t, i) => txItem(t, "admin", `<div class="req-meta">From ${esc(t.email)} · ${esc(checks[i])}</div>
-          <div class="req-act"><button type="button" class="btn small" data-txa="approve"${t.status === "awaiting" && t.faConfirm !== true ? ' disabled title="The free agent must accept first"' : ""}>Approve</button><button type="button" class="btn ghost small" data-txa="deny">Deny</button>${t.status === "awaiting" ? `<span class="wl-sm">${t.faConfirm === false ? "The free agent declined." : t.faConfirm === true ? "The free agent accepted." : "Waiting for the free agent to accept."}</span>` : ""}</div>`)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`;
+          <div class="req-act"><button type="button" class="btn small" data-txa="approve"${t.status === "awaiting" && t.faConfirm !== true ? ' disabled title="The free agent must accept first"' : ""}>Approve</button><button type="button" class="btn ghost small" data-txa="deny">Deny</button>${t.kind === "add" && t.status === "awaiting" && t.faConfirm !== true ? `<button type="button" class="btn ghost small" data-txa="expedite" title="Adds the player to the roster now, without waiting for the free agent to accept">Expedite</button>` : ""}${t.status === "awaiting" ? `<span class="wl-sm">${t.faConfirm === false ? "The free agent declined." : t.faConfirm === true ? "The free agent accepted." : "Waiting for the free agent to accept."}</span>` : ""}</div>`)).join("")}</ul>` : `<p class="hint">Nothing to review.</p>`;
       $("txQueue").querySelectorAll("[data-txa]").forEach(b => b.addEventListener("click", async () => {
         const t = T.find(x => x.id === b.closest("[data-id]").dataset.id); if (!t) return;
+        if (b.dataset.txa === "expedite" && !confirm(`Add ${t.riot || "this player"} to ${t.team} now, without waiting for them to accept?${t.faConfirm === false ? " They declined this offer." : ""}`)) return;
         const reason = b.dataset.txa === "deny" ? (prompt("Reason for denying (optional, shown to the requester):") || "").slice(0, 300) : "";
         b.disabled = true;
         try {
           const batch = f.fs.writeBatch(f.db), ref = f.fs.doc(f.db, "transactions", t.id), now = new Date().toISOString();
-          if (b.dataset.txa === "approve") {
+          if (b.dataset.txa === "approve" || b.dataset.txa === "expedite") { // expedite = approve an add without the free agent's acceptance
             batch.update(ref, { status: "approved", decidedAt: f.fs.serverTimestamp() });
             batch.set(f.fs.doc(f.db, "moves", t.id), { kind: t.kind, div: t.div, team: t.team, player: t.player || "", role: t.role || "", fa: t.fa || "", riot: t.riot || "", next: t.next || "", captain: t.captain || "", ...(t.kind === "logo" && t.logo ? { logo: t.logo } : {}), at: now });
             if (t.kind === "add") { batch.update(f.fs.doc(f.db, "freeAgents", t.fa), { team: t.team });
