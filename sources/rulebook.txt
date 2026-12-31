@@ -115,7 +115,7 @@ Everest Bracket
 
 * If you have 1 player from the Everest Bracket, the other 4 must be either below bracket, or from the Base Camp Bracket
 * If you have 1 player from the Summit Bracket, you may have up to 2 players from the Climbers Bracket
-* Teams may have up to 3 players from the Climbers Bracket
+* Teams may have up to 4 players from the Climbers Bracket
 * Teams may have up to 1 below bracket player
 
 NA - Division 2 (Emerald 4 - Master 250LP):
